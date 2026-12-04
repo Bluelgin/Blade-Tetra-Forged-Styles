@@ -18,8 +18,13 @@ ROOT = HERE.parents[1]
 SEED = 20261204
 ARMS = ("A", "B", "C")
 TASKS = ("storage-version", "material-override")
-CODE_COMMIT = "a6645f3567b24d11e02c148ce538c9152c8f9f44"
-GUARD = "src/test/java/dev/bladetetra/architecture/ExecutableGuardrailsTest.java"
+CODE_COMMIT = "69ea08c45078dfe91ecae98ba37b4a9ac78f8bcf"
+COMMON_CODE = (
+    "src/test/java/dev/bladetetra/architecture/ExecutableGuardrailsTest.java",
+    "tools/ci/plan.py",
+    "tools/ci/test_plan.py",
+    "tools/ci/test_custom_style_asset_manifest.py",
+)
 MINIMAL = b"Preserve public interfaces and existing saves. Run relevant checks before delivery.\n"
 DOMAIN = "docs/agent-domain.md"
 
@@ -79,7 +84,10 @@ def prepare(repo, output):
                 dest.mkdir()
                 # Python 3.12+ data filter rejects unsafe archive paths.
                 source.extractall(dest, filter="data")
-                (dest / GUARD).write_bytes(git(repo, "show", f"{CODE_COMMIT}:{GUARD}"))
+                for name in COMMON_CODE:
+                    target = dest / name
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_bytes(git(repo, "show", f"{CODE_COMMIT}:{name}"))
                 if arm != "A":
                     for name in spec["scope"]:
                         (dest / name).unlink()
@@ -97,8 +105,10 @@ def prepare(repo, output):
     trees = {arm: tree(snapshots / arm) for arm in ARMS}
     allowed = set(spec["scope"]) | {"AGENTS.md", DOMAIN}
     original = tree(repo, spec["baseline"])
-    if set(trees["A"]) != set(original) | {GUARD} or any(trees["A"][p] != v for p, v in original.items()):
-        raise ValueError("Original arm changed outside the common guard addition")
+    enforcement = tree(repo, CODE_COMMIT)
+    expected = original | {name: enforcement[name] for name in COMMON_CODE}
+    if trees["A"] != expected:
+        raise ValueError("Original arm changed outside the frozen common code overlay")
     verify_text_only(trees, allowed)
     if set(trees["B"]) & set(spec["scope"]):
         raise ValueError("B contains original extra agent text")
@@ -122,35 +132,70 @@ def prepare(repo, output):
     return plan
 
 
+def claim_units(lines):
+    """Locate paragraph, bullet, table row and fenced-code units in source."""
+    section, block, start, fence = "", [], 0, None
+    for i, line in enumerate(lines, 1):
+        marker = re.match(r"^\s*([\x60]{3,}|~{3,})", line)
+        if fence:
+            block.append(line)
+            if marker and marker.group(1).startswith(fence):
+                yield section, start, i, "\n".join(block)
+                block, fence = [], None
+            continue
+        heading = bool(re.match(r"^#{1,6}\s", line))
+        standalone = bool(re.match(r"^\s*(?:[-*+] |\d+[.)] |\|)", line))
+        if block and (not line.strip() or heading or standalone or marker):
+            yield section, start, i - 1, "\n".join(block)
+            block = []
+        if not line.strip():
+            continue
+        if heading:
+            section = line
+            yield section, i, i, line
+            continue
+        if not block:
+            start = i
+        block.append(line)
+        if marker:
+            fence = marker.group(1)
+    if block:
+        yield section, start, len(lines), "\n".join(block)
+
+
+def candidate(file, section, text, policy):
+    intent = file["intent"]
+    if file["scope"] != "agent-facing-or-mixed":
+        return {"classification": "outside-agent-scope", "review": "human-or-evidence", "evidence": []}
+    for rule in policy["mapped_groups"]:
+        if rule["path"] == file["path"] and re.search(rule["match"], section + "\n" + text, re.I):
+            return {"classification": rule["candidate"], "review": "mapped-needs-claim-level-confirmation",
+                    "evidence": rule["evidence"], "coverage_limit": rule["scope"]}
+    # Triage labels, not deletion authorization. A multi-claim source unit may
+    # need different labels on manual review.
+    if re.search(r"\d+\s*(?:tick|ms|秒|刻|%|格|bytes?|字节|×)|\b(?:must|reject|never|assert|limit|only|exactly)\b|必须|禁止|不允许|拒绝|上限|下限|不得", text, re.I):
+        label = "mechanically-enforceable"
+    elif re.search(r"\x60(?:src/|[A-Z]\w+(?:Test|Handler|Registry|Manager|Controller|Packet|Config|Service|Resolver)|(?:[a-z]\w+\.)+[a-z]\w+)\x60", text):
+        label = "restates-code"
+    else:
+        label = "irreducible-judgment-candidate"
+    return {"classification": label, "review": "unverified-candidate", "evidence": [],
+            "historical": intent == "historical-handoff-or-evidence"}
+
+
 def claims(repo, output):
-    """Lossless line-indexed candidate segmentation, not semantic classification."""
+    """Line-indexed candidate ledger; evidence mappings distinct from triage."""
     inventory = read_json(HERE / "inventory.json")
+    policy = read_json(HERE / "review-policy.json")
     rows = []
     for file in inventory["files"]:
         raw = git(repo, "show", f'{inventory["baseline"]}:{file["path"]}')
         if len(raw) != file["bytes"]:
             raise ValueError("Inventory drift: " + file["path"])
-        lines = raw.decode("utf-8").splitlines()
-        section, start, block = "", 0, []
-        def flush():
-            if block:
-                rows.append({"path": file["path"], "start": start, "end": start + len(block) - 1,
-                             "section": section, "text": "\n".join(block),
-                             "classification": None, "evidence": None})
-        for i, line in enumerate(lines, 1):
-            if re.match(r"^#{1,6}\s", line):
-                flush()
-                section, block = line, []
-                start = i
-                block.append(line)
-            elif not line.strip():
-                flush()
-                block = []
-            else:
-                if not block:
-                    start = i
-                block.append(line)
-        flush()
+        for section, start, end, text in claim_units(raw.decode("utf-8").splitlines()):
+            rows.append({"path": file["path"], "start": start, "end": end,
+                         "section": section, "text": text, "intent": file["intent"],
+                         **candidate(file, section, text, policy)})
     write_json(output, rows)
     return len(rows)
 

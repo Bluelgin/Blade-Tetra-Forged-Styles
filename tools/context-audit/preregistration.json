@@ -183,6 +183,19 @@
         "src/main/resources/META-INF/licenses/winefox-CC-BY-NC-SA-4.0.txt",
         "src/main/resources/META-INF/notices/mikage-winefox.txt"
       ]
+    },
+    {
+      "before_first_trial": true,
+      "reason": "Freeze all newly enforced production/CI code in every arm. Audit harness, probes, reports and candidate notes never enter worker snapshots. No changes to task implementation or scoring."
     }
-  ]
+  ],
+  "common_code": {
+    "commit": "69ea08c45078dfe91ecae98ba37b4a9ac78f8bcf",
+    "paths": [
+      "src/test/java/dev/bladetetra/architecture/ExecutableGuardrailsTest.java",
+      "tools/ci/plan.py",
+      "tools/ci/test_plan.py",
+      "tools/ci/test_custom_style_asset_manifest.py"
+    ]
+  }
 }

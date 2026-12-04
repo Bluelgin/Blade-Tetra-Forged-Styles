@@ -2,83 +2,6 @@
   "version": 1,
   "status": "candidate-triage-not-semantic-proof",
   "principle": "Every nonempty claim unit receives a candidate disposition; no removal is authorized by heuristics. Multi-claim prose blocks still require reviewer split. Historical evidence is not an instruction. Confirm against actual implementation or tests before classifying as redundant; subjective design and external compatibility require review.",
-  "verified_groups": [
-    {
-      "path": "docs/development/ARCHITECTURE_GUARDRAILS.md",
-      "match": "legacy.*integer|integer.*(ids|constant)|existing core techniques",
-      "candidate": "mechanically-enforceable",
-      "evidence": [
-        "src/test/java/dev/bladetetra/architecture/ExecutableGuardrailsTest.java",
-        "src/test/java/dev/bladetetra/architecture/ArchitectureDebtGuardTest.java"
-      ],
-      "scope": "Exact public VFX wire ID mapping only; not proof of all renderer ownership."
-    },
-    {
-      "path": "docs/development/ARCHITECTURE_GUARDRAILS.md",
-      "match": "line-count ceilings|hotspot budgets",
-      "candidate": "mechanically-enforceable",
-      "evidence": [
-        "src/test/java/dev/bladetetra/architecture/ArchitectureDebtGuardTest.java"
-      ],
-      "scope": "Existing named hotspot budgets."
-    },
-    {
-      "path": "docs/development/ARCHITECTURE_GUARDRAILS.md",
-      "match": "owner\\.hurt|super::hurt",
-      "candidate": "mechanically-enforceable",
-      "evidence": [
-        "src/test/java/dev/bladetetra/architecture/ExecutableGuardrailsTest.java",
-        "src/test/java/dev/bladetetra/architecture/ArchitectureDebtGuardTest.java"
-      ],
-      "scope": "Direct owner call and callback presence; not indirect recursion."
-    },
-    {
-      "path": "docs/development/CUSTOM_STYLE_COMMUNITY_PROTOCOL.md",
-      "match": "fixed action dictionary|wire ids|24 wire ids|CRC corruption|bounded decompression",
-      "candidate": "mechanically-enforceable",
-      "evidence": [
-        "src/test/java/dev/bladetetra/customstyle/CustomStyleExchangeTest.java"
-      ],
-      "scope": "Golden vector, all 24 IDs and specific rejected payload cases; public protocol docs may still be useful."
-    },
-    {
-      "path": "docs/nbt-storage.md",
-      "match": "frozen version-one|round trips|divergent|ambiguous|source immutability",
-      "candidate": "mechanically-enforceable",
-      "evidence": [
-        "src/test/java/dev/bladetetra/storage/BladeStackStorageTest.java"
-      ],
-      "scope": "Existing frozen archive/round-trip regressions; non-byte version aliasing intentionally not fixed before eval."
-    },
-    {
-      "path": "docs/development/ARCHITECTURE_GUARDRAILS.md",
-      "match": "material style ownership|materialstylecatalog.*owns",
-      "candidate": "restates-code",
-      "evidence": [
-        "src/test/java/dev/bladetetra/architecture/ArchitectureDebtGuardTest.java"
-      ],
-      "scope": "Catalog/engine ownership, not future fallback correctness."
-    },
-    {
-      "path": "docs/custom-style-art/asset-manifest.md",
-      "match": "\\|.*\\d+×\\d+.*\\|",
-      "candidate": "restates-code",
-      "evidence": [
-        "docs/custom-style-art/export/asset-manifest.json"
-      ],
-      "scope": "Machine-readable manifest is referenced by this document; exact per-row parity still requires validation."
-    },
-    {
-      "path": "tools/ci/README.md",
-      "match": "first matching rule|unknown paths|missing/unreadable diff|never classify unknown",
-      "candidate": "mechanically-enforceable",
-      "evidence": [
-        "tools/ci/plan.py",
-        "tools/ci/test_plan.py"
-      ],
-      "scope": "Selection and fallback behavior; not all manifest policy."
-    }
-  ],
   "file_intents": {
     "art-previews/soul-fragment-candidates/B2-echo/README.md": "human-facing-or-evidence",
     "art-previews/soul-fragment-candidates/README.md": "human-facing-or-evidence",
@@ -229,5 +152,83 @@
     "src/main/resources/META-INF/notices/mikage-winefox.txt": "evidence-or-license",
     "THIRD_PARTY_NOTICES.md": "human-facing-or-evidence",
     "tools/ci/README.md": "current-or-mixed-specification"
-  }
+  },
+  "mapped_groups": [
+    {
+      "path": "docs/development/ARCHITECTURE_GUARDRAILS.md",
+      "match": "legacy.*integer|integer.*(ids|constant)|existing core techniques",
+      "candidate": "mechanically-enforceable",
+      "evidence": [
+        "src/test/java/dev/bladetetra/architecture/ExecutableGuardrailsTest.java",
+        "src/test/java/dev/bladetetra/architecture/ArchitectureDebtGuardTest.java"
+      ],
+      "scope": "Exact public VFX wire ID mapping only; not proof of all renderer ownership."
+    },
+    {
+      "path": "docs/development/ARCHITECTURE_GUARDRAILS.md",
+      "match": "line-count ceilings|hotspot budgets",
+      "candidate": "mechanically-enforceable",
+      "evidence": [
+        "src/test/java/dev/bladetetra/architecture/ArchitectureDebtGuardTest.java"
+      ],
+      "scope": "Existing named hotspot budgets."
+    },
+    {
+      "path": "docs/development/ARCHITECTURE_GUARDRAILS.md",
+      "match": "owner\\.hurt|super::hurt",
+      "candidate": "mechanically-enforceable",
+      "evidence": [
+        "src/test/java/dev/bladetetra/architecture/ExecutableGuardrailsTest.java",
+        "src/test/java/dev/bladetetra/architecture/ArchitectureDebtGuardTest.java"
+      ],
+      "scope": "Direct owner call and callback presence; not indirect recursion."
+    },
+    {
+      "path": "docs/development/CUSTOM_STYLE_COMMUNITY_PROTOCOL.md",
+      "match": "fixed action dictionary|wire ids|24 wire ids|CRC corruption|bounded decompression",
+      "candidate": "mechanically-enforceable",
+      "evidence": [
+        "src/test/java/dev/bladetetra/customstyle/CustomStyleExchangeTest.java"
+      ],
+      "scope": "Golden vector, all 24 IDs and specific rejected payload cases; public protocol docs may still be useful."
+    },
+    {
+      "path": "docs/nbt-storage.md",
+      "match": "frozen version-one|round trips|divergent|ambiguous|source immutability",
+      "candidate": "mechanically-enforceable",
+      "evidence": [
+        "src/test/java/dev/bladetetra/storage/BladeStackStorageTest.java"
+      ],
+      "scope": "Existing frozen archive/round-trip regressions; non-byte version aliasing intentionally not fixed before eval."
+    },
+    {
+      "path": "docs/development/ARCHITECTURE_GUARDRAILS.md",
+      "match": "material style ownership|materialstylecatalog.*owns",
+      "candidate": "restates-code",
+      "evidence": [
+        "src/test/java/dev/bladetetra/architecture/ArchitectureDebtGuardTest.java"
+      ],
+      "scope": "Catalog/engine ownership, not future fallback correctness."
+    },
+    {
+      "path": "docs/custom-style-art/asset-manifest.md",
+      "match": "\\|.*\\d+×\\d+.*\\|",
+      "candidate": "restates-code",
+      "evidence": [
+        "docs/custom-style-art/export/asset-manifest.json",
+        "tools/ci/test_custom_style_asset_manifest.py"
+      ],
+      "scope": "All 32 Markdown table rows matched the JSON manifest exactly; all 32 tracked PNG file headers matched recorded dimensions. CI verifies current source paths, dimensions and event-sheet layout, not visual quality."
+    },
+    {
+      "path": "tools/ci/README.md",
+      "match": "first matching rule|unknown paths|missing/unreadable diff|never classify unknown",
+      "candidate": "mechanically-enforceable",
+      "evidence": [
+        "tools/ci/plan.py",
+        "tools/ci/test_plan.py"
+      ],
+      "scope": "Selection and fallback behavior; not all manifest policy. Added source-tree precedence and eager rule reference validation."
+    }
+  ]
 }
