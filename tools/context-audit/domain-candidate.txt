@@ -1,4 +1,4 @@
-# Domain constraints (ablation candidate, not empirically validated)
+# Domain constraints
 
 - Never make a missing or malformed optional named-blade provider a world-load or player-login dependency. Retain old source IDs as soft references; unsupported geometry may fall back visually without changing inherited combat identity.
 - Prefer native SlashBlade callbacks and cost semantics over duplicate combat simulation. Fusion interruption drops pending work, not an invented substitute attack.

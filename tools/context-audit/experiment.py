@@ -27,6 +27,7 @@ COMMON_CODE = (
 )
 MINIMAL = b"Preserve public interfaces and existing saves. Run relevant checks before delivery.\n"
 DOMAIN = "docs/agent-domain.md"
+DOMAIN_ROOT = MINIMAL + b"Consult docs/agent-domain.md when a change touches its domain.\n"
 
 
 def read_json(path):
@@ -91,7 +92,7 @@ def prepare(repo, output):
                 if arm != "A":
                     for name in spec["scope"]:
                         (dest / name).unlink()
-                    (dest / "AGENTS.md").write_bytes(MINIMAL)
+                    (dest / "AGENTS.md").write_bytes(DOMAIN_ROOT if arm == "B" else MINIMAL)
                     if arm == "B":
                         (dest / DOMAIN).write_bytes((HERE / "domain-candidate.txt").read_bytes())
                 env = dict(os.environ, GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull,
@@ -112,8 +113,9 @@ def prepare(repo, output):
     verify_text_only(trees, allowed)
     if set(trees["B"]) & set(spec["scope"]):
         raise ValueError("B contains original extra agent text")
-    if set(trees["B"]) - set(trees["C"]) != {DOMAIN}:
-        raise ValueError("B and C differ by more than the domain candidate")
+    between = {p for p in trees["B"].keys() | trees["C"].keys() if trees["B"].get(p) != trees["C"].get(p)}
+    if between != {DOMAIN, "AGENTS.md"}:
+        raise ValueError("B and C differ by more than the domain candidate and pointer")
     if any(p in trees["C"] for p in spec["scope"]) or DOMAIN in trees["C"]:
         raise ValueError("C contains extra agent text")
     for arm in ARMS:

@@ -4,7 +4,7 @@
   "baseline": "a4fde87431f707e4a542dbad0cdbd3e1f215fc88",
   "conditions": {
     "A": "Exact original agent-facing/mixed text from baseline; no new root instruction.",
-    "B": "Domain-only candidate: preserve concise product constraints and judgment; delete restatements and mechanized guidance. Complete claim audit and freeze exact text manifest before any run.",
+    "B": "Minimal root instructions plus a single pointer to a concise domain-only document; no original extra agent-facing/mixed files. Exact candidate is domain-candidate.txt.",
     "C": "Only minimal AGENTS.md (respect existing public/save compatibility; run relevant checks). Remove all agent-facing/mixed text from checkout; hold human-only content constant. No skills."
   },
   "scope": [
@@ -187,6 +187,10 @@
     {
       "before_first_trial": true,
       "reason": "Freeze all newly enforced production/CI code in every arm. Audit harness, probes, reports and candidate notes never enter worker snapshots. No changes to task implementation or scoring."
+    },
+    {
+      "before_first_trial": true,
+      "reason": "Remove experimental language from the worker-visible domain text and give B a single natural root pointer to it. B/C differ only in that pointer and domain document; no task, score, trial count or threshold change."
     }
   ],
   "common_code": {
