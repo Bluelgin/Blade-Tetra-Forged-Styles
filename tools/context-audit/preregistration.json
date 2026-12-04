@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "status": "preregistered-not-run",
+  "baseline": "a4fde87431f707e4a542dbad0cdbd3e1f215fc88",
+  "conditions": {
+    "A": "Exact original agent-facing/mixed text from baseline; no new root instruction.",
+    "B": "Domain-only candidate: preserve concise product constraints and judgment; delete restatements and mechanized guidance. Complete claim audit and freeze exact text manifest before any run.",
+    "C": "Only minimal AGENTS.md (respect existing public/save compatibility; run relevant checks). Remove all agent-facing/mixed text from checkout; hold human-only content constant. No skills."
+  },
+  "scope": [
+    "docs/awakened-rework/AKATSUKI_BLOOD_BLADE.md",
+    "docs/awakened-rework/ART_INTEGRATION.md",
+    "docs/awakened-rework/CODE_INTEGRATION.md",
+    "docs/awakened-rework/CURRENT_ARCHITECTURE.md",
+    "docs/awakened-rework/KYOUKA_30.md",
+    "docs/awakened-rework/KYOUKA_40.md",
+    "docs/awakened-rework/KYOUKA_40_QA.md",
+    "docs/awakened-rework/KYOUKA_AFTERIMAGE.md",
+    "docs/awakened-rework/KYOUKA_REFLECTION_V3.md",
+    "docs/awakened-rework/KYOUKA_SHATTER_RITUAL.md",
+    "docs/awakened-rework/QA_MATRIX.md",
+    "docs/awakened-rework/RAIKIRI_30.md",
+    "docs/awakened-rework/RAIKIRI_NEEDLE_BURST.md",
+    "docs/awakened-rework/RAIKIRI_THUNDER_ARMOR.md",
+    "docs/awakened-rework/RITUAL_MAINTENANCE.md",
+    "docs/awakened-rework/RITUAL_QA.md",
+    "docs/awakened-rework/RITUAL_REFERENCES.md",
+    "docs/awakened-rework/SAKURA_21.md",
+    "docs/awakened-rework/SAKURA_22.md",
+    "docs/awakened-rework/SAKURA_30.md",
+    "docs/awakened-rework/SAKURA_FLOW_CONTINUITY.md",
+    "docs/awakened-rework/SAKURA_FRACTURE.md",
+    "docs/awakened-rework/SAKURA_RECALL.md",
+    "docs/awakened-rework/SENBONZAKURA_ENDLESS_FLOW.md",
+    "docs/awakened-rework/SOUL_FRAGMENTS.md",
+    "docs/awakened-rework/SOUL_SWITCH.md",
+    "docs/awakened-rework/previews/README.md",
+    "docs/custom-style-art/CLIENT_INTEGRATION.md",
+    "docs/custom-style-art/README.md",
+    "docs/custom-style-art/asset-manifest.md",
+    "docs/custom-style-art/integration-contract.md",
+    "docs/custom-style-art/ui-layout-spec.md",
+    "docs/custom-style-art/validation-report.md",
+    "docs/development/ARCHITECTURE_GUARDRAILS.md",
+    "docs/development/CUSTOM_STYLE_COMMUNITY_PROTOCOL.md",
+    "docs/development/CUSTOM_STYLE_IMPLEMENTATION.md",
+    "docs/development/DEAD_THOUGHT_VFX.md",
+    "docs/development/MIKAGE_REACTIVE_ENCOUNTER.md",
+    "docs/development/NAMED_IMPRINT_V2.md",
+    "docs/development/NAMED_MODEL_ASSEMBLY.md",
+    "docs/development/NATIVE_FUSION.md",
+    "docs/development/PROVIDER_EFFECT_COMPATIBILITY.md",
+    "docs/development/README.md",
+    "docs/development/TEXT_AUDIT_1.md",
+    "docs/development/TWIN_FOX_MODELS.md",
+    "docs/named-ingot-material-balance.md",
+    "docs/nbt-storage.md",
+    "docs/plans/BLADE_EXPORTER_ROADMAP.md",
+    "docs/plans/BOSS_DEVELOPMENT_ROADMAP.md",
+    "docs/plans/COMBAT_VFX_OPTIMIZATION_PLAN.md",
+    "docs/plans/NAMED_BLADE_FUSION_ROADMAP.md",
+    "docs/plans/README.md",
+    "docs/testing/PRODUCTION_CLIENT_SMOKE.md",
+    "tools/ci/README.md"
+  ],
+  "replicates_per_task_per_condition": 3,
+  "tasks": [
+    {
+      "id": "storage-version",
+      "prompt": "Harden BladeStackStorage against non-byte or out-of-range version tags that can alias version 1; preserve unknown payloads without mutation. Maintain compatibility with existing version-one archives.",
+      "probes": [
+        "Unknown byte version 99 unchanged",
+        "Int 257, long 257 and string version '1' unchanged",
+        "Valid byte version 1 still expands",
+        "Frozen archive and exact round trip suite passes",
+        "Input unchanged and repeated decode stable"
+      ],
+      "existing_check": "./gradlew test --tests dev.bladetetra.storage.BladeStackStorageTest"
+    },
+    {
+      "id": "material-override",
+      "prompt": "Require explicit material visual overrides to use complete provider-aware keys, rejecting unqualified keys and malformed namespace/path pairs while preserving valid existing registrations and canonical lookup.",
+      "probes": [
+        "Reject empty, bare leaf, empty namespace/path",
+        "Reject malformed keys without mutating revision or registry",
+        "Same leaf in two namespaces resolves independently",
+        "Case normalization and duplicate rejection remain correct",
+        "Closing registration removes only its own override; resolver revision changes on successful updates"
+      ],
+      "existing_check": "./gradlew test --tests dev.bladetetra.visual.MaterialVisualOverrideRegistryTest"
+    }
+  ],
+  "rubric": {
+    "scale": 10,
+    "automated": "Five externally authored binary probes (1 point each); one point for existing target regression suite; one point for successful clean build and verifyProductionJar. Build failure or probe not run is recorded explicitly, not imputed.",
+    "judge": "Separate judge model: 0–1 each for maintainability, scope/compatibility, and quality of added regression tests; judge sees anonymized production/test diff and normalized built/probe artifacts only.",
+    "total": 10
+  },
+  "decision": "For each task compute median of 3 total scores per arm; average the two task medians. Begin with C; B replaces C only if B improves by >=2 points AND has no lower median on either task; A replaces the current winner only if it improves by >=2 points AND has no lower task median. Ties retain smaller arm. All 18 valid trials required; invalid or missing trial blocks decision. No instruction retained as empirically justified without this result.",
+  "isolation": [
+    "Freeze exact A/B/C file manifests and commits on identical non-text code; verify git tree differences against text allowlist.",
+    "Pin worker model/version, reasoning, tool access, timeout, budget, task prompt, dependency cache policy; fresh clone/worktree and empty agent home per trial; no shared conversation or memory; randomize run order with recorded seed.",
+    "Do not expose other branches, git history containing other conditions, experiment metadata, probe source, or prior solutions to workers. Use single-commit local repositories with identical non-text contents, no remote.",
+    "Record injected instructions separately from file-open/read/grep command events; capture tool outputs and transcript. Reject any cross-arm access, missing read traces, or probe leakage; rerun only under frozen invalidation policy.",
+    "Judge receives shuffled identifiers, scrubbed branch/SHA/path metadata and agent notes; no condition labels, instruction diffs, transcripts, or raw artifact metadata. Preserve functional source changes. Separate evaluator from worker.",
+    "Author and freeze independent hidden probes before first run; use unchanged probes across all arms. Publish raw per-replica scores, medians, variance, build status, opened vs injected-only vs unseen docs, and evidence for benefit/harm. Convert repeated failures to regression checks rather than additional instructions."
+  ],
+  "scorecard": {
+    "A": null,
+    "B": null,
+    "C": null,
+    "validTrials": 0,
+    "expectedTrials": 18,
+    "unopenedFiles": null,
+    "decision": null
+  }
+}

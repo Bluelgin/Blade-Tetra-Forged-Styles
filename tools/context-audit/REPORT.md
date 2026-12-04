@@ -1,0 +1,33 @@
+# Agent-context audit — phase 1 (incomplete)
+
+Baseline: `a4fde87431f707e4a542dbad0cdbd3e1f215fc88` (recursive tree complete, 2532 entries). The machine-readable inventory records each discovered Markdown/rule/skill candidate's exact Git blob byte size and SHA. No AGENTS.md, Cursor rule or agent skill was found in the tree. Human-facing guides, licenses, art source documentation, release notes and historical records are not automatically disposable: some contain mixed developer claims and still need a claim-level review.
+
+## Scope and status
+
+- human-facing-or-historical: 87 files, 339910 bytes
+- navigation-or-review: 1 files, 2959 bytes
+- agent-facing-or-mixed: 54 files, 420151 bytes
+
+The architecture guardrails are reviewed at section/claim-group granularity below. The remaining files have **not** received a claim-by-claim review. No claim that the remaining text earns context is made. The existing validation workflow runs JUnit on code changes. The added guard is narrower than a Java AST/behavior proof for direct calls and provider names; the exact integer wire mapping uses reflection, not text matching.
+
+| Claim group | Class | Evidence / treatment |
+|---|---|---|
+| Existing VFX integer IDs stay stable; new families use resource IDs | Enforceable + code restatement | Existing ArchitectureDebtGuardTest count / TechniqueVfxRegistryTest; ExecutableGuardrailsTest freezes name/value pairs. |
+| Feature-specific renderer owns lifecycle; low-level helpers may be shared | Judgment + partly enforceable | VfxFoundationGuardTest covers shared primitive boundaries, not all future feature ownership. Keep pending eval. |
+| Atlas manager stays provider-agnostic; use complete provider-aware keys | Enforceable + code restatement | Existing ArchitectureDebtGuardTest, MaterialVisualOverrideRegistryTest; added known provider-name guard. Generic future provider IDs and explicit data sourcing still need review. |
+| Attachment composition and native data ownership | Code restatement + partly enforceable | SwordAttachmentArchitectureTest covers compositor, native stats and hit dispatch. Retain uncovered compatibility caveats. |
+| Named catalog/adapter discovery order, malformed optional data, logging | Judgment + partly enforceable | NamedLegacyCatalog, LegacyModelAdapter; do not claim complete negative-path coverage. |
+| Hotspot line ceilings | Enforceable | ArchitectureDebtGuardTest. Prefer extracting focused collaborator over raising budget (judgment). |
+| Incremental Mikage extraction vs unrelated compatibility changes | Judgment | PR scoping and author approval cannot be inferred from source. |
+| Style facade/Iaido ownership | Enforceable + code restatement | ArchitectureDebtGuardTest style isolation; new style design remains judgment. |
+| Material style catalog vs pixel engine | Enforceable + code restatement | ArchitectureDebtGuardTest materialStyleResolutionStaysOutsidePixelEngine. Catalog fallback order is behavior. |
+| Mikage extracted controllers and state ownership | Code restatement + judgment | Existing collaborator classes and ArchitectureDebtGuardTest. Parallel state and all lifecycle behavior are not fully proven. |
+| Damage filter must call vanilla, not owner.hurt | Enforceable | Existing super::hurt assertion + new direct owner.hurt call guard. Indirect recursion is not proven. |
+| Reactive encounter boundaries, story/reward lifecycle, authored skill approval | Code restatement + judgment | Existing reactive runtime tests; do not remove unresolved behavior requirements or author approval. |
+| Neutral server config, translated defaults, inherited damage | Enforceable + code restatement | CombatBalanceArchitectureTest, CombatBalanceRulesTest, CombatBalanceSmokeTest. Retain uncovered delayed provenance and mutual exclusion until coverage reviewed. |
+
+## Experiment evidence
+
+See preregistration.json. No isolated worker or separate judge is available in this chat environment; local GitHub checkout/build is also unavailable. **0/18 valid runs.** A/B/C score, actual file-open counts, causal benefit/harm and prune-rule decision are unavailable. Do not use this audit as empirical evidence. Do not delete judgment-call text on the basis of this draft. Remaining claim audit, final text variants, hidden probes, runner and independent judge are required before evaluation. Actual build results must come from CI; this PR was not locally compiled.
+
+The two tasks are concrete proposed maintenance changes grounded in existing storage and override code, not claimed to be filed issues. Their solutions are intentionally not part of this PR.
