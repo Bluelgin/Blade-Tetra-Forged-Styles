@@ -31,3 +31,7 @@ The architecture guardrails are reviewed at section/claim-group granularity belo
 See preregistration.json. No isolated worker or separate judge is available in this chat environment; local GitHub checkout/build is also unavailable. **0/18 valid runs.** A/B/C score, actual file-open counts, causal benefit/harm and prune-rule decision are unavailable. Do not use this audit as empirical evidence. Do not delete judgment-call text on the basis of this draft. Remaining claim audit, final text variants, hidden probes, runner and independent judge are required before evaluation. Actual build results must come from CI; this PR was not locally compiled.
 
 The two tasks are concrete proposed maintenance changes grounded in existing storage and override code, not claimed to be filed issues. Their solutions are intentionally not part of this PR.
+
+## Phase 1 mechanical prune
+
+The architecture file was reduced by removing duplicated implementation and test descriptions while retaining unresolved constraints and judgment. The preceding commit adds executable checks before this change. This is a mechanical prune, not a blinded retention result. UTF-8 byte lengths: 10077 → 7686. Source guard coverage is deliberately limited; further prose removals require the remaining audit and evaluation.
