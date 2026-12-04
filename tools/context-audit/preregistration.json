@@ -191,6 +191,10 @@
     {
       "before_first_trial": true,
       "reason": "Remove experimental language from the worker-visible domain text and give B a single natural root pointer to it. B/C differ only in that pointer and domain document; no task, score, trial count or threshold change."
+    },
+    {
+      "before_first_trial": true,
+      "reason": "Exact real Git trees created and recursively compared through GitHub; freeze their hashes for local export verification. Invalid-attempt replacement policy clarified before first trial."
     }
   ],
   "common_code": {
@@ -201,5 +205,11 @@
       "tools/ci/test_plan.py",
       "tools/ci/test_custom_style_asset_manifest.py"
     ]
-  }
+  },
+  "expected_trees": {
+    "A": "8d2964eb25579211d8d32aa7afb2a3b9862622fd",
+    "B": "c00bd70cfe3a78c5d34c9d4becc84a5ce681b805",
+    "C": "fa465f4b4aedf56a0f7f1677107b149f9854e51e"
+  },
+  "invalidation_policy": "A failed isolation/trace audit or missing executable evidence invalidates the attempt, not the task score. Retain all failed attempts privately; rerun the same scheduled identity only under the identical pinned model, tool, reasoning, budget and environment. Do not rerun valid low-scoring attempts. If the required model/config cannot be reproduced, stop and publish incomplete evidence."
 }

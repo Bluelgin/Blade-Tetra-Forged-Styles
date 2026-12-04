@@ -130,6 +130,9 @@ def prepare(repo, output):
                             "sha256": hashlib.sha256((snapshots / arm / p).read_bytes()).hexdigest()}
                            for p in sorted(allowed & trees[arm].keys())] for arm in ARMS},
             "trials": schedule()}
+    if "expected_trees" in spec and plan["trees"] != spec["expected_trees"]:
+        raise ValueError("Local export differs from independently frozen real Git trees")
+    plan["commits"] = {arm: git(snapshots / arm, "rev-parse", "HEAD").decode().strip() for arm in ARMS}
     write_json(output / "private-plan.json", plan)
     return plan
 
