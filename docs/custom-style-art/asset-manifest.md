@@ -2,40 +2,7 @@
 
 完整机器清单见 `export/asset-manifest.json`；校验摘要见 `export/sha256.json`。所有 SVG 为可编辑源。
 
-| 资源名 | 尺寸 | 资源路径（assets/blade_tetra/ 下） |
-|---|---|---|
-| `shiroku_fuda` | 32×32 | `textures/item/custom_style/shiroku_fuda.png` |
-| `shiroku_fuda_active` | 32×32 | `textures/item/custom_style/shiroku_fuda_active.png` |
-| `blank_schematic` | 32×32 | `textures/item/custom_style/blank_schematic.png` |
-| `compiled_schematic` | 32×32 | `textures/item/custom_style/compiled_schematic.png` |
-| `recording_hud` | 160×36 | `textures/gui/custom_style/recording_hud.png` |
-| `editor_panel` | 248×220 | `textures/gui/custom_style/editor_panel.png` |
-| `action_row` | 224×22 | `textures/gui/custom_style/action_row.png` |
-| `action_row_selected` | 224×22 | `textures/gui/custom_style/action_row_selected.png` |
-| `button_normal` | 24×20 | `textures/gui/custom_style/button_normal.png` |
-| `button_hover` | 24×20 | `textures/gui/custom_style/button_hover.png` |
-| `button_disabled` | 24×20 | `textures/gui/custom_style/button_disabled.png` |
-| `button_pressed` | 24×20 | `textures/gui/custom_style/button_pressed.png` |
-| `length_short` | 16×16 | `textures/gui/custom_style/length_short.png` |
-| `length_standard` | 16×16 | `textures/gui/custom_style/length_standard.png` |
-| `length_long` | 16×16 | `textures/gui/custom_style/length_long.png` |
-| `style_custom` | 16×16 | `textures/gui/custom_style/style_custom.png` |
-| `state_waiting` | 12×12 | `textures/gui/custom_style/state_waiting.png` |
-| `state_recordable` | 12×12 | `textures/gui/custom_style/state_recordable.png` |
-| `state_added` | 12×12 | `textures/gui/custom_style/state_added.png` |
-| `state_full` | 12×12 | `textures/gui/custom_style/state_full.png` |
-| `state_unavailable` | 12×12 | `textures/gui/custom_style/state_unavailable.png` |
-| `state_compiled` | 12×12 | `textures/gui/custom_style/state_compiled.png` |
-| `state_locked` | 12×12 | `textures/gui/custom_style/state_locked.png` |
-| `state_recognized` | 12×12 | `textures/gui/custom_style/state_recognized.png` |
-| `state_forged` | 12×12 | `textures/gui/custom_style/state_forged.png` |
-| `undo` | 12×12 | `textures/gui/custom_style/undo.png` |
-| `clear` | 12×12 | `textures/gui/custom_style/clear.png` |
-| `finish` | 12×12 | `textures/gui/custom_style/finish.png` |
-| `arrow` | 12×12 | `textures/gui/custom_style/arrow.png` |
-| `ink_write` | 16×96 | `textures/gui/custom_style/ink_write.png` |
-| `seal_set` | 16×96 | `textures/gui/custom_style/seal_set.png` |
-| `forge_glint` | 16×96 | `textures/gui/custom_style/forge_glint.png` |
+资源名称、尺寸、源文件、运行时路径和事件动画参数以 [机器清单](export/asset-manifest.json) 为准；CI `test_custom_style_asset_manifest.py` 校验文件与尺寸，不再维护重复表格。
 
 ## 附加交付
 

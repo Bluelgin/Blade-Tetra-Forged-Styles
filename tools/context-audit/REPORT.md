@@ -41,3 +41,9 @@ The architecture file was reduced by removing duplicated implementation and test
 Before any trial, mixed guides and archived developer handoffs were added to the text-under-test allowlist after heading/intro review. The inventory also includes tracked .txt evidence, notices and the dependency manifest without treating them as instructions. Revised counts: human-facing-or-historical: 68 files / 218024 bytes; agent-facing-or-mixed: 81 files / 577547 bytes. Earlier numbers above describe the first inventory, not this revision.
 
 review-policy.json records file intent and specific source/test-backed claim groups. The claim extractor produces individually located candidate units for all inventoried text. Automatic candidate labels are not proof that every claim was semantically reviewed. A historical or public-facing record is not automatically disposable, and unverified candidates remain protected from pruning. The expanded A/B/C scope is pre-run only; the tasks, 18 trials, rubric, and prune threshold are unchanged.
+
+## Phase 2: verified redundant art table and CI invariants
+
+All 32 Markdown asset rows matched the machine manifest name/path/size exactly. GitHub blob reads of all 32 runtime PNG headers independently matched their recorded dimensions; source and texture paths existed in the baseline tree. The preceding enforcement commit adds CI validation of manifest uniqueness, source files, PNG headers/dimensions and event-sheet geometry. Removing the duplicate table reduces the Markdown from 3520 to 1237 bytes while preserving original/license and handoff notes.
+
+The same enforcement commit prevents broad documentation globs from skipping source/test/resource validation and validates all manifest rule references eagerly. The subsequent ablation templates overlay these code changes identically on A/B/C. These are deterministic checks/changes, not agent trial results; native/Java/Python CI still needs a completed run.
