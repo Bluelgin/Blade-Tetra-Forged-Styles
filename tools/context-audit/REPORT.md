@@ -35,3 +35,9 @@ The two tasks are concrete proposed maintenance changes grounded in existing sto
 ## Phase 1 mechanical prune
 
 The architecture file was reduced by removing duplicated implementation and test descriptions while retaining unresolved constraints and judgment. The preceding commit adds executable checks before this change. This is a mechanical prune, not a blinded retention result. UTF-8 byte lengths: 10077 → 7686. Source guard coverage is deliberately limited; further prose removals require the remaining audit and evaluation.
+
+## Phase 2: scope correction and executable candidate review
+
+Before any trial, mixed guides and archived developer handoffs were added to the text-under-test allowlist after heading/intro review. The inventory also includes tracked .txt evidence, notices and the dependency manifest without treating them as instructions. Revised counts: human-facing-or-historical: 68 files / 218024 bytes; agent-facing-or-mixed: 81 files / 577547 bytes. Earlier numbers above describe the first inventory, not this revision.
+
+review-policy.json records file intent and specific source/test-backed claim groups. The claim extractor produces individually located candidate units for all inventoried text. Automatic candidate labels are not proof that every claim was semantically reviewed. A historical or public-facing record is not automatically disposable, and unverified candidates remain protected from pruning. The expanded A/B/C scope is pre-run only; the tasks, 18 trials, rubric, and prune threshold are unchanged.
