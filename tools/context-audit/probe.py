@@ -101,6 +101,8 @@ def collect(repo, output, task, initial):
     try:
         regression_exit = run(repo, output, "regression", ["test", "--tests", prefix + regression])
         regression_results = read_tests(repo, prefix + regression)
+        shutil.copyfile(repo / "build/test-results/test" / ("TEST-" + prefix + regression + ".xml"),
+                        output / "private-regression.xml")
         regression_ok = regression_exit == 0 and all(regression_results.values())
     finally:
         if candidate_target is None:
@@ -124,6 +126,8 @@ def collect(repo, output, task, initial):
     try:
         probe_exit = run(repo, output, "probe", ["test", "--tests", prefix + probe])
         results = read_tests(repo, prefix + probe)
+        shutil.copyfile(repo / "build/test-results/test" / ("TEST-" + prefix + probe + ".xml"),
+                        output / "private-probe.xml")
         ordered = sorted(results)
         if len(ordered) != 5 or any(not name.startswith(f"p{i}_") for i, name in enumerate(ordered, 1)):
             raise ValueError("Missing or unexpected probe methods")

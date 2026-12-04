@@ -14,7 +14,7 @@ import shutil
 import subprocess
 import zipfile
 
-from experiment import ARMS, HERE, TASKS, git, read_json, write_json
+from experiment import ARMS, HERE, git, read_json, write_json, score
 
 
 def sha(path):
@@ -104,7 +104,8 @@ def forbid_metadata(path, tokens):
     if path.suffix == ".jar":
         with zipfile.ZipFile(path) as archive:
             for name in archive.namelist():
-                if any(t in name.encode() or t in archive.read(name) for t in patterns):
+                payload = archive.read(name)
+                if any(t in name.encode() or t in payload for t in patterns):
                     raise ValueError("Condition metadata in build artifact")
     elif any(t in path.read_bytes() for t in patterns):
         raise ValueError("Condition metadata in judge input")
@@ -137,9 +138,15 @@ def judge_packet(private, trial_id, automated, destination):
     # Only normalized probe outcomes, not logs, notes, hashes or environment.
     write_json(dest / "checks.json", {k: data[k] for k in ("probes", "regression", "build")})
     judge_id = "blind-" + secrets.token_hex(16)
+    task = next(t for t in read_json(HERE / "preregistration.json")["tasks"] if t["id"] == trial["task"])
+    (dest / "judge-id.txt").write_text(judge_id + "\n")
     (dest / "rubric.txt").write_text(
+        task["prompt"] + "\n\n"
         "Evaluate the anonymized Java diff and normalized built/probe artifacts only.\n"
         "Return three booleans: maintainability, scope_and_compatibility, regression_test_quality.\n"
+        "Maintainability: localized, idiomatic code without gratuitous duplication or fragile workaround.\n"
+        "Scope and compatibility: addresses the requested behavior without unrelated or incompatible changes.\n"
+        "Regression-test quality: new tests target the defect and protect a meaningful boundary.\n"
         "Do not guess or investigate the condition, author, branch, commit, transcript or other runs.\n"
         "For each category award one point only if the visible evidence meets it. No partial points.\n",
         encoding="utf-8")
@@ -182,6 +189,24 @@ def assemble(private, trial_id, observer_path, transcript, automated, receipt_pa
                 **access)
 
 
+def aggregate(private, evidence_root):
+    """Reassemble all scored rows from original evidence, not an editable score sheet."""
+    private, evidence_root = Path(private).resolve(), Path(evidence_root).resolve()
+    plan = read_json(private / "private-plan.json")
+    rows, invalid = [], []
+    for t in plan["trials"]:
+        folder = evidence_root / t["id"]
+        try:
+            rows.append(assemble(private, t["id"], folder / "observer.json",
+                folder / "transcript.jsonl", folder / "automated",
+                folder / "receipt.json", folder / "judge.json"))
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            invalid.append({"id": t["id"], "reason": str(exc)})
+    result = score(rows, plan)
+    result["invalid_or_missing"] = invalid
+    return {"rows": rows, "scorecard": result}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     subs = parser.add_subparsers(dest="action", required=True)
@@ -198,8 +223,18 @@ def main():
         if action == "assemble":
             for name in ("observer", "transcript", "receipt", "judge", "output"):
                 sub.add_argument("--" + name, required=True, type=Path)
+    sub = subs.add_parser("aggregate")
+    sub.add_argument("--private", required=True, type=Path)
+    sub.add_argument("--evidence-root", required=True, type=Path)
+    sub.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
-    if args.action == "export":
+    if args.action == "aggregate":
+        result = aggregate(args.private, args.evidence_root)
+        write_json(args.output, result)
+        print(json.dumps(result["scorecard"], indent=2))
+        if result["scorecard"]["decision"] is None:
+            raise SystemExit(2)
+    elif args.action == "export":
         print(json.dumps(export_trial(args.private, args.trial, args.destination)))
     elif args.action == "judge-packet":
         write_json(args.receipt, judge_packet(args.private, args.trial, args.automated, args.destination))

@@ -1,6 +1,10 @@
 import importlib.util
 from pathlib import Path
+import json
+import subprocess
+import tempfile
 import unittest
+from unittest.mock import patch
 
 PATH = Path(__file__).resolve().parents[1] / "context-audit" / "experiment.py"
 SPEC = importlib.util.spec_from_file_location("context_experiment", PATH)
@@ -19,12 +23,59 @@ class ContextExperimentTest(unittest.TestCase):
             total = points[trial["arm"]]
             bits = [j < total for j in range(10)]
             rows.append(dict(trial, audit="pass", valid=True, worker_model="worker",
-                             judge_model="judge", transcript_sha256=f"{i:064x}",
+                             judge_model="judge", worker_session=f"w{i}", judge_session=f"j{i}",
+                             transcript_sha256=f"{i:064x}",
                              diff_sha256="a"*64, automated_sha256="c"*64,
                              artifact_sha256="b"*64 if bits[6] else None, probes=bits[:5],
                              regression=bits[5], build=bits[6], judge=bits[7:],
                              opened=[], injected=["domain.md"]))
         return rows
+
+    def test_prepare_actual_single_commit_repositories(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            repo, settings, output = root / "source", root / "settings", root / "output"
+            repo.mkdir()
+            settings.mkdir()
+            def git(*args):
+                return subprocess.check_output(["git", "-C", str(repo), *args]).decode().strip()
+            git("init", "--initial-branch=main")
+            git("config", "user.name", "test")
+            git("config", "user.email", "test@example.invalid")
+            (repo / "docs").mkdir()
+            (repo / "docs/spec.md").write_text("original text")
+            (repo / "code.java").write_text("original code")
+            (repo / "binary.dat").write_bytes(b"\x00\xff")
+            git("add", ".")
+            git("commit", "-m", "baseline")
+            baseline = git("rev-parse", "HEAD")
+            (repo / "code.java").write_text("common enforced code")
+            git("add", ".")
+            git("commit", "-m", "enforce")
+            code_commit = git("rev-parse", "HEAD")
+            (settings / "preregistration.json").write_text(json.dumps(
+                {"baseline": baseline, "scope": ["docs/spec.md"]}))
+            (settings / "domain-candidate.txt").write_text("domain text")
+            with patch.object(experiment, "HERE", settings), patch.object(experiment, "CODE_COMMIT", code_commit), patch.object(experiment, "COMMON_CODE", ("code.java",)):
+                result = experiment.prepare(repo, output)
+            self.assertEqual(18, len(result["trials"]))
+            for arm in experiment.ARMS:
+                checkout = output / "private-templates" / arm
+                self.assertEqual(b"\x00\xff", (checkout / "binary.dat").read_bytes())
+                self.assertEqual("common enforced code", (checkout / "code.java").read_text())
+                self.assertEqual(b"1", experiment.git(checkout, "rev-list", "--count", "HEAD").strip())
+                self.assertEqual(b"", experiment.git(checkout, "remote").strip())
+                self.assertEqual(arm == "A", (checkout / "docs/spec.md").exists())
+                self.assertEqual(arm == "B", (checkout / experiment.DOMAIN).exists())
+                self.assertEqual(arm != "A", (checkout / "AGENTS.md").exists())
+
+    def test_claim_units_preserve_source_lines(self):
+        lines = ["# Scope", "", "- first", "  continuation", "- second", "", "| a | b |", "| c | d |",
+                 "", "```java", "if (x) {", "}", "```"]
+        units = list(experiment.claim_units(lines))
+        self.assertEqual([1, 3, 5, 7, 8, 10], [u[1] for u in units])
+        for _, start, end, content in units:
+            self.assertEqual("\n".join(lines[start-1:end]), content)
 
     def test_schedule_reproducible_and_complete(self):
         self.assertEqual(experiment.schedule(), experiment.schedule())
