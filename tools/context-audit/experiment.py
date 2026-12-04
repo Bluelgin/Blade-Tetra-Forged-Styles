@@ -223,12 +223,14 @@ def score(rows, plan):
         if row.get("audit") != "pass" or row.get("valid") is not True:
             continue
         for key in ("worker_model", "worker_session", "judge_model", "judge_session",
-                    "transcript_sha256", "diff_sha256", "automated_sha256"):
+                    "transcript_sha256", "diff_sha256", "automated_sha256",
+                    "worker_config_sha256", "judge_config_sha256"):
             if not isinstance(row.get(key), str) or not row[key]:
                 raise ValueError(f"Missing evidence field {key}")
         if row["worker_model"] == row["judge_model"]:
             raise ValueError("Judge model must be separate")
-        for key in ("transcript_sha256", "diff_sha256", "automated_sha256"):
+        for key in ("transcript_sha256", "diff_sha256", "automated_sha256",
+                    "worker_config_sha256", "judge_config_sha256"):
             if not re.fullmatch("[0-9a-f]{64}", row[key]):
                 raise ValueError("Invalid evidence hash")
         probes, judge = row["probes"], row["judge"]
@@ -254,6 +256,9 @@ def score(rows, plan):
         return result
     if len({r["worker_model"] for r in rows}) != 1 or len({r["judge_model"] for r in rows}) != 1:
         raise ValueError("Model changed during experiment")
+    if any(len({r[key] for r in rows}) != 1 for key in
+           ("worker_config_sha256", "judge_config_sha256")):
+        raise ValueError("Model configuration changed during experiment")
     if any(len({r[key] for r in rows}) != 18 for key in
            ("transcript_sha256", "worker_session", "judge_session")):
         raise ValueError("Reused transcript or worker/judge session")

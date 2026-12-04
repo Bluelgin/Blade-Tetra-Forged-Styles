@@ -15,10 +15,20 @@ import subprocess
 import zipfile
 
 from experiment import ARMS, HERE, git, read_json, write_json, score
+from open_trace import capture
 
 
 def sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def config_hash(config):
+    required = ("model_version", "reasoning", "token_budget", "tool_budget",
+                "timeout_seconds", "tools", "environment")
+    if not isinstance(config, dict) or any(k not in config or config[k] is None for k in required):
+        raise ValueError("Missing pinned model configuration")
+    return hashlib.sha256(json.dumps(config, sort_keys=True, separators=(",", ":"),
+                                     allow_nan=False).encode()).hexdigest()
 
 
 def trial_from(plan, trial_id):
@@ -122,7 +132,7 @@ def judge_packet(private, trial_id, automated, destination):
         raise ValueError("Candidate diff hash mismatch")
     tokens = [trial_id, "audit/agent-context-ablation", "private-templates",
               "domain-candidate", "tools/context-audit", plan["baseline"],
-              plan["non_text_commit"], *plan["trees"].values()]
+              plan["non_text_commit"], *plan["trees"].values(), *plan.get("commits", {}).values()]
     forbid_metadata(diff, tokens)
     artifact = automated / "artifact.jar"
     if data["build"]:
@@ -161,6 +171,11 @@ def assemble(private, trial_id, observer_path, transcript, automated, receipt_pa
     plan = read_json(private / "private-plan.json")
     trial = trial_from(plan, trial_id)
     observer = read_json(observer_path)
+    folder = Path(observer_path).parent
+    rebuilt = capture(plan, trial, folder / "opens.strace", folder / "injected.json",
+                      transcript, folder / "attestation.json")
+    if rebuilt != observer:
+        raise ValueError("Observer does not match original trace and injection evidence")
     access = audit_observer(plan, trial, observer, transcript)
     receipt, judge = read_json(receipt_path), read_json(judge_path)
     data = read_json(automated / "automated.json")
@@ -182,6 +197,8 @@ def assemble(private, trial_id, observer_path, transcript, automated, receipt_pa
         raise ValueError("Artifact changed after packaging")
     return dict(trial, valid=True, audit="pass", worker_model=observer["worker_model"],
                 worker_session=observer["worker_session"], judge_model=judge["model"], judge_session=judge["session"],
+                worker_config_sha256=config_hash(observer["worker_config"]),
+                judge_config_sha256=config_hash(judge["config"]),
                 transcript_sha256=sha(transcript), diff_sha256=receipt["diff_sha256"],
                 automated_sha256=receipt["automated_sha256"], artifact_sha256=receipt["artifact_sha256"],
                 probes=data["probes"], regression=data["regression"], build=data["build"],

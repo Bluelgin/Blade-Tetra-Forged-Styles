@@ -3,7 +3,7 @@ from pathlib import Path
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "context-audit"))
-from trace import parse_opens
+from open_trace import parse_opens
 
 
 class ContextTraceTest(unittest.TestCase):

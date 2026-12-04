@@ -26,6 +26,7 @@ class ContextExperimentTest(unittest.TestCase):
                              judge_model="judge", worker_session=f"w{i}", judge_session=f"j{i}",
                              transcript_sha256=f"{i:064x}",
                              diff_sha256="a"*64, automated_sha256="c"*64,
+                             worker_config_sha256="d"*64, judge_config_sha256="e"*64,
                              artifact_sha256="b"*64 if bits[6] else None, probes=bits[:5],
                              regression=bits[5], build=bits[6], judge=bits[7:],
                              opened=[], injected=["domain.md"]))
@@ -123,6 +124,13 @@ class ContextExperimentTest(unittest.TestCase):
                 row["probes"] = [False] * 5
         # A is much better overall; B cannot win with a task regression.
         self.assertEqual("A", experiment.score(rows, plan)["decision"])
+
+    def test_reject_configuration_drift(self):
+        plan = self.plan()
+        rows = self.rows(plan, {"A": 8, "B": 8, "C": 8})
+        rows[0]["worker_config_sha256"] = "f"*64
+        with self.assertRaises(ValueError):
+            experiment.score(rows, plan)
 
     def test_reject_duplicate_or_nonblind_identity(self):
         plan = self.plan()
