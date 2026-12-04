@@ -20,7 +20,8 @@ class ContextExperimentTest(unittest.TestCase):
             bits = [j < total for j in range(10)]
             rows.append(dict(trial, audit="pass", valid=True, worker_model="worker",
                              judge_model="judge", transcript_sha256=f"{i:064x}",
-                             diff_sha256="a"*64, artifact_sha256="b"*64, probes=bits[:5],
+                             diff_sha256="a"*64, automated_sha256="c"*64,
+                             artifact_sha256="b"*64 if bits[6] else None, probes=bits[:5],
                              regression=bits[5], build=bits[6], judge=bits[7:],
                              opened=[], injected=["domain.md"]))
         return rows
@@ -52,6 +53,25 @@ class ContextExperimentTest(unittest.TestCase):
             result = experiment.score(self.rows(plan, points), plan)
             self.assertEqual(winner, result["decision"])
             self.assertEqual(["domain.md"], result["injected_only"]["A"])
+
+    def test_no_imputation_for_failed_build_and_cross_arm_leaks(self):
+        plan = self.plan()
+        plan["text"]["A"].append({"path": "full-only.md"})
+        rows = self.rows(plan, {"A": 8, "B": 5, "C": 5})
+        self.assertEqual("A", experiment.score(rows, plan)["decision"])
+        row = next(r for r in rows if r["arm"] == "C")
+        row["opened"] = ["full-only.md"]
+        with self.assertRaises(ValueError):
+            experiment.score(rows, plan)
+
+    def test_per_task_regression_cannot_be_hidden_by_average(self):
+        plan = self.plan()
+        rows = self.rows(plan, {"A": 10, "B": 8, "C": 6})
+        for row in rows:
+            if row["arm"] == "B" and row["task"] == experiment.TASKS[0]:
+                row["probes"] = [False] * 5
+        # A is much better overall; B cannot win with a task regression.
+        self.assertEqual("A", experiment.score(rows, plan)["decision"])
 
     def test_reject_duplicate_or_nonblind_identity(self):
         plan = self.plan()

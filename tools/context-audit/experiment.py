@@ -36,8 +36,8 @@ def git(repo, *args, env=None):
     return subprocess.check_output(["git", "-C", str(repo), *args], env=env)
 
 
-def tree(repo):
-    rows = git(repo, "ls-tree", "-r", "-z", "HEAD").split(b"\0")
+def tree(repo, ref="HEAD"):
+    rows = git(repo, "ls-tree", "-r", "-z", ref).split(b"\0")
     return {row.split(b"\t", 1)[1].decode(): row.split(b"\t", 1)[0].decode()
             for row in rows if row}
 
@@ -96,7 +96,14 @@ def prepare(repo, output):
                     git(dest, *args, env=env)
     trees = {arm: tree(snapshots / arm) for arm in ARMS}
     allowed = set(spec["scope"]) | {"AGENTS.md", DOMAIN}
+    original = tree(repo, spec["baseline"])
+    if set(trees["A"]) != set(original) | {GUARD} or any(trees["A"][p] != v for p, v in original.items()):
+        raise ValueError("Original arm changed outside the common guard addition")
     verify_text_only(trees, allowed)
+    if set(trees["B"]) & set(spec["scope"]):
+        raise ValueError("B contains original extra agent text")
+    if set(trees["B"]) - set(trees["C"]) != {DOMAIN}:
+        raise ValueError("B and C differ by more than the domain candidate")
     if any(p in trees["C"] for p in spec["scope"]) or DOMAIN in trees["C"]:
         raise ValueError("C contains extra agent text")
     for arm in ARMS:
@@ -165,20 +172,29 @@ def score(rows, plan):
                 raise ValueError("Trial label mismatch")
         if row.get("audit") != "pass" or row.get("valid") is not True:
             continue
-        for key in ("worker_model", "judge_model", "transcript_sha256", "diff_sha256", "artifact_sha256"):
+        for key in ("worker_model", "judge_model", "transcript_sha256", "diff_sha256", "automated_sha256"):
             if not isinstance(row.get(key), str) or not row[key]:
                 raise ValueError(f"Missing evidence field {key}")
         if row["worker_model"] == row["judge_model"]:
             raise ValueError("Judge model must be separate")
-        for key in ("transcript_sha256", "diff_sha256", "artifact_sha256"):
+        for key in ("transcript_sha256", "diff_sha256", "automated_sha256"):
             if not re.fullmatch("[0-9a-f]{64}", row[key]):
                 raise ValueError("Invalid evidence hash")
         probes, judge = row["probes"], row["judge"]
         if len(probes) != 5 or len(judge) != 3 or any(type(x) is not bool for x in
                 probes + judge + [row["regression"], row["build"]]):
             raise ValueError("Incomplete binary rubric")
+        if row["build"]:
+            if not re.fullmatch("[0-9a-f]{64}", row.get("artifact_sha256") or ""):
+                raise ValueError("Successful build has no artifact")
+        elif row.get("artifact_sha256") is not None:
+            raise ValueError("Failed build cannot claim a built artifact")
         if not isinstance(row.get("opened"), list) or not isinstance(row.get("injected"), list):
             raise ValueError("Missing read/injection audit")
+        present = {item["path"] for item in plan["text"][row["arm"]]}
+        all_text = {item["path"] for arm in ARMS for item in plan["text"][arm]}
+        if (set(row["opened"]) | set(row["injected"])) & (all_text - present):
+            raise ValueError("Cross-arm text access")
         total = sum(probes) + sum(judge) + row["regression"] + row["build"]
         scores[identity] = total
     result = {"expected": 18, "valid": len(scores), "decision": None, "medians": None,
@@ -204,12 +220,14 @@ def score(rows, plan):
     result.update(decision=best, medians=medians, means=means, variance=variation)
     result["never_opened"] = {}
     result["injected_only"] = {}
+    result["unseen"] = {}
     for arm in ARMS:
         paths = {item["path"] for item in plan["text"][arm]}
         opened = {p for r in rows if r["arm"] == arm for p in r["opened"]}
         injected = {p for r in rows if r["arm"] == arm for p in r["injected"]}
         result["never_opened"][arm] = sorted(paths - opened)
         result["injected_only"][arm] = sorted((injected & paths) - opened)
+        result["unseen"][arm] = sorted(paths - opened - injected)
     return result
 
 

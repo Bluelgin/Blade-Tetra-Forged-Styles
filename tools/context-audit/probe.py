@@ -91,9 +91,22 @@ def collect(repo, output, task, initial):
             shutil.rmtree(build_dir)
 
     clean_build()
-    regression_exit = run(repo, output, "regression", ["test", "--tests", prefix + regression])
-    regression_results = read_tests(repo, prefix + regression)
-    regression_ok = regression_exit == 0 and all(regression_results.values())
+    # Score the original target regression test, not a worker-modified copy.
+    target_rel = "src/test/java/dev/bladetetra/" + package + "/" + regression + ".java"
+    target = repo / target_rel
+    candidate_target = target.read_bytes() if target.exists() else None
+    frozen_target = subprocess.check_output(["git", "show", initial + ":" + target_rel], cwd=repo)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(frozen_target)
+    try:
+        regression_exit = run(repo, output, "regression", ["test", "--tests", prefix + regression])
+        regression_results = read_tests(repo, prefix + regression)
+        regression_ok = regression_exit == 0 and all(regression_results.values())
+    finally:
+        if candidate_target is None:
+            target.unlink()
+        else:
+            target.write_bytes(candidate_target)
     clean_build()
     build_exit = run(repo, output, "build", ["build", "integrationTestClasses", "verifyProductionJar"])
     jars = [p for p in (repo / "build" / "libs").glob("*.jar")
@@ -123,8 +136,8 @@ def collect(repo, output, task, initial):
     if build_ok:
         summary["artifact_sha256"] = hashlib.sha256((output / "artifact.jar").read_bytes()).hexdigest()
     else:
-        # No fabricated artifact. Scoring must remain incomplete until policy
-        # for a non-buildable candidate can be applied by the evaluator.
+        # A measured failed build contributes zero and produces no artifact.
+        # A missing/timeout probe is still incomplete, not an imputed zero.
         summary["artifact_sha256"] = None
     (output / "automated.json").write_text(json.dumps(summary, indent=2) + "\n")
     (output / "private-build.json").write_text(json.dumps({"raw_jar_sha256": raw_jar_sha,
