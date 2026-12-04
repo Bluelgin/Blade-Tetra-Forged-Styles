@@ -1,0 +1,241 @@
+#!/usr/bin/env python3
+"""Prepare clean text-only ablation snapshots; aggregate verified trial evidence."""
+import argparse
+import hashlib
+import itertools
+import json
+import os
+from pathlib import Path
+import random
+import re
+import statistics
+import subprocess
+import tarfile
+import tempfile
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+SEED = 20261204
+ARMS = ("A", "B", "C")
+TASKS = ("storage-version", "material-override")
+CODE_COMMIT = "a6645f3567b24d11e02c148ce538c9152c8f9f44"
+GUARD = "src/test/java/dev/bladetetra/architecture/ExecutableGuardrailsTest.java"
+MINIMAL = b"Preserve public interfaces and existing saves. Run relevant checks before delivery.\n"
+DOMAIN = "docs/agent-domain.md"
+
+
+def read_json(path):
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def write_json(path, obj):
+    Path(path).write_text(json.dumps(obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def git(repo, *args, env=None):
+    return subprocess.check_output(["git", "-C", str(repo), *args], env=env)
+
+
+def tree(repo):
+    rows = git(repo, "ls-tree", "-r", "-z", "HEAD").split(b"\0")
+    return {row.split(b"\t", 1)[1].decode(): row.split(b"\t", 1)[0].decode()
+            for row in rows if row}
+
+
+def verify_text_only(trees, allowed):
+    base = trees["A"]
+    for arm in ("B", "C"):
+        other = trees[arm]
+        changed = {p for p in base.keys() | other.keys() if base.get(p) != other.get(p)}
+        if not changed or changed - set(allowed):
+            raise ValueError(f"{arm}: missing text change or non-text divergence: {sorted(changed - set(allowed))}")
+
+
+def schedule(seed=SEED):
+    rng = random.Random(seed)
+    rows = list(itertools.product(TASKS, ARMS, range(1, 4)))
+    rng.shuffle(rows)
+    return [{"id": f"trial-{rng.getrandbits(96):024x}", "task": task, "arm": arm, "replicate": rep}
+            for task, arm, rep in rows]
+
+
+def prepare(repo, output):
+    """Export original files, then apply the common test-only code commit."""
+    repo, output = Path(repo).resolve(), Path(output).resolve()
+    if output.is_relative_to(repo) or output.exists():
+        raise ValueError("Output must be new and outside source checkout")
+    spec = read_json(HERE / "preregistration.json")
+    output.mkdir(parents=True)
+    snapshots = output / "private-templates"
+    snapshots.mkdir()
+    # Use a tracked-tree export, not clone/worktree: no parent commits or refs.
+    with tempfile.TemporaryFile() as archive:
+        subprocess.run(["git", "-C", str(repo), "archive", spec["baseline"]],
+                       stdout=archive, check=True)
+        archive.seek(0)
+        with tarfile.open(fileobj=archive) as source:
+            for arm in ARMS:
+                dest = snapshots / arm
+                dest.mkdir()
+                # Python 3.12+ data filter rejects unsafe archive paths.
+                source.extractall(dest, filter="data")
+                (dest / GUARD).write_bytes(git(repo, "show", f"{CODE_COMMIT}:{GUARD}"))
+                if arm != "A":
+                    for name in spec["scope"]:
+                        (dest / name).unlink()
+                    (dest / "AGENTS.md").write_bytes(MINIMAL)
+                    if arm == "B":
+                        (dest / DOMAIN).write_bytes((HERE / "domain-candidate.txt").read_bytes())
+                env = dict(os.environ, GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull,
+                           GIT_AUTHOR_DATE="2026-12-04T00:00:00Z",
+                           GIT_COMMITTER_DATE="2026-12-04T00:00:00Z")
+                for args in (("init", "--initial-branch=work"), ("config", "user.name", "Evaluation"),
+                             ("config", "user.email", "eval@example.invalid"),
+                             ("config", "core.hooksPath", os.devnull),
+                             ("add", "--force", "--all"), ("commit", "-m", "Baseline")):
+                    git(dest, *args, env=env)
+    trees = {arm: tree(snapshots / arm) for arm in ARMS}
+    allowed = set(spec["scope"]) | {"AGENTS.md", DOMAIN}
+    verify_text_only(trees, allowed)
+    if any(p in trees["C"] for p in spec["scope"]) or DOMAIN in trees["C"]:
+        raise ValueError("C contains extra agent text")
+    for arm in ARMS:
+        dest = snapshots / arm
+        if git(dest, "rev-list", "--count", "HEAD").strip() != b"1" or git(dest, "remote").strip():
+            raise ValueError("History or remote leaked")
+    # Audit data stays private; never mount output or templates in a worker.
+    plan = {"seed": SEED, "baseline": spec["baseline"],
+            "non_text_commit": CODE_COMMIT,
+            "trees": {arm: git(snapshots / arm, "rev-parse", "HEAD^{tree}").decode().strip() for arm in ARMS},
+            "text": {arm: [{"path": p, "bytes": (snapshots / arm / p).stat().st_size,
+                            "sha256": hashlib.sha256((snapshots / arm / p).read_bytes()).hexdigest()}
+                           for p in sorted(allowed & trees[arm].keys())] for arm in ARMS},
+            "trials": schedule()}
+    write_json(output / "private-plan.json", plan)
+    return plan
+
+
+def claims(repo, output):
+    """Lossless line-indexed candidate segmentation, not semantic classification."""
+    inventory = read_json(HERE / "inventory.json")
+    rows = []
+    for file in inventory["files"]:
+        raw = git(repo, "show", f'{inventory["baseline"]}:{file["path"]}')
+        if len(raw) != file["bytes"]:
+            raise ValueError("Inventory drift: " + file["path"])
+        lines = raw.decode("utf-8").splitlines()
+        section, start, block = "", 0, []
+        def flush():
+            if block:
+                rows.append({"path": file["path"], "start": start, "end": start + len(block) - 1,
+                             "section": section, "text": "\n".join(block),
+                             "classification": None, "evidence": None})
+        for i, line in enumerate(lines, 1):
+            if re.match(r"^#{1,6}\s", line):
+                flush()
+                section, block = line, []
+                start = i
+                block.append(line)
+            elif not line.strip():
+                flush()
+                block = []
+            else:
+                if not block:
+                    start = i
+                block.append(line)
+        flush()
+    write_json(output, rows)
+    return len(rows)
+
+
+def score(rows, plan):
+    """Fail closed: no imputed score, no prune decision on incomplete evidence."""
+    expected = {r["id"]: r for r in plan["trials"]}
+    if len(expected) != 18 or {(r["task"], r["arm"], r["replicate"]) for r in expected.values()} != set(
+            itertools.product(TASKS, ARMS, range(1, 4))):
+        raise ValueError("Invalid frozen schedule")
+    seen, scores = set(), {}
+    for row in rows:
+        identity = row["id"]
+        if identity not in expected or identity in seen:
+            raise ValueError("Unknown or repeated trial")
+        seen.add(identity)
+        for k in ("task", "arm", "replicate"):
+            if row[k] != expected[identity][k]:
+                raise ValueError("Trial label mismatch")
+        if row.get("audit") != "pass" or row.get("valid") is not True:
+            continue
+        for key in ("worker_model", "judge_model", "transcript_sha256", "diff_sha256", "artifact_sha256"):
+            if not isinstance(row.get(key), str) or not row[key]:
+                raise ValueError(f"Missing evidence field {key}")
+        if row["worker_model"] == row["judge_model"]:
+            raise ValueError("Judge model must be separate")
+        for key in ("transcript_sha256", "diff_sha256", "artifact_sha256"):
+            if not re.fullmatch("[0-9a-f]{64}", row[key]):
+                raise ValueError("Invalid evidence hash")
+        probes, judge = row["probes"], row["judge"]
+        if len(probes) != 5 or len(judge) != 3 or any(type(x) is not bool for x in
+                probes + judge + [row["regression"], row["build"]]):
+            raise ValueError("Incomplete binary rubric")
+        if not isinstance(row.get("opened"), list) or not isinstance(row.get("injected"), list):
+            raise ValueError("Missing read/injection audit")
+        total = sum(probes) + sum(judge) + row["regression"] + row["build"]
+        scores[identity] = total
+    result = {"expected": 18, "valid": len(scores), "decision": None, "medians": None,
+              "scores": scores, "never_opened": None}
+    if len(scores) != 18:
+        return result
+    if len({r["worker_model"] for r in rows}) != 1 or len({r["judge_model"] for r in rows}) != 1:
+        raise ValueError("Model changed during experiment")
+    if len({r["transcript_sha256"] for r in rows}) != 18:
+        raise ValueError("Reused transcript")
+    medians, variation = {}, {}
+    for arm in ARMS:
+        medians[arm], variation[arm] = {}, {}
+        for task in TASKS:
+            values = [scores[i] for i, r in expected.items() if r["task"] == task and r["arm"] == arm]
+            medians[arm][task] = statistics.median(values)
+            variation[arm][task] = statistics.pvariance(values)
+    means = {a: statistics.mean(medians[a].values()) for a in ARMS}
+    best = "C"
+    for arm in ("B", "A"):
+        if means[arm] - means[best] >= 2 and all(medians[arm][t] >= medians[best][t] for t in TASKS):
+            best = arm
+    result.update(decision=best, medians=medians, means=means, variance=variation)
+    result["never_opened"] = {}
+    result["injected_only"] = {}
+    for arm in ARMS:
+        paths = {item["path"] for item in plan["text"][arm]}
+        opened = {p for r in rows if r["arm"] == arm for p in r["opened"]}
+        injected = {p for r in rows if r["arm"] == arm for p in r["injected"]}
+        result["never_opened"][arm] = sorted(paths - opened)
+        result["injected_only"][arm] = sorted((injected & paths) - opened)
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name in ("prepare", "claims"):
+        sub = commands.add_parser(name)
+        sub.add_argument("--repo", type=Path, default=ROOT)
+        sub.add_argument("--output", type=Path, required=True)
+    sub = commands.add_parser("score")
+    sub.add_argument("--plan", type=Path, required=True)
+    sub.add_argument("--evidence", type=Path, required=True)
+    sub.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    if args.command == "prepare":
+        print("Prepared", len(prepare(args.repo, args.output)["trials"]), "scheduled trials")
+    elif args.command == "claims":
+        print("Extracted", claims(args.repo, args.output), "candidate blocks; semantic review required")
+    else:
+        result = score(read_json(args.evidence), read_json(args.plan))
+        write_json(args.output, result)
+        print(json.dumps(result, indent=2))
+        if result["decision"] is None:
+            raise SystemExit(2)
+
+
+if __name__ == "__main__":
+    main()
