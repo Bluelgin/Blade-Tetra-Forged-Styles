@@ -56,6 +56,10 @@ def main():
         command = ['xvfb-run', '-a', *command]
     log = ROOT / 'build' / (suite['directory'] + '.log')
     run(command, log, args.suite, suite['markers'])
+    if args.suite in ('legacy_world_migration', 'legacy_world_migration_client'):
+        reopen_log = log.with_name(log.stem + '-reopen.log')
+        run([*command, '-PlegacyWorldMigrationReopen'], reopen_log, args.suite + ' reopen',
+            ['LEGACY_WORLD_MIGRATION_REOPEN_PASS'])
     print(f'SUITE_PASS: {args.suite}')
 
 

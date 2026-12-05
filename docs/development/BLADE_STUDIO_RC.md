@@ -21,24 +21,28 @@
 
 ## 中文更新日志
 
+- 御影战斗、挑战和专属美术退役。兼容层保留旧注册、庭院区块及恢复玩家位置所需的数据。
 - 工作室默认进入单页普通模式，支持共享草稿、原刀预览和高级编辑。
 - 封存支持已审查的双源融合和咸鱼模型。独立样本由 Forge 实际生成。
-- CI 分别使用 SlashBlade 1.9.63 与 1.9.65 生成并测试附属。
+- CI 分别使用 SlashBlade 1.9.63 与 1.9.65 生成并测试附属。旧存档夹具覆盖两种服务器的保存与重启。
 
 ## English changelog
 
+- Retired the Mikage encounter and its art. Legacy IDs and player recovery preserve existing worlds and courtyards.
 - Studio opens in a single-page Simple mode with live source preview and a draft shared with Advanced mode.
 - Sealing supports audited native two-source combinations and baked Salty Fish meshes. Forge generates the receiver fixtures.
-- CI generates and loads independent add-ons on SlashBlade 1.9.63 and 1.9.65.
+- CI generates and loads independent add-ons on SlashBlade 1.9.63 and 1.9.65. Legacy fixtures verify save and reopen on both server types.
 
 ## 作者实机验收
 
-1. 打开封存台，放入普通毕业刀。改名后封存。打开高级模式编辑双语名称、Lore、Logo 与背板，返回普通模式确认草稿仍在。
-1. 对比原刀与烘焙结果。拖动、缩放，检查出鞘、收刀、损坏、发光和库存图标。
-1. 在干净实例中装入实际封存 JAR，检查创造栏和 `/bladeseal give`。对照横驱 → 纵驱的事件、效果和单次耗费，再检查咸鱼的模型与命中反馈。
-1. 尝试封存觉醒刀。确认剥离提示可以取消，封存失败或成功后原武器仍在。
-1. 安装多个同代封存附属，分别保存和重进。将截图、日志和所用完整提交 SHA 一起提交。
+1. 备份并复制一份真实旧世界。检查庭院、遗留物品、原处于挑战中的角色、保存后重进。
+2. 打开封存台，放入普通毕业刀。改名后封存。打开高级模式编辑双语名称、Lore、Logo 与背板，返回普通模式确认草稿仍在。
+3. 对比原刀与烘焙结果。拖动、缩放，检查出鞘、收刀、损坏、发光和库存图标。
+4. 在干净实例中装入实际封存 JAR，检查创造栏和 `/bladeseal give`。对照横驱 → 纵驱的事件、效果和单次耗费，再检查咸鱼的模型与命中反馈。
+5. 尝试封存觉醒刀。确认剥离提示可以取消，封存失败或成功后原武器仍在。
+6. 安装多个同代封存附属，分别保存和重进。将截图、日志和所用完整提交 SHA 一起提交。
 
+`python3 tools/ci/run_suite.py legacy_world_migration` 和 `legacy_world_migration_client` 各启动 Forge 两次。夹具使用可审计的历史 NBT 记录，并在第二次进服前保留实际保存的区块和玩家文件。测试包、样本与截图以 PR 当前 HEAD 的 Actions artifacts 为准。真实历史整世界和生产环境下的性能数据仍需另行采样。
 
 ## 资源许可与通用模型封存
 
