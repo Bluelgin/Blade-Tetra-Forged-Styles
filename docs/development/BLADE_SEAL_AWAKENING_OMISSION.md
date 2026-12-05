@@ -18,7 +18,7 @@ This is *not* a general permission to downgrade a sword or silently discard any 
 8. Send preview with a dedicated `omitsAwakening` boolean. The confirmation UI is disabled until the user explicitly acknowledges the presented omission notice, and the server refuses `Confirm(acknowledgeAwakeningLoss=false)` for this draft even if the client is modified.
 9. On success, return only the server-authorized normalized snapshot and projection to the client. The resulting independent JAR has no awakening runtime or soul state payload.
 
-The single-use source fingerprint and operator/creative authorization remain enforced. An old packet or an altered original cannot bypass server verification. The authorized normalized image remains immutable across retry for a resource or image-file packaging error.
+The single-use source fingerprint and operator authorization remain enforced. An old packet or an altered original cannot bypass server verification. The authorized normalized image remains immutable across retry for a resource or image-file packaging error.
 
 ## Explicit non-goals and caveats
 
