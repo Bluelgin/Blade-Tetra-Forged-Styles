@@ -73,7 +73,7 @@ public final class GameplayConfig {
         builder.push("bladeSealing");
         ENABLE_BLADE_SEALING = builder.comment("Allow Blade Studio to seal weapons on this world.")
                 .define("enabled", true);
-        BLADE_SEALING_OPERATORS_ONLY = builder.comment("Require operator level 2 to seal weapons on dedicated servers.")
+        BLADE_SEALING_OPERATORS_ONLY = builder.comment("Require operator level 2 to seal weapons on this world.")
                 .define("operatorsOnly", true);
         builder.pop();
 

@@ -13,11 +13,12 @@ import net.minecraft.client.gui.components.MultiLineEditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
+import org.lwjgl.system.MemoryStack;
+import org.lwjgl.util.tinyfd.TinyFileDialogs;
 
 import java.io.IOException;
-import java.awt.FileDialog;
-import java.awt.Frame;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
@@ -27,6 +28,9 @@ import java.util.List;
 
 final class BladeSealScreen extends Screen {
     private static final int PANEL_WIDTH = 440;
+    private static final int MATERIAL_NOTICE_OFFSET = 165;
+    private static final String PICKER_UNAVAILABLE = "blade_tetra.export.image_picker_unavailable";
+    private static boolean imagePickerOpen;
     private enum Page {
         BLADE("blade"), ADDON("addon"), APPEARANCE("appearance"), TEXT("text"), PROJECT("project");
 
@@ -81,7 +85,9 @@ final class BladeSealScreen extends Screen {
     private int scrollPixels;
     private int panelWidth;
     private int bodyOffset;
-    private static final int BODY_HEIGHT = 238;
+    private int confirmOffset;
+    private int bodyHeight;
+    private List<FormattedCharSequence> materialNotice = List.of();
 
     private int bodyTop() {
         return top + bodyOffset;
@@ -109,7 +115,10 @@ final class BladeSealScreen extends Screen {
         left = (width - panelWidth) / 2;
         int columns = panelWidth >= 218 ? Page.values().length : 3;
         bodyOffset = columns == 3 ? 70 : 47;
-        top = Math.max(4, (height - bodyOffset - BODY_HEIGHT) / 2);
+        materialNotice = font.split(Component.translatable("blade_tetra.export.material_effects.notice"), panelWidth);
+        confirmOffset = MATERIAL_NOTICE_OFFSET + materialNotice.size() * font.lineHeight + 4;
+        bodyHeight = confirmOffset + 73;
+        top = Math.max(4, (height - bodyOffset - bodyHeight) / 2);
         modeSwitch = addRenderableWidget(Button.builder(modeLabel(), button -> {
             advanced = !advanced;
             button.setMessage(modeLabel());
@@ -171,7 +180,7 @@ final class BladeSealScreen extends Screen {
             }).bounds(left, bodyTop() + 142, panelWidth, 20).build());
         }
         confirm = addRenderableWidget(Button.builder(Component.translatable("blade_tetra.export.confirm"),
-                button -> request()).bounds(left, bodyTop() + 165, panelWidth, 20).build());
+                button -> request()).bounds(left, bodyTop() + confirmOffset, panelWidth, 20).build());
         confirm.active = !confirmed && preview.ready() && (!preview.omitsAwakening() || awakeningAcknowledged);
         if (published != null) addResultButtons();
         if (!draftInitialized) loadDraft();
@@ -258,7 +267,7 @@ final class BladeSealScreen extends Screen {
     }
 
     private void addResultButtons() {
-        int resultRow = bodyTop() + 213;
+        int resultRow = bodyTop() + confirmOffset + 48;
         String[] labels = {"directory", "path", "command"};
         Runnable[] actions = {
                 () -> net.minecraft.Util.getPlatform().openFile(published.getParent().toFile()),
@@ -295,30 +304,40 @@ final class BladeSealScreen extends Screen {
     }
 
     private void chooseImage(boolean logoOnly) {
+        if (imagePickerOpen) return;
+        imagePickerOpen = true;
+        if (Component.translatable(PICKER_UNAVAILABLE).equals(status)) status = null;
+
+        Minecraft client = Minecraft.getInstance();
+        String title = Component.translatable(logoOnly
+                ? "blade_tetra.export.logo" : "blade_tetra.export.backplate_file").getString();
+        String directory = client.gameDirectory.getAbsolutePath() + java.io.File.separator;
         Thread picker = new Thread(() -> {
-            try {
-                FileDialog dialog = new FileDialog((Frame) null, null, FileDialog.LOAD);
-                dialog.setVisible(true);
-                String filename = dialog.getFile();
-                String directory = dialog.getDirectory();
-                dialog.dispose();
-                if (filename != null && directory != null) {
-                    String selected = Path.of(directory, filename).toAbsolutePath().toString();
-                    Minecraft.getInstance().execute(() -> {
-                        if (Minecraft.getInstance().screen != this) return;
-                        if (logoOnly) {
-                            logo.setValue(selected);
-                        } else {
-                            backplatePath.setValue(selected);
-                            if (backplateMode == CustomBackplateImage.Mode.ORIGINAL) cycleBackplateMode();
-                        }
-                    });
-                }
-            } catch (RuntimeException | java.awt.AWTError failure) {
-                Minecraft.getInstance().execute(() ->
-                    status = Component.literal("Image dialog unavailable; type a file path instead"));
+            try (var stack = MemoryStack.stackPush()) {
+                var filters = stack.mallocPointer(logoOnly ? 1 : 3);
+                filters.put(stack.UTF8("*.png"));
+                if (!logoOnly) filters.put(stack.UTF8("*.jpg")).put(stack.UTF8("*.jpeg"));
+                filters.flip();
+                String selected = TinyFileDialogs.tinyfd_openFileDialog(title, directory, filters,
+                        logoOnly ? "PNG" : "PNG, JPG, JPEG", false);
+                client.execute(() -> {
+                    imagePickerOpen = false;
+                    if (client.screen != this || selected == null) return;
+                    if (logoOnly) {
+                        logo.setValue(selected);
+                    } else {
+                        backplatePath.setValue(selected);
+                        if (backplateMode == CustomBackplateImage.Mode.ORIGINAL) cycleBackplateMode();
+                    }
+                });
+            } catch (RuntimeException | LinkageError failure) {
+                LogUtils.getLogger().warn("Could not open the Blade Studio image picker", failure);
+                client.execute(() -> {
+                    imagePickerOpen = false;
+                    if (client.screen == this) status = Component.translatable(PICKER_UNAVAILABLE);
+                });
             }
-        }, "BladeSealBackplatePicker");
+        }, "BladeStudioImagePicker");
         picker.setDaemon(true);
         picker.start();
     }
@@ -566,7 +585,7 @@ final class BladeSealScreen extends Screen {
             viewport.zoom(delta);
             return true;
         }
-        int maximum = Math.max(0, bodyOffset + BODY_HEIGHT - height + 12);
+        int maximum = Math.max(0, bodyOffset + bodyHeight - height + 12);
         if (super.mouseScrolled(mouseX, mouseY, delta)) return true;
         if (maximum == 0) return false;
         int next = Mth.clamp(scrollPixels - (int) Math.round(delta * 24), 0, maximum);
@@ -630,7 +649,7 @@ final class BladeSealScreen extends Screen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         renderBackground(graphics);
-        BladeStudioStyle.panel(graphics, left - 5, top, left + panelWidth + 5, bodyTop() + BODY_HEIGHT);
+        BladeStudioStyle.panel(graphics, left - 5, top, left + panelWidth + 5, bodyTop() + bodyHeight);
         super.render(graphics, mouseX, mouseY, delta);
         if (advanced && left >= 103 && !workbench.getMenu().blade().isEmpty()) {
             var stack = workbench.getMenu().blade();
@@ -667,8 +686,13 @@ final class BladeSealScreen extends Screen {
             case PROJECT -> graphics.drawWordWrap(font, Component.translatable("blade_tetra.export.page.project_id",
                     addon.getValue()), left, bodyTop() + 7, panelWidth, 0xffd6bb9a);
         }
+        int noticeY = bodyTop() + MATERIAL_NOTICE_OFFSET;
+        for (var line : materialNotice) {
+            graphics.drawString(font, line, left, noticeY, 0xffffd480);
+            noticeY += font.lineHeight;
+        }
         if (status != null) {
-            graphics.drawWordWrap(font, status, left, bodyTop() + 189, panelWidth, 0xffffff);
+            graphics.drawWordWrap(font, status, left, bodyTop() + confirmOffset + 24, panelWidth, 0xffffff);
         }
     }
 

@@ -6,7 +6,7 @@ For the current capability matrix, asset-notice policy and author checklist, see
 
 ## One player-facing operation
 
-Craft the Blade Sealing Workbench using five planks, an iron ingot and a Proud Soul Ingot. Put a modular blade in its working slot and open Blade Studio. Singleplayer supports survival. On dedicated servers, `[bladeSealing]` in `blade-tetra-server.toml` controls availability and whether only operators may export.
+Craft the Blade Sealing Workbench using five planks, an iron ingot and a Proud Soul Ingot. Put a modular blade in its working slot and open Blade Studio. Export requires operator level 2 by default in singleplayer and on dedicated servers. The world’s `[bladeSealing]` settings in `blade-tetra-server.toml` control availability and the operator requirement.
 
 The workbench saves its working slot with the chunk. The depositor can reopen the bench and retrieve the original blade after closing, unloading the chunk, or restarting from a saved world. Breaking the bench drops its contents using normal Minecraft block-inventory behavior. The client keeps project documents in `blade-studio-projects` and publishes verified JARs to `blade-exports`. To reopen a saved layout, enter its ID and select **Open by ID**. Projects keep presentation settings and local picture paths. Exporting a new version requires a current blade in the workbench.
 

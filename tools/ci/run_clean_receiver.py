@@ -233,6 +233,8 @@ def launch_clean_client(receiver: Path, forge_version: str, timeout: int) -> Non
     if "CLEAN_RECEIVER_CLIENT_RENDER_PASS" not in log or any(
             not (client / (shot + ".png")).is_file() for shot in screenshots):
         raise RuntimeError("Clean receiver client did not render all baked model views")
+    if "CLEAN_RECEIVER_FUSION_TOOLTIP_PASS" not in log:
+        raise RuntimeError("Clean receiver client did not verify the fusion tooltips")
 
 
 def main():

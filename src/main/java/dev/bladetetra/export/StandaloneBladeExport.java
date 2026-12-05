@@ -50,8 +50,6 @@ final class StandaloneBladeExport {
         }
         snapshot.specialEffects().stream().filter(StandaloneBladeExport::isSourceOnly)
                 .forEach(effect -> missing.add(effect.toString()));
-        snapshot.enchantments().stream().map(BladeExportSnapshot.EnchantmentValue::id)
-                .filter(StandaloneBladeExport::isSourceOnly).forEach(enchantment -> missing.add(enchantment.toString()));
         if (!missing.isEmpty()) {
             throw new IllegalArgumentException("Unsupported export abilities: " + String.join(", ", missing));
         }
@@ -136,7 +134,6 @@ final class StandaloneBladeExport {
         artwork.inputs().stream().filter(input -> !input.embedded())
                 .map(ExportResourceEvidence::ownerModId).forEach(required::add);
         snapshot.specialEffects().forEach(id -> required.add(id.getNamespace()));
-        snapshot.enchantments().forEach(value -> required.add(value.id().getNamespace()));
         snapshot.attributes().forEach(value -> required.add(value.id().getNamespace()));
         required.removeAll(Set.of("minecraft", "forge"));
         var dependencies = required.stream().map(id -> new BladeExportArchive.Dependency(id, version(id))).toList();

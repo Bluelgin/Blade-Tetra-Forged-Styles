@@ -13,6 +13,7 @@ import dev.bladetetra.forging.LegacyImprintKind;
 import dev.bladetetra.forging.NamedBackplate;
 import dev.bladetetra.forging.NamedLegacyImprintStorage;
 import dev.bladetetra.item.ModularSlashBladeItem;
+import dev.bladetetra.registry.ModEnchantments;
 import dev.bladetetra.registry.ModItems;
 import mods.flammpfeil.slashblade.client.renderer.CarryType;
 import mods.flammpfeil.slashblade.init.DefaultResources;
@@ -179,6 +180,46 @@ public final class BladeExportPackageSmoke {
         }
     }
 
+    private static void verifyPortableEnchantments(ServerLevel level, MultiPackResourceManager resources)
+            throws Exception {
+        var admin = creativeAdmin(level);
+        var item = ModItems.MODULAR_SLASHBLADE.get();
+        var blade = item.createDefaultStack();
+        var tag = blade.getOrCreateTag();
+        tag.putString(ModularSlashBladeItem.INSCRIPTION_SLOT, ModularSlashBladeItem.SOUL_INSCRIPTION_MODULE);
+        tag.putString(ModularSlashBladeItem.SOUL_INSCRIPTION_MODULE + "_material", "soul_inscription/proudsoul_ingot");
+        item.syncDerivedBladeState(blade);
+        blade.enchant(Enchantments.SHARPNESS, 7);
+        blade.enchant(Enchantments.UNBREAKING, 2);
+        var original = blade.save(new net.minecraft.nbt.CompoundTag());
+        var menu = workbench(admin, blade);
+
+        var preview = BladeSealSessions.begin(admin, menu);
+        var approval = BladeSealSessions.takeConfirmed(admin, preview.token());
+        if (!preview.ready() || preview.omitsAwakening() || approval == null) {
+            throw new IllegalStateException("A standard Soul Contract blocked export: " + preview);
+        }
+        var metadata = new BladeExportArchive.Metadata("bt_export_enchantment_filter", "1.0.0",
+                "Enchantment filter", "Blade Tetra", "Export package smoke test");
+        Path file = StandaloneBladeExport.write(Path.of("enchantment-filter-check"), resources, approval.data(), metadata);
+        try (var archive = new ZipFile(file.toFile());
+                var reader = new InputStreamReader(archive.getInputStream(archive.getEntry(
+                        "data/bt_export_enchantment_filter/slashblade/named_blades/sealed_blade.json")),
+                        StandardCharsets.UTF_8)) {
+            var exported = SlashBladeDefinition.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseReader(reader))
+                    .result().orElseThrow().getBlade();
+            if (!EnchantmentHelper.getEnchantments(exported)
+                    .equals(Map.of(Enchantments.SHARPNESS, 7, Enchantments.UNBREAKING, 2))) {
+                throw new IllegalStateException("The exported blade retained a mod enchantment or changed vanilla levels");
+            }
+        }
+        if (!original.equals(blade.save(new net.minecraft.nbt.CompoundTag()))
+                || EnchantmentHelper.getItemEnchantmentLevel(ModEnchantments.SOUL_CONTRACT.get(), blade) != 1) {
+            throw new IllegalStateException("Filtering export enchantments changed the source blade");
+        }
+        LOGGER.info("BLADE_EXPORT_ENCHANTMENT_FILTER_PASS");
+    }
+
     private static void writeRuntimeFixtures(ServerLevel level) throws Exception {
         var dependency = ModList.get().getModFileById("slashblade").getFile();
         var assets = dependency.findResource("assets");
@@ -187,6 +228,7 @@ public final class BladeExportPackageSmoke {
         var projectPack = new PathPackResources("mod:blade_tetra", true, projectAssets.getParent());
         var exported = new java.util.ArrayList<Path>();
         try (var resources = new MultiPackResourceManager(PackType.CLIENT_RESOURCES, List.of(pack, projectPack))) {
+            verifyPortableEnchantments(level, resources);
             var first = ComboStateRegistry.COMBO_A1.getId();
             var second = ComboStateRegistry.COMBO_C.getId();
             var admin = creativeAdmin(level);
@@ -611,8 +653,9 @@ public final class BladeExportPackageSmoke {
                             ResourceLocation.parse("minecraft:sharpness")))) {
                 throw new IllegalStateException("Base enchantment lost or awakening leaked: " + entry.getKey());
             }
-            if (akatsuki && EnchantmentHelper.getItemEnchantmentLevel(Enchantments.POWER_ARROWS, exported) != 0) {
-                throw new IllegalStateException("Akatsuki-granted Power I survived stripped export");
+            if (akatsuki && !approved.data().enchantments().contains(
+                    new BladeExportSnapshot.EnchantmentValue(ResourceLocation.parse("minecraft:power"), 1))) {
+                throw new IllegalStateException("The vanilla enchantment Power I did not survive awakening omission");
             }
             StandaloneBladeExport.checkCombat(approved.data());
             BladeExportArt.check(approved.data(), exported);

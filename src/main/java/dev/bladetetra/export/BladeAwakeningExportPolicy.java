@@ -1,14 +1,11 @@
 package dev.bladetetra.export;
 
-import dev.bladetetra.easteregg.AkatsukiAwakening;
 import dev.bladetetra.easteregg.SoulLegacyState;
 import dev.bladetetra.easteregg.SoulSkillState;
 import dev.bladetetra.item.ModularSlashBladeItem;
 import net.minecraft.nbt.CompoundTag;
 import mods.flammpfeil.slashblade.item.ItemSlashBlade;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraft.world.item.enchantment.Enchantments;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,7 +33,6 @@ final class BladeAwakeningExportPolicy {
 
         boolean namedInscription = ModularSlashBladeItem.AWAKENED_SOUL_INSCRIPTION_MODULE.equals(
                 tag.getString(ModularSlashBladeItem.INSCRIPTION_SLOT));
-        boolean unlockedAkatsuki = AkatsukiAwakening.isUnlocked(exported);
         var omitted = new ArrayList<String>();
         for (var legacy : SoulLegacyState.inscribed(exported)) omitted.add(legacy.name());
 
@@ -69,18 +65,6 @@ final class BladeAwakeningExportPolicy {
         }
         tag.remove(SoulSkillState.BLADE_ID);
         tag.remove(SoulSkillState.SELECTED);
-
-        // Akatsuki's awakening grants an unmarked vanilla Power I enchantment.
-        // Its provenance cannot be established afterwards; omit the ambiguous
-        // level-I copy and explicitly warn rather than smuggling a soul perk.
-        if (unlockedAkatsuki) {
-            var enchantments = EnchantmentHelper.getEnchantments(exported);
-            if (enchantments.getOrDefault(Enchantments.POWER_ARROWS, 0) == 1) {
-                enchantments.remove(Enchantments.POWER_ARROWS);
-                EnchantmentHelper.setEnchantments(enchantments, exported);
-                omitted.add("AKATSUKI_POWER_I");
-            }
-        }
 
         // Runs normal Tetra -> SlashBlade state synchronization on a COPY,
         // including removal of soul-contract-derived enchantment/bewitching,
