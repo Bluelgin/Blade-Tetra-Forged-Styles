@@ -11,7 +11,7 @@ For the current neutral (1.0) combat multipliers and their scope, see [Combat ba
 | Setting | Default | Purpose |
 | --- | ---: | --- |
 | `enableEasterEggUnlocks` | `true` | Allows new progress and unlocks for Shoshin, Bairen, Bansho, Raikiri, Akatsuki, and NBT Sage. Disabling it never removes existing tags. |
-| `smithyClueChance` | `0.32` | Chance for one clue fragment to be injected into a village weaponsmith chest. Range: `0.0`–`1.0`. |
+| `smithyClueChance` | `0.45` | Chance for one clue fragment to be injected into a village weaponsmith chest. Range: `0.0`–`1.0`. |
 | `forgingScrollChance` | `0.55` | Chance for one Blade Tetra forging scroll to be injected into a village weaponsmith chest. Range: `0.0`–`1.0`. |
 | `enableContractBladeIntegration` | `true` | Enables optional Akatsuki spirit binding when Contract Blade Core is installed. Existing external spirits are not deleted when disabled. |
 | `enableDeveloperTools` | `false` | Allows the command-only Legacy Debug Talisman in a packaged game. The exact player name must still be `Dev`; local Forge development runs allow `Dev` automatically. |
@@ -138,7 +138,9 @@ workbench outcomes.
 
 ## 千本樱 3.0
 
-旧 `awakenedSakuraFlowDrainPerSecond` 键保留，仅用于散华无限连舞 SA；普通散华攻击不额外燃烧 Rank。新增 `sakuraSaMaxTicks=1200`、`sakuraConcertoInterval=8`、`sakuraConcertoDamageFraction=0.25`、`sakuraConcertoDamageCap=6.0`、`sakuraSaStageDamage=8.0`。详细作用和上下限见 [千本樱维护说明](docs/awakened-rework/SAKURA_30.md)。
+旧 `awakenedSakuraFlowDrainPerSecond` 键保留，仅用于散华无限连舞 SA。散华普攻仍不额外燃烧 Rank。默认值为 `sakuraSaMaxTicks=1200`、`sakuraConcertoInterval=7`、`sakuraConcertoDamageFraction=0.25`、`sakuraSaStageAttackFraction=0.6667`（约值）。旧的 `sakuraConcertoDamageCap` 与 `sakuraSaStageDamage` 仅为兼容保留。详细规则见 [千本樱维护说明](docs/awakened-rework/SAKURA_30.md)。
+
+觉醒额外攻击按玩家攻击面板计算。达到 24 和 48 点攻击伤害时，散华碎刃、雷铠、凝水斩和满档赤月血丝各提升一档节奏。雷切原有雷路、雷针、聚爆伤害配置表示 12 点攻击面板时的伤害，实际值乘以当前攻击面板除以 12。
 
 ### Raikiri 3.1 pacing
 

@@ -33,7 +33,7 @@ import static dev.bladetetra.network.AkatsukiThreadPacket.Phase.*;
 @Mod.EventBusSubscriber(modid=BladeTetra.MOD_ID)
 public final class AkatsukiBloodTendrils {
     static final int WINDUP=12,BURN_PER_SECOND=120;
-    private static final int PULSE_TICKS=8, REFUEL_LIMIT=120;
+    private static final int REFUEL_LIMIT=120;
     private static final int DEFLECT_REWARD=30, DEFLECT_INTERVAL=15, MAX_DEFLECTIONS=2;
     private static final UUID ROOT=UUID.fromString("bf60cd9d-b6f7-40d4-a15b-15454b661239");
     private record Request(ItemStack blade,long at) {}
@@ -49,6 +49,7 @@ public final class AkatsukiBloodTendrils {
         final ServerPlayer owner;final ItemStack blade;final UUID binding;final int slot;final long started,sequence,budget;
         final net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension;
         final float attack;
+        final int pulseInterval;
         long spent, refueled, lastTick=-1, lastDeflect;
         int deflections;
         boolean executed;
@@ -64,7 +65,9 @@ public final class AkatsukiBloodTendrils {
             owner=p;blade=p.getMainHandItem();slot=p.getInventory().selected;dimension=p.level().dimension();
             binding=blade.getTag().getCompound(AkatsukiBloodBlade.TAG).getUUID("binding");
             started=p.level().getGameTime();sequence=SakuraCombatVisuals.nextSequence();budget=points;
-            attack=(float)p.getAttributeValue(Attributes.ATTACK_DAMAGE);previous=p.position();
+            attack=AwakenedAttackScaling.attack(p);
+            pulseInterval=8-AwakenedAttackScaling.tempoStep(attack);
+            previous=p.position();
         }
         boolean held() {
             return owner.isAlive()&&!owner.isSpectator()&&!owner.isPassenger()&&owner.getMainHandItem()==blade
@@ -154,7 +157,7 @@ public final class AkatsukiBloodTendrils {
             return Math.max(0, rank.getRankPoint(now));
         }).orElse(0L);
 
-        boolean pulse = elapsed > 0 && elapsed % PULSE_TICKS == 0;
+        boolean pulse = elapsed > 0 && elapsed % s.pulseInterval == 0;
         var surviving = new ArrayList<LivingEntity>(s.targets.size());
         for (var target : s.targets) {
             if (!previousTargets.contains(target) && execute(s, target)) continue;

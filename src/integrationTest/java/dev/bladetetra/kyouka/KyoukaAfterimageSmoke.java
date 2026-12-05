@@ -42,6 +42,7 @@ public final class KyoukaAfterimageSmoke {
             player.setItemSlot(EquipmentSlot.MAINHAND, blade); player.setPos(2,200,2);
             player.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(100);
             var attacker = mob(player, mobs, 3,200,2); attacker.setTarget(player);
+            attacker.getAttribute(Attributes.ARMOR).setBaseValue(0);
             var capture = KyoukaAfterimages.capture(player);
             KyoukaAfterimages.completed(capture);
             check(!KyoukaAfterimages.ACTIVE.containsKey(player.getUUID()), "no displacement means no image");
@@ -55,7 +56,7 @@ public final class KyoukaAfterimageSmoke {
             float health = attacker.getHealth();
             check(attacker.doHurtTarget(first), "real hostile melee attack shatters illusion");
             check(first.isRemoved() && attacker.getTarget()==player, "shatter restores aggro");
-            check(attacker.getHealth()<health && health-attacker.getHealth()<=6, "shatter has bounded real damage");
+            check(attacker.getHealth()<health && Math.abs(health-attacker.getHealth()-dev.bladetetra.easteregg.AwakenedAttackScaling.attack(player)*.40F)<.01F, "shatter uses forty percent of the attack panel");
             float after = attacker.getHealth();
             check(!first.hurt(player.damageSources().mobAttack(attacker), 1) && attacker.getHealth()==after, "cannot detonate twice");
             player.setPos(2, 200, 2);

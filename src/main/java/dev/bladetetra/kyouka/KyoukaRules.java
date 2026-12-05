@@ -2,9 +2,9 @@ package dev.bladetetra.kyouka;
 
 /** Pure limits: one budget for the entire three-blade formation. */
 public final class KyoukaRules {
-    public static float budget(double nativeDamage) {
-        return Double.isFinite(nativeDamage) && nativeDamage > 0 && nativeDamage <= 1024
-                ? (float) (nativeDamage * .75) : 0;
+    public static float budget(double attack) {
+        return Double.isFinite(attack) && attack > 0
+                ? (float) (attack * .75) : 0;
     }
     public static double motionTime(double elapsedMs, double start, double end,
             double maximum, double speed, boolean loop) {

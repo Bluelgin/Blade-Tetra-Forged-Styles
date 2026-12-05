@@ -21,7 +21,7 @@ public final class GameplayConfig {
     public static final ForgeConfigSpec.DoubleValue KYOUKA_RANGE;
 
     public static final ForgeConfigSpec.IntValue SAKURA_SA_MAX_TICKS, SAKURA_CONCERTO_INTERVAL;
-    public static final ForgeConfigSpec.DoubleValue SAKURA_CONCERTO_FRACTION, SAKURA_CONCERTO_CAP, SAKURA_SA_STAGE_DAMAGE, SAKURA_RECALL_DAMAGE_SCALE;
+    public static final ForgeConfigSpec.DoubleValue SAKURA_CONCERTO_FRACTION, SAKURA_SA_STAGE_FRACTION, SAKURA_RECALL_DAMAGE_SCALE;
     public static final ForgeConfigSpec.DoubleValue SMITHY_CLUE_CHANCE;
     public static final ForgeConfigSpec.DoubleValue FORGING_SCROLL_CHANCE;
     public static final ForgeConfigSpec.DoubleValue FORGING_DAMAGE_MULTIPLIER;
@@ -113,13 +113,16 @@ public final class GameplayConfig {
         SAKURA_SA_MAX_TICKS = builder.comment("Maximum infinite dance SA duration; finishes the current native action.")
                 .defineInRange("sakuraSaMaxTicks", 1200, 40, 6000);
         SAKURA_CONCERTO_INTERVAL = builder.comment("Minimum server ticks between ordinary shard concerto launches.")
-                .defineInRange("sakuraConcertoInterval", 8, 6, 40);
+                .defineInRange("sakuraConcertoInterval", 7, 6, 40);
         SAKURA_CONCERTO_FRACTION = builder.defineInRange("sakuraConcertoDamageFraction", .25, 0., .5);
-        SAKURA_CONCERTO_CAP = builder.defineInRange("sakuraConcertoDamageCap", 6., 0., 20.);
+        builder.comment("Deprecated compatibility key; concerto damage now scales without a fixed cap.")
+                .defineInRange("sakuraConcertoDamageCap", 6., 0., 20.);
         SAKURA_RECALL_DAMAGE_SCALE = builder.comment("Trial multiplier for charged Sakura recall (base attack x 4/6.5/10/14). No fixed damage ceiling.")
                 .defineInRange("sakuraRecallDamageScale", 1., .1, 10.);
-        SAKURA_SA_STAGE_DAMAGE = builder.comment("Total additional damage budget per SA stage, split across its pulses.")
+        builder.comment("Deprecated compatibility key; use sakuraSaStageAttackFraction.")
                 .defineInRange("sakuraSaStageDamage", 8., 0., 32.);
+        SAKURA_SA_STAGE_FRACTION = builder.comment("Fraction of attack damage shared by all pulses in an SA stage.")
+                .defineInRange("sakuraSaStageAttackFraction", 2.0 / 3.0, 0., 4.);
         builder
                 .comment("Deprecated compatibility key: ignored. Native rapid movement and its lightning extension have no extra Rank cost.")
                 .defineInRange("awakenedRankCostRaikiriStep", 75, 0, 1800);
@@ -134,7 +137,7 @@ public final class GameplayConfig {
                 .comment(
                         "Chance that a village weaponsmith chest receives one smithing clue.",
                         "0 disables clue injection; 1 guarantees one clue.")
-                .defineInRange("smithyClueChance", 0.32D, 0.0D, 1.0D);
+                .defineInRange("smithyClueChance", 0.45D, 0.0D, 1.0D);
         FORGING_SCROLL_CHANCE = builder
                 .comment(
                         "Chance that a village weaponsmith chest receives one Blade Tetra forging scroll.",

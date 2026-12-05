@@ -6,58 +6,73 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import java.util.List;
 
-/** Lore on hover; Shift translates the entire soul into a practical guide. */
+/** Lore on hover and combat controls on Shift. */
 @Mod.EventBusSubscriber(modid = BladeTetra.MOD_ID, value = Dist.CLIENT)
 public final class AwakenedSoulGuideTooltip {
     static final String PREFIX = "tooltip.blade_tetra.soul_fragment.";
     static boolean expanded() { return Screen.hasShiftDown(); }
 
-    @SubscribeEvent public static void tooltip(ItemTooltipEvent event) {
+    @SubscribeEvent
+    public static void tooltip(ItemTooltipEvent event) {
         if (!(event.getItemStack().getItem() instanceof AwakenedSoulFragmentItem item)) return;
         var lines = event.getToolTip();
+        String soul = item.soul();
         if (!expanded()) {
-            entries(lines, item.soul(), "lore");
+            for (int i = 1; i <= 3; i++) lines.add(text(soul + ".lore." + i));
             lines.add(Component.empty());
             lines.add(text("read").withStyle(ChatFormatting.DARK_GRAY));
             return;
         }
+        addQuickGuide(lines, soul);
+    }
+
+    private static void addQuickGuide(List<Component> lines, String soul) {
         var o = Minecraft.getInstance().options;
-        heading(lines, "heading.controls");
-        lines.add(text("controls.upper", key(o.keyShift), key(o.keyDown), key(o.keyUse)));
-        lines.add(text("controls.cleave", key(o.keyShift), key(o.keyDown), key(o.keyUse)));
-        lines.add(text("controls.sa", key(o.keyUse)));
-        if (!item.soul().equals("senbonzakura"))
-            lines.add(text("controls.orbit", nativeKey("key.slashblade.summon_blade")));
-        if (item.soul().equals("raikiri"))
-            lines.add(text("controls.dash", key(o.keyShift), key(o.keyUp), key(o.keyUse)));
-        if (item.soul().equals("kyouka")) lines.add(text("controls.move", nativeKey("key.slashblade.special_move")));
-        heading(lines, "heading.skills");entries(lines, item.soul(), "skills");
-        lines.add(text(item.soul() + ".coda"));
-        heading(lines, "heading.details");entries(lines, item.soul(), "details");
-        heading(lines, "heading.link");
-        lines.add(text("controls.fusion", key(SoulSwitchInput.SWITCH)));
-        if (item.soul().equals("kyouka") || item.soul().equals("senbonzakura")) lines.add(text("controls.custom"));
-        lines.add(text(item.soul() + ".style"));lines.add(text(item.soul() + ".summary.3"));
-        lines.add(text("defaults").withStyle(ChatFormatting.DARK_GRAY));
-    }
-    private static void heading(List<Component> lines, String key) {
-        lines.add(Component.empty());lines.add(text(key).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
-    }
-    private static void entries(List<Component> lines, String soul, String section) {
-        for (int i = 1; i <= 32 && I18n.exists(PREFIX + soul + "." + section + "." + i); i++) {
-            var value = text(soul + "." + section + "." + i);
-            if (section.equals("lore")) value.withStyle(ChatFormatting.ITALIC);
-            lines.add(value);
+        var sneak = key(o.keyShift);
+        var back = key(o.keyDown);
+        var use = key(o.keyUse);
+        lines.add(text(soul + ".style"));
+        switch (soul) {
+            case "akatsuki" -> {
+                lines.add(text("akatsuki.skills.orbit", nativeKey("key.slashblade.summon_blade")));
+                lines.add(text("akatsuki.skills.deposit", sneak, back, use));
+                lines.add(text("akatsuki.skills.reclaim", sneak, back, use));
+                lines.add(text("akatsuki.skills.threads", use));
+                lines.add(text("akatsuki.skills.finisher"));
+            }
+            case "senbonzakura" -> {
+                lines.add(text("senbonzakura.skills.whole"));
+                lines.add(text("senbonzakura.skills.scattered"));
+                lines.add(text("senbonzakura.skills.recall", sneak, back, use));
+                lines.add(text("senbonzakura.skills.burst"));
+                lines.add(text("senbonzakura.skills.dance", use));
+            }
+            case "raikiri" -> {
+                lines.add(text("raikiri.skills.dash", sneak, key(o.keyUp), use));
+                lines.add(text("raikiri.skills.rod", sneak, back, use));
+                lines.add(text("raikiri.skills.burst"));
+                lines.add(text("raikiri.skills.armor"));
+                lines.add(text("raikiri.skills.rain"));
+            }
+            case "kyouka" -> {
+                lines.add(text("kyouka.skills.decoy", nativeKey("key.slashblade.special_move")));
+                lines.add(text("kyouka.skills.shatter"));
+                lines.add(text("kyouka.skills.echo"));
+                lines.add(text("kyouka.skills.mantle", nativeKey("key.slashblade.summon_blade")));
+                lines.add(text("kyouka.skills.strike"));
+            }
         }
+        lines.add(text("controls.fusion", key(SoulSwitchInput.SWITCH)));
+        if (ModList.get().isLoaded("patchouli")) lines.add(text("manual"));
     }
     private static MutableComponent text(String key, Object... args) {
         return SoulGuideText.decorate(key, Component.translatable(PREFIX + key, args));

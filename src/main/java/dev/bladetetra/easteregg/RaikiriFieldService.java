@@ -42,16 +42,18 @@ public final class RaikiriFieldService {
         final UUID action;
         long expires;
         final List<Strike> strikes=new ArrayList<>();
+        final float damageScale,targetBudget;
         final RaikiriRules.Budget budget;
         int index;
         boolean sealed;
         Vec3 last;
         RaikiriNeedleBurst burst;
-        Trail(RaikiriActionObserver.Session s,UUID action,long now) {
+        Trail(RaikiriActionObserver.Session s,UUID action,long now,float attack) {
             session=s;this.action=action;expires=RaikiriRules.trailExpiry(now,RaikiriConfig.MAX_OBSERVE_TICKS.get(),
                     RaikiriConfig.DELAY_START.get(),RaikiriConfig.DELAY_END.get());
-            budget=new RaikiriRules.Budget(RaikiriConfig.TRAIL_BUDGET.get().floatValue(),
-                    RaikiriConfig.TRAIL_TARGET_CAP.get().floatValue());
+            damageScale=(float)(attack/AwakenedAttackScaling.REFERENCE_ATTACK);
+            targetBudget=RaikiriConfig.TRAIL_TARGET_CAP.get().floatValue()*damageScale;
+            budget=new RaikiriRules.Budget(RaikiriConfig.TRAIL_BUDGET.get().floatValue()*damageScale,targetBudget);
         }
         void sample(Vec3 position,long tick) {
             if(strikes.size()>=RaikiriConfig.TRAIL_SAMPLES.get()) return;
@@ -69,13 +71,16 @@ public final class RaikiriFieldService {
         final Vec3 pos;
         final int visual=nextVisualId++;
         final long born,expires;
+        final float roundBudget;
         final RaikiriRules.Budget budget;
         final Set<UUID> viewers=new HashSet<>();
         long next;
-        Sword(RaikiriActionObserver.Session s,Vec3 pos,long now) {
+        Sword(RaikiriActionObserver.Session s,Vec3 pos,long now,float attack) {
             session=s;this.pos=pos;born=now;expires=now+RaikiriConfig.LIFETIME.get();
             next=now+RaikiriConfig.PERIOD.get();
-            float total=RaikiriConfig.LIFE_BUDGET.get().floatValue();
+            float damageScale=(float)(attack/AwakenedAttackScaling.REFERENCE_ATTACK);
+            roundBudget=RaikiriConfig.ROUND_BUDGET.get().floatValue()*damageScale;
+            float total=RaikiriConfig.LIFE_BUDGET.get().floatValue()*damageScale;
             budget=new RaikiriRules.Budget(total,total);
         }
     }
@@ -88,7 +93,7 @@ public final class RaikiriFieldService {
             Vec3 from,Vec3 to,long fromTick,long toTick) {
         Trail trail=TRAILS.stream().filter(t->t.action.equals(action)).findFirst().orElse(null);
         if(trail==null && hasTrailCapacity(s.owner)) {
-            trail=new Trail(s,action,fromTick);TRAILS.add(trail);trail.sample(from,fromTick);
+            trail=new Trail(s,action,fromTick,AwakenedAttackScaling.attack(p));TRAILS.add(trail);trail.sample(from,fromTick);
         }
         if(trail!=null) trail.sample(to,toTick);
         AwakenedBladeCombat.visual(p.serverLevel(),SoulLegacyState.Legacy.RAIKIRI,
@@ -102,7 +107,7 @@ public final class RaikiriFieldService {
             if(RaikiriRules.distanceSquared(point(sword.pos),point(from),point(to))<=radius*radius
                     && clearPath(p.serverLevel(),near.add(0,0.4,0),sword.pos.add(0,0.4,0),p)
                     && (trail.burst==null || trail.burst.accepts(toTick))) {
-                if(trail.burst==null) trail.burst=new RaikiriNeedleBurst(sword.pos,toTick);
+                if(trail.burst==null) trail.burst=new RaikiriNeedleBurst(sword.pos,toTick,trail.damageScale);
                 trail.burst.collect(p,sword.pos);
                 remove(sword,p.serverLevel());
                 SoulActivityService.triggered(p,p.getMainHandItem(),SoulLegacyState.Legacy.RAIKIRI);
@@ -127,7 +132,7 @@ public final class RaikiriFieldService {
         List<Sword> owned=SWORDS.stream().filter(a->a.session.owner.equals(s.owner)).toList();
         for(int i=0;i<owned.size()-RaikiriConfig.SWORDS.get()+1;i++) remove(owned.get(i),p.serverLevel());
         if(SWORDS.size()>=RaikiriConfig.ANCHORS.get()) return;
-        Sword sword=new Sword(s,pos,p.level().getGameTime());SWORDS.add(sword);
+        Sword sword=new Sword(s,pos,p.level().getGameTime(),AwakenedAttackScaling.attack(p));SWORDS.add(sword);
         SoulActivityService.triggered(p,p.getMainHandItem(),SoulLegacyState.Legacy.RAIKIRI);
         syncNewViewers(p.serverLevel(),sword);
     }
@@ -155,7 +160,7 @@ public final class RaikiriFieldService {
                             AwakenedBladeVfxPacket.BOLT,at.add(0,2.4,0),at,0);
                     double radius=RaikiriConfig.STRIKE_RADIUS.get();
                     for(LivingEntity target:targets(p,at,radius,2)) {
-                        float amount=t.budget.reserve(target.getUUID(),RaikiriConfig.TRAIL_TARGET_CAP.get().floatValue());
+                        float amount=t.budget.reserve(target.getUUID(),t.targetBudget);
                         damage(p,target,amount,DamageKind.TRAIL_STRIKE);
                     }
                 }
@@ -174,11 +179,10 @@ public final class RaikiriFieldService {
             if(now%20==0) syncNewViewers(p.serverLevel(),s);
             if(now<s.next) continue;
             s.next=now+RaikiriConfig.PERIOD.get();
-            float round=RaikiriConfig.ROUND_BUDGET.get().floatValue();
             List<LivingEntity> targets=targets(p,s.pos.add(0,0.5,0),RaikiriConfig.SWORD_RANGE.get(),RaikiriConfig.TARGETS.get());
             if(targets.isEmpty()) continue;
             for(LivingEntity target:targets) {
-                float amount=s.budget.reserve(target.getUUID(),round/targets.size());
+                float amount=s.budget.reserve(target.getUUID(),s.roundBudget/targets.size());
                 if(amount<=0) break;
                 if(damage(p,target,amount,DamageKind.SWORD_DISCHARGE))
                     AwakenedBladeCombat.visual(p.serverLevel(),SoulLegacyState.Legacy.RAIKIRI,

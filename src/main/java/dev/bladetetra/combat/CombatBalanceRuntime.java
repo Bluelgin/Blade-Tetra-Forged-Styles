@@ -2,6 +2,7 @@ package dev.bladetetra.combat;
 
 import dev.bladetetra.BladeTetra;
 import dev.bladetetra.config.CombatBalanceConfig;
+import dev.bladetetra.easteregg.BladeLegacyEasterEggs;
 import dev.bladetetra.item.ModularSlashBladeItem;
 import mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState;
 import mods.flammpfeil.slashblade.entity.EntityAbstractSummonedSword;
@@ -28,6 +29,7 @@ import java.util.function.Supplier;
 public final class CombatBalanceRuntime {
     private static final String STYLE = "blade_tetra_balance_style";
     private static final String KIND = "blade_tetra_balance_kind";
+    private static final String LEGACY_BONUS = "blade_tetra_balance_legacy_bonus";
     private static final String SA_COMBO = "blade_tetra_balance_sa_combo";
     private static final String SA_UNTIL = "blade_tetra_balance_sa_until";
     private static final ThreadLocal<LivingEntity> CHARGING = new ThreadLocal<>();
@@ -86,8 +88,12 @@ public final class CombatBalanceRuntime {
         ItemStack blade = owner.getMainHandItem();
         if (!(blade.getItem() instanceof ModularSlashBladeItem) || entity.getPersistentData().contains(STYLE)) return;
         // Snapshot identity, not the numerical multiplier: later config edits affect the next hit.
-        entity.getPersistentData().putString(STYLE, StyleResolver.resolve(blade).name());
-        entity.getPersistentData().putString(KIND, kind(owner, entity).name());
+        BladeStyle style = StyleResolver.resolve(blade);
+        CombatBalanceRules.AttackKind kind = kind(owner, entity);
+        entity.getPersistentData().putString(STYLE, style.name());
+        entity.getPersistentData().putString(KIND, kind.name());
+        int legacyBonus = legacyBonus(blade, style, kind);
+        if (legacyBonus > 0) entity.getPersistentData().putInt(LEGACY_BONUS, legacyBonus);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -97,6 +103,7 @@ public final class CombatBalanceRuntime {
         Entity direct = event.getSource().getDirectEntity();
         BladeStyle style;
         CombatBalanceRules.AttackKind kind;
+        int legacyBonus;
         if (direct != null && nativeAttack(direct)) {
             var data = direct.getPersistentData();
             if (!data.contains(STYLE) || !data.contains(KIND)) return;
@@ -104,6 +111,7 @@ public final class CombatBalanceRuntime {
                 style = BladeStyle.valueOf(data.getString(STYLE));
                 kind = CombatBalanceRules.AttackKind.valueOf(data.getString(KIND));
             } catch (IllegalArgumentException invalidMetadata) { return; }
+            legacyBonus = data.getInt(LEGACY_BONUS);
         } else if (event.getSource().getEntity() instanceof Player player
                 && (direct == player || direct == null)
                 && (event.getSource().is(DamageTypes.PLAYER_ATTACK)
@@ -112,8 +120,17 @@ public final class CombatBalanceRuntime {
                 && player.getMainHandItem().getItem() instanceof ModularSlashBladeItem) {
             style = StyleResolver.resolve(player.getMainHandItem());
             kind = kind(player, null);
+            legacyBonus = legacyBonus(player.getMainHandItem(), style, kind);
         } else return; // Never scale pets, natural lightning, unmarked projectiles or boss attacks.
-        event.setAmount(CombatBalanceRules.damage(event.getAmount(), CombatBalanceConfig.multiplier(style, kind), false));
+        double multiplier = CombatBalanceConfig.multiplier(style, kind) * (1.0D + legacyBonus / 100.0D);
+        event.setAmount(CombatBalanceRules.damage(event.getAmount(), multiplier, false));
+    }
+
+    private static int legacyBonus(ItemStack blade, BladeStyle style, CombatBalanceRules.AttackKind kind) {
+        if (kind != CombatBalanceRules.AttackKind.ORDINARY) return 0;
+        return blade.getCapability(ModularSlashBladeItem.BLADESTATE)
+                .map(state -> BladeLegacyEasterEggs.ordinaryDamageBonus(blade, style, state.getComboSeq()))
+                .orElse(0);
     }
 
     /** Explicit authored/delayed damage, with its originating style retained by the caller. */

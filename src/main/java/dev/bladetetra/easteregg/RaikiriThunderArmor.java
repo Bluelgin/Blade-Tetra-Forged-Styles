@@ -12,7 +12,9 @@ import java.util.*;
 
 /** Owned by the existing native-action session. Secondary strikes never schedule actions. */
 final class RaikiriThunderArmor {
-    private long expires,next;
+    private long expires,nextDischarge,nextUpkeep;
+    private float attack;
+    private int dischargeInterval;
     boolean active() { return expires!=0; }
     void start(ServerPlayer p) {
         if(active() || p.hasEffect(RaikiriThunderArmorEffect.ARMOR.get())) return;
@@ -26,7 +28,9 @@ final class RaikiriThunderArmor {
         }
         if(!p.addEffect(new MobEffectInstance(RaikiriThunderArmorEffect.ARMOR.get(),160,0,false,false,true))) return;
         rank.addRankPoint(p,-cost);
-        expires=now+160;next=now+20;
+        attack=AwakenedAttackScaling.attack(p);
+        dischargeInterval=20-2*AwakenedAttackScaling.tempoStep(attack);
+        expires=now+160;nextDischarge=nextUpkeep=now+20;
         SoulActivityService.triggered(p,p.getMainHandItem(),SoulLegacyState.Legacy.RAIKIRI);
         p.displayClientMessage(Component.translatable("message.blade_tetra.raikiri.armor_start"),true);
     }
@@ -42,23 +46,25 @@ final class RaikiriThunderArmor {
         var rank=p.getCapability(CapabilityConcentrationRank.RANK_POINT).orElse(null);
         if(now>=expires || !p.hasEffect(RaikiriThunderArmorEffect.ARMOR.get()) || rank==null || !RaikiriRules.armorCanSustain(
                 rank.getRankPoint(now),rank.getUnitCapacity(),rank.getRank(now).level)) { stop(p);return; }
-        if(now<next) return;
-        next=now+20;
-        int cost=GameplayConfig.ENABLE_AWAKENED_RANK_COSTS.get()?30:0;
-        // Refuse the whole pulse before payment if it would cross the B floor.
-        if(!RaikiriRules.armorCanSustain(rank.getRankPoint(now)-cost,rank.getUnitCapacity(),
-                rank.getRank(now).level)) { stop(p);return; }
-        rank.addRankPoint(p,-cost);
+        if(now>=nextUpkeep) {
+            int cost=GameplayConfig.ENABLE_AWAKENED_RANK_COSTS.get()?30:0;
+            if(!RaikiriRules.armorCanSustain(rank.getRankPoint(now)-cost,rank.getUnitCapacity(),
+                    rank.getRank(now).level)) { stop(p);return; }
+            rank.addRankPoint(p,-cost);
+            nextUpkeep=now+20;
+        }
+        if(now<nextDischarge) return;
+        nextDischarge=now+dischargeInterval;
         var primary=RaikiriFieldService.targets(p,p.getBoundingBox().getCenter(),4,2);
         Set<UUID> hit=new HashSet<>();primary.forEach(t->hit.add(t.getUUID()));
         boolean conducted=false;
         for(var target:primary) {
-            if(!strike(p,p,target,2)) continue;
+            if(!strike(p,p,target,attack/6)) continue;
             // Actual local precipitation: roofs and dry biomes cannot conduct.
             if(conducted || !p.serverLevel().isRainingAt(target.blockPosition())) continue;
             for(var other:RaikiriFieldService.targets(p,target.getBoundingBox().getCenter(),3,32)) {
                 if(hit.contains(other.getUUID()) || !p.serverLevel().isRainingAt(other.blockPosition())) continue;
-                hit.add(other.getUUID());conducted=true;strike(p,target,other,1);break;
+                hit.add(other.getUUID());conducted=true;strike(p,target,other,attack/12);break;
             }
         }
     }

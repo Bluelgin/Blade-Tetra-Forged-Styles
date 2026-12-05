@@ -1,5 +1,7 @@
 package dev.bladetetra.kyouka;
 
+import dev.bladetetra.easteregg.AwakenedAttackScaling;
+
 import dev.bladetetra.BladeTetra;
 import dev.bladetetra.registry.ModEntities;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,7 +31,7 @@ public final class KyoukaAfterimageEntity extends PathfinderMob {
     }
     void configure(ServerPlayer player, ItemStack weapon, Vec3 origin, float yaw, float pitch) {
         owner = player; blade = weapon; slot = player.getInventory().selected;
-        damage = (float) Math.min(6, Math.max(0, player.getAttributeValue(Attributes.ATTACK_DAMAGE) * .4));
+        damage = AwakenedAttackScaling.attack(player)*.40F;
         moveTo(origin.x, origin.y, origin.z, yaw, pitch);
         yBodyRot = yBodyRotO = yHeadRot = yHeadRotO = yaw;
     }

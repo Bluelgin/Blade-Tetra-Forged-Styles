@@ -166,8 +166,11 @@ public final class SakuraCombatVisualController {
             if(packet.variant()==-1) view.pool.recall(cue.sequence());
             else if(packet.variant()>=dev.bladetetra.easteregg.SakuraShardAttackRules.CONCERTO_VARIANT) {
                 int value=packet.variant()-dev.bladetetra.easteregg.SakuraShardAttackRules.CONCERTO_VARIANT;
-                if(now-cue.actionAt()<=12) view.pool.concerto(value/2,(value&1)!=0,cue.sequence(),cue.actionAt(),now,
-                        target,cue.targetId());
+                int slots=dev.bladetetra.easteregg.SakuraShardAttackRules.LOGICAL_SHARDS;
+                int tempo=value/2/slots;
+                if(tempo<=2&&now-cue.actionAt()<=12) view.pool.concerto(value/2%slots,(value&1)!=0,
+                        cue.sequence(),cue.actionAt(),now,target,cue.targetId(),
+                        dev.bladetetra.easteregg.SakuraShardAttackRules.FIRE_TICK-tempo);
             } else if(now-cue.actionAt()<=12) view.pool.launch(cue.stage(),cue.sequence(),cue.actionAt(),now,
                     target,cue.targetId(),false);
         } else view.pool.confirm(cue.sequence(),target,cue.targetId(),now);

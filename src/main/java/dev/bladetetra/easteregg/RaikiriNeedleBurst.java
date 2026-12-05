@@ -15,9 +15,10 @@ import java.util.*;
 final class RaikiriNeedleBurst {
     private final Vec3 anchor;
     private final long due;
+    private final float damageScale;
     private int needles;
     private boolean resolved;
-    RaikiriNeedleBurst(Vec3 anchor,long now) { this.anchor=anchor;due=now+3; }
+    RaikiriNeedleBurst(Vec3 anchor,long now,float damageScale) { this.anchor=anchor;due=now+3;this.damageScale=damageScale; }
     boolean accepts(long now) { return !resolved && now<due && needles<3; }
     boolean resolved() { return resolved; }
     void collect(ServerPlayer player,Vec3 needle) {
@@ -31,11 +32,11 @@ final class RaikiriNeedleBurst {
         Vec3 center=anchor.add(0,.4,0);
         double radius=RaikiriConfig.BURST_RADIUS.get();
         if(!RaikiriActionObserver.loaded(p.serverLevel(),new AABB(center,center).inflate(radius))) return;
-        float base=RaikiriConfig.BURST_BUDGET.get().floatValue();
+        float base=RaikiriConfig.BURST_BUDGET.get().floatValue()*damageScale;
         float total=base*(1+.375F*(needles-1));
-        float cap=RaikiriConfig.BURST_TARGET_CAP.get().floatValue()*(1+(needles-1)/6F);
+        float cap=RaikiriConfig.BURST_TARGET_CAP.get().floatValue()*damageScale*(1+(needles-1)/6F);
         var budget=new RaikiriRules.Budget(total,cap);
-        var rain=new RaikiriRules.Budget(3,1.5F);
+        var rain=new RaikiriRules.Budget(3*damageScale,1.5F*damageScale);
         var targets=RaikiriFieldService.targets(p,center,radius,4);
         Set<UUID> hit=new HashSet<>();targets.forEach(t->hit.add(t.getUUID()));
         AwakenedBladeCombat.visual(p.serverLevel(),SoulLegacyState.Legacy.RAIKIRI,
@@ -54,12 +55,12 @@ final class RaikiriNeedleBurst {
     private static final net.minecraft.tags.TagKey<net.minecraft.world.entity.EntityType<?>> BOSS_TAG=
             net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE,
                     net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("forge","bosses"));
-    private static void conduct(ServerPlayer p,LivingEntity from,Set<UUID> hit,RaikiriRules.Budget budget) {
+    private void conduct(ServerPlayer p,LivingEntity from,Set<UUID> hit,RaikiriRules.Budget budget) {
         if(budget.remaining()<=0 || !p.serverLevel().isRainingAt(from.blockPosition())) return;
         for(var other:RaikiriFieldService.targets(p,from.getBoundingBox().getCenter(),3,32)) {
             if(hit.contains(other.getUUID()) || !p.serverLevel().isRainingAt(other.blockPosition())) continue;
             hit.add(other.getUUID());
-            float amount=budget.reserve(other.getUUID(),1.5F);
+            float amount=budget.reserve(other.getUUID(),1.5F*damageScale);
             if(RaikiriFieldService.damage(p,other,amount,RaikiriFieldService.DamageKind.NEEDLE_BURST))
                 AwakenedBladeCombat.visual(p.serverLevel(),SoulLegacyState.Legacy.RAIKIRI,
                         AwakenedBladeVfxPacket.BOLT,from.getBoundingBox().getCenter(),other.getBoundingBox().getCenter(),3);

@@ -68,12 +68,12 @@ public final class SakuraShardAttackService {
     public static void remember(ServerPlayer p,ItemStack blade,LivingEntity target,float damage) {
         if(Float.isFinite(damage)&&damage>0) targetHit(p,blade,target);
     }
-    public static void condensedShot(ServerPlayer p,ItemStack blade,LivingEntity target,float damage) {
+    public static void condensedShot(ServerPlayer p,ItemStack blade,LivingEntity target) {
         if(!SakuraStanceController.supported(blade)||SakuraStanceController.dispersed(blade)||!validTarget(p,target))return;
         Owner o=OWNERS.get(p.getUUID());if(o==null||!o.matches(p))return;
         long now=p.level().getGameTime();
         if(now<o.nextCondensedAt||o.pending!=null||SakuraRecallService.active(p)||FLIGHTS.size()>=MAX_PROJECTILES)return;
-        float budget=SakuraShardAttackRules.damage(damage,.20,4);
+        float budget=AwakenedAttackScaling.attack(p)*.20F;
         if(budget<=0||overhead(p,target,o.right)==null)return;
         o.nextCondensedAt=now+30;
         o.pending=new Pending(target,budget,now+4,o.right,false);o.right=!o.right;
@@ -99,21 +99,25 @@ public final class SakuraShardAttackService {
         return SakuraRecallService.start(p,blade,target)?target:null;
     }
     /** Invoked only after a verified native attack's first positive LivingDamage event. */
-    public static void concerto(ServerPlayer p,ItemStack blade,LivingEntity target,float damage) {
+    public static void concerto(ServerPlayer p,ItemStack blade,LivingEntity target) {
         if(!SakuraEndlessFlow.eligible(blade)||SakuraInfiniteDanceSA.active(p,blade)||!validTarget(p,target)) return;
         Owner o=OWNERS.get(p.getUUID());
         if(o==null||!o.matches(p)) {o=new Owner(p,blade);OWNERS.put(p.getUUID(),o);}
         long now=p.level().getGameTime();
+        fireDue(p,o,now);
         if(now<o.nextAt||now<o.blockedUntil||o.pending!=null||FLIGHTS.size()>=MAX_PROJECTILES) return;
-        float budget=SakuraShardAttackRules.damage(damage,GameplayConfig.SAKURA_CONCERTO_FRACTION.get(),GameplayConfig.SAKURA_CONCERTO_CAP.get());
+        float attack=AwakenedAttackScaling.attack(p);
+        float budget=(float)(attack*GameplayConfig.SAKURA_CONCERTO_FRACTION.get());
+        int tempo=AwakenedAttackScaling.tempoStep(attack);
         if(budget<=0) return;
         Vec3 launch=overhead(p,target,o.right);if(launch==null) return;
         int logical=o.cursor++%SakuraShardAttackRules.LOGICAL_SHARDS;
         boolean right=o.right;o.right=!right;
-        o.nextAt=now+GameplayConfig.SAKURA_CONCERTO_INTERVAL.get();
-        o.pending=new Pending(target,budget,now+SakuraShardAttackRules.FIRE_TICK,right,true);
+        int delay=SakuraShardAttackRules.FIRE_TICK-tempo;
+        o.nextAt=now+Math.max(delay,GameplayConfig.SAKURA_CONCERTO_INTERVAL.get()-tempo);
+        o.pending=new Pending(target,budget,now+delay,right,true);
         SoulActivityService.triggered(p,blade,SoulLegacyState.Legacy.SENBONZAKURA);
-        cue(p,blade,1,SakuraShardAttackRules.CONCERTO_VARIANT+logical*2+(right?1:0),
+        cue(p,blade,1,SakuraShardAttackRules.concertoVariant(logical,right,tempo),
                 launch,target.getId(),now);
     }
     public static void dancePulse(ServerPlayer p,ItemStack blade,int stage,int elapsed) {
@@ -128,7 +132,7 @@ public final class SakuraShardAttackService {
         if(elapsed==0) cue(p,blade,stage,0,target==null?p.getEyePosition().add(p.getLookAngle().scale(3.5)):
                 target.getBoundingBox().getCenter(),target==null?-1:target.getId(),p.level().getGameTime());
         if(target==null||!SakuraShardAttackRules.pulse(stage,elapsed)) return;
-        float damage=(float)(GameplayConfig.SAKURA_SA_STAGE_DAMAGE.get()/SakuraShardAttackRules.pulseCount(stage));
+        float damage=(float)(AwakenedAttackScaling.attack(p)*GameplayConfig.SAKURA_SA_STAGE_FRACTION.get()/SakuraShardAttackRules.pulseCount(stage));
         // Fixed total per stage, never multiplied by the number of native slash entities or targets.
         DamageBudget previous=SA_BUDGET.get();SA_BUDGET.set(new DamageBudget(p,target,damage));
         try {InheritedCombatDamage.apply(()->SoulLegacyDamageGuard.apply(()->target.hurt(p.damageSources().playerAttack(p),damage)));}
@@ -168,6 +172,9 @@ public final class SakuraShardAttackService {
         Owner o=OWNERS.get(p.getUUID());long now=p.level().getGameTime();
         if(o==null) return;
         if(!o.matches(p)) {cancel(p);OWNERS.remove(p.getUUID());return;}
+        fireDue(p,o,now);
+    }
+    private static void fireDue(ServerPlayer p,Owner o,long now) {
         Pending pending=o.pending;
         if(pending==null||now<pending.fireAt) return;
         o.pending=null;

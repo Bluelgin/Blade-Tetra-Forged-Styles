@@ -13,12 +13,6 @@ class SakuraShardAttackRulesTest {
             assertEquals(8.,count*(8./count),1e-9);
         }
     }
-    @Test void damageUsesConfirmedEffectiveHitAndHasFiniteSingleShotCap() {
-        assertEquals(2.5,SakuraShardAttackRules.damage(10,.25,6));
-        assertEquals(6,SakuraShardAttackRules.damage(10000,.25,6));
-        assertEquals(0,SakuraShardAttackRules.damage(Float.NaN,.25,6));
-        assertEquals(0,SakuraShardAttackRules.damage(-1,.25,6));
-    }
     @Test void viewSpacePlatformsAlternateOutsideTheCrosshairAndFollowLookAndEye() {
         Vec3 eye=new Vec3(10,30,20),look=new Vec3(0,0,1);
         Vec3 left=SakuraShardAttackRules.platform(eye,look,false);

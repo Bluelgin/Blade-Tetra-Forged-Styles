@@ -43,7 +43,7 @@ final class SakuraConcertoSmoke {
         var target=new Zombie(level);target.setNoAi(true);target.setNoGravity(true);
         target.moveTo(0,100,3,0,0);target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);target.setHealth(1000);
         level.addFreshEntity(target);actor.moveTo(0,100,0,0,0);actor.setOnGround(true);
-        var damage=actor.getAttribute(Attributes.ATTACK_DAMAGE);double before=damage.getBaseValue();damage.setBaseValue(20);
+        var damage=actor.getAttribute(Attributes.ATTACK_DAMAGE);double before=damage.getBaseValue();damage.setBaseValue(12);
         try {
             var state=blade.getCapability(ItemSlashBlade.BLADESTATE).orElseThrow(IllegalStateException::new);
             target.moveTo(0,100,30,0,0);check(!SakuraShardAttackService.validTarget(actor,target),"out-of-range target rejected");
@@ -53,11 +53,24 @@ final class SakuraConcertoSmoke {
                 check(!SakuraShardAttackService.validTarget(actor,target),"wall blocks targeting");}
             finally {level.setBlockAndUpdate(wall,original);}
             long at=level.getGameTime()+30;time(level,at);
+            var tag=blade.getOrCreateTag();
+            tag.putBoolean(SakuraStanceRules.DISPERSED,false);
             state.setComboSeq(ComboStateRegistry.COMBO_B1.getId());state.setLastActionTime(at);
             AttackManager.doMeleeAttack(actor,target,true,false,.244F);
-            check(probe.meleeDamage>0,"real native melee damages target");
-            for(int t=1;t<=SakuraShardAttackRules.FIRE_TICK;t++) {time(level,at+t);service(actor);}
-            check(probe.swords.size()==1,"one native summoned sword emitted after real melee");
+            float condensedDamage=probe.meleeDamage;
+            check(condensedDamage>0,"real condensed melee damages target");
+            at+=30;time(level,at);
+            service(actor); // Drop any expired condensed shot before checking the next stance.
+            tag.putBoolean(SakuraStanceRules.DISPERSED,true);
+            target.invulnerableTime=0;
+            probe.meleeDamage=0;
+            state.setComboSeq(ComboStateRegistry.COMBO_B1.getId());state.setLastActionTime(at);
+            AttackManager.doMeleeAttack(actor,target,true,false,.244F);
+            check(Math.abs(probe.meleeDamage-condensedDamage)<.001,"dispersed native melee retains full condensed damage");
+            for(int t=1;t<7;t++) {time(level,at+t);service(actor);}
+            check(probe.swords.isEmpty(),"native summoned sword waits for its release tick");
+            time(level,at+7);service(actor);
+            check(probe.swords.size()==1,"one native summoned sword emitted on the seventh tick");
             EntityAbstractSummonedSword sword=probe.swords.get(0);
             check(sword.getY()>target.getBoundingBox().maxY,"projectile starts above enemy head");
             check(SoulLegacyDamageGuard.isSecondary(sword.damageSources().indirectMagic(sword,actor)),"explicit secondary source marker");
@@ -66,7 +79,7 @@ final class SakuraConcertoSmoke {
                 SakuraShardAttackService.serverTick(new TickEvent.ServerTickEvent(TickEvent.Phase.END,()->true,level.getServer()));
             }
             check(probe.swordDamage>0,"native projectile collision deals real server damage");
-            check(probe.swordDamage<=Math.min(6,probe.meleeDamage*.25)+.0001,"effective damage respects associated hit fraction and cap");
+            check(probe.swordDamage<=AwakenedAttackScaling.attack(actor)*.25+.0001,"effective damage respects the panel fraction");
             check(probe.swords.size()==1,"projectile hit cannot recursively emit another concerto");
             // Multiple native hits in one action cannot authorize further swords.
             for(int i=0;i<10;i++) AttackManager.doMeleeAttack(actor,target,true,false,.244F);
@@ -95,11 +108,38 @@ final class SakuraConcertoSmoke {
                     SakuraInfiniteDanceSA.tick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END,actor));
                 }
                 check(probe.meleeDamage>0,"input lock preserves native scoped melee damage during SA");
-                check(probe.saDamage>0&&probe.saDamage<=8.001,"SA extra damage has independent per-stage budget");
+                check(probe.saDamage>0&&probe.saDamage<=AwakenedAttackScaling.attack(actor)*dev.bladetetra.config.GameplayConfig.SAKURA_SA_STAGE_FRACTION.get()+.001,"SA extra damage has independent per-stage budget");
                 check(probe.swords.size()==1,"SA and normal projectile scheduling are mutually exclusive");
             } finally {victim.discard();SakuraInfiniteDanceSA.end(actor);probe.slashes.forEach(mods.flammpfeil.slashblade.entity.EntitySlashEffect::discard);}
             verifyRecallAndCondensed(level,actor,blade);
-            LogUtils.getLogger().info("SAKURA_CONCERTO_SMOKE_PASS: native melee, real summoned sword collision, associated damage cap, explicit secondary source, multihit deduplication, no recursive projectile, removed-target cancellation");
+            damage.setBaseValue(60);
+            time(level,level.getGameTime()+60);
+            var highTarget=new Zombie(level);
+            highTarget.setNoAi(true);highTarget.setNoGravity(true);
+            highTarget.moveTo(0,100,3,0,0);
+            highTarget.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+            highTarget.getAttribute(Attributes.ARMOR).setBaseValue(0);
+            highTarget.setHealth(1000);level.addFreshEntity(highTarget);
+            try {
+                tag.putBoolean(SakuraStanceRules.DISPERSED,true);
+                probe.swords.clear();probe.swordDamage=0;
+                long start=level.getGameTime();
+                state.setComboSeq(ComboStateRegistry.COMBO_B1.getId());state.setLastActionTime(start);
+                AttackManager.doMeleeAttack(actor,highTarget,true,false,.244F);
+                time(level,start+4);service(actor);
+                check(probe.swords.isEmpty(),"high-panel sword waits for its fifth tick");
+                time(level,start+5);service(actor);
+                check(probe.swords.size()==1,"high-panel sword fires two ticks sooner");
+                var highSword=probe.swords.get(0);
+                for(int tick=6;tick<=12;tick++) {
+                    time(level,start+tick);
+                    if(!highSword.isRemoved()) highSword.tick();
+                    service(actor);
+                }
+                check(Math.abs(probe.swordDamage-AwakenedAttackScaling.attack(actor)*.25)<.01,
+                        "high-panel collision deals the full panel fraction beyond the old six point cap");
+            } finally {highTarget.discard();}
+            LogUtils.getLogger().info("SAKURA_CONCERTO_SMOKE_PASS: native melee, real summoned sword collision, panel damage and sped-up launch, explicit secondary source, multihit deduplication, no recursive projectile, removed-target cancellation");
         } finally {
             SakuraShardAttackService.cancel(actor);target.discard();probe.swords.forEach(EntityAbstractSummonedSword::discard);
             damage.setBaseValue(before);MinecraftForge.EVENT_BUS.unregister(probe);
@@ -123,8 +163,8 @@ final class SakuraConcertoSmoke {
             blade.getOrCreateTag().putInt(SakuraStanceController.FRACTURE,0);
             state.setComboSeq(ComboStateRegistry.COMBO_B1.getId());state.setLastActionTime(level.getGameTime());
             AttackManager.doMeleeAttack(actor,victim,true,false,1F);
-            SakuraShardAttackService.condensedShot(actor,blade,victim,20);
-            SakuraShardAttackService.condensedShot(actor,blade,victim,20);
+            SakuraShardAttackService.condensedShot(actor,blade,victim);
+            SakuraShardAttackService.condensedShot(actor,blade,victim);
             long start=level.getGameTime();
             for(int t=1;t<=14;t++) {
                 time(level,start+t);service(actor);

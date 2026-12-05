@@ -140,7 +140,8 @@ public final class RaikiriCombatSmokeTest {
             Vec3 moving=new Vec3(.12,.2,.07);victim.setOnGround(true);victim.setDeltaMovement(moving);
             advanceTo(passiveBorn+20);
             check(victim.getDeltaMovement().equals(moving),"real discharge hurt preserves existing velocity without its own knockback");
-            check(hp-victim.getHealth()>0 && hp-victim.getHealth()<=3.001,"untouched needle retains bounded periodic pulse despite amplification");
+            check(hp-victim.getHealth()>0 && hp-victim.getHealth()<=AwakenedAttackScaling.attack(actor)/4+.001,
+                    "untouched needle retains its panel-scaled periodic budget despite amplification");
             check(rank(actor).getRankPoint(now())==before && motions==beforeMotions,"extra lightning grants no rank or native combo");
             check(!RaikiriFieldService.bursting(actor.getUUID()),"periodic discharge cannot create a needle burst");
             hp=victim.getHealth();protect=true;victim.invulnerableTime=17;before=rank(actor).getRankPoint(passiveBorn+40);advanceTo(passiveBorn+40);protect=false;
@@ -175,9 +176,9 @@ public final class RaikiriCombatSmokeTest {
             long born=now();RaikiriFieldService.plant(actor,RaikiriActionObserver.session(actor));
             Zombie resident=victim(0,1);victims.add(resident);float initial=resident.getHealth();
             advanceTo(born+19);check(resident.getHealth()==initial,"no discharge before 20 ticks");
-            advanceTo(born+20);check(Math.abs(initial-resident.getHealth()-3)<.001,"20 tick discharge budget unchanged");
-            advanceTo(born+199);check(Math.abs(initial-resident.getHealth()-12)<.001
-                    && RaikiriFieldService.swordCount(actor.getUUID())==1,"200 tick visual residence cannot exceed lifetime damage 12");
+            advanceTo(born+20);check(Math.abs(initial-resident.getHealth()-AwakenedAttackScaling.attack(actor)/4)<.001,"20 tick discharge uses a quarter of the panel");
+            advanceTo(born+199);check(Math.abs(initial-resident.getHealth()-AwakenedAttackScaling.attack(actor))<.001
+                    && RaikiriFieldService.swordCount(actor.getUUID())==1,"needle stays visible after its panel-scaled damage budget runs out");
             advanceTo(born+200);check(RaikiriFieldService.swordCount(actor.getUUID())==0,"natural 200 tick expiry");resident.discard();
             // A later native release owns a distinct stream, still with zero extension routing.
             RaikiriActionObserver.clear(actor.getUUID(),e.getServer());
@@ -273,10 +274,10 @@ public final class RaikiriCombatSmokeTest {
                             "protection or lost weapon cancels burst without immunity changes");
                 } else {
                     float first=200-enemies.get(0).getHealth(),outer=200-enemies.get(1).getHealth();
-                    check(first>0 && first<=8 && outer>0 && first>outer && first+outer<=14,
+                    check(first>0 && first<=AwakenedAttackScaling.attack(actor)*2/3+.001 && outer>0 && first>outer && first+outer<=AwakenedAttackScaling.attack(actor)*7/6+.001,
                             "single merged burst obeys falloff, target and whole-action caps despite amplification");
                     float chain=400-enemies.get(2).getHealth()-enemies.get(3).getHealth();
-                    check(scenario==0 ? chain>0 && chain<=3 : chain==0,
+                    check(scenario==0 ? chain>0 && chain<=AwakenedAttackScaling.attack(actor)/4+.001 : chain==0,
                             "only exposed rain conducts, at most two extra enemies and three total damage");
                     check(enemies.get(0).hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN),
                             "successful burst briefly slows ordinary monsters");
@@ -327,7 +328,7 @@ public final class RaikiriCombatSmokeTest {
             rank(actor).setLastUpdte(t+20);float health=c.getHealth();
             armor.tick(actor);
             check(rank(actor).getRawRankPoint()==1510,"armor round fee and no lightning rank gain");
-            check(c.getHealth()<health && health-c.getHealth()<=1,"rain conducts once to enemy beyond primary range");
+            check(c.getHealth()<health && health-c.getHealth()<=AwakenedAttackScaling.attack(actor)/12+.001,"rain conducts once to enemy beyond primary range");
             level.setBlock(new BlockPos(5,164,0),Blocks.STONE.defaultBlockState(),3);
             ((ServerLevelData)level.getLevelData()).setGameTime(t+40);health=c.getHealth();armor.tick(actor);
             check(c.getHealth()==health,"roof blocks rain conduction");
@@ -349,6 +350,26 @@ public final class RaikiriCombatSmokeTest {
             rank(actor).setRawRankPoint(1600);armor.start(actor);
             actor.removeEffect(RaikiriThunderArmorEffect.ARMOR.get());armor.tick(actor);
             check(!armor.active() && Math.abs(actor.getAttributeValue(Attributes.MOVEMENT_SPEED)-speed)<1e-7,"dispelling buff ends its server discharge");
+            var attack=actor.getAttribute(Attributes.ATTACK_DAMAGE);
+            double base=attack.getBaseValue();
+            attack.setBaseValue(60);
+            try {
+                long highStart=now();
+                rank(actor).setRawRankPoint(1600);rank(actor).setLastUpdte(highStart);
+                armor.start(actor);
+                float primary=AwakenedAttackScaling.attack(actor)/6;
+                float before=a.getHealth();
+                time(highStart+20);rank(actor).setLastUpdte(now());armor.tick(actor);
+                check(Math.abs(before-a.getHealth()-primary)<.01F,"high-panel thunder uses the full attack fraction");
+                before=a.getHealth();time(highStart+35);armor.tick(actor);
+                check(a.getHealth()==before,"high-panel discharge respects its new interval");
+                time(highStart+36);armor.tick(actor);
+                check(Math.abs(before-a.getHealth()-primary)<.01F && rank(actor).getRawRankPoint()==1510,
+                        "16-tick discharge leaves the 20-tick Rank upkeep separate");
+            } finally {
+                armor.stop(actor);
+                attack.setBaseValue(base);
+            }
             // Keep the test toggle separate from Forge's watched server TOML.
             var tracked = net.minecraftforge.fml.config.ConfigTracker.INSTANCE.fileMap().get("blade-tetra-server.toml");
             var worldConfig = tracked.getConfigData();

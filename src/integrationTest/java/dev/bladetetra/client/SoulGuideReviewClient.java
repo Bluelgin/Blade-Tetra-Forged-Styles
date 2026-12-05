@@ -10,6 +10,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -35,7 +36,7 @@ public final class SoulGuideReviewClient {
         if(++ticks%24==0)capture=phase;
         if(ticks%24==1&&ticks>24) {
             phase++;
-            if(phase>=16){LogUtils.getLogger().info("SOUL_GUIDE_REVIEW_PASS: four lore cards, complete Shift guides, skill emphasis, small-screen clipping and end-of-guide scrolling");mc.stop();}
+            if(phase>=16){LogUtils.getLogger().info("SOUL_GUIDE_REVIEW_PASS: four lore cards and compact Shift guides, with scrolling when needed");mc.stop();}
         }
     }
     private static final class Review extends Screen {
@@ -47,12 +48,24 @@ public final class SoulGuideReviewClient {
         @Override public void render(GuiGraphics g,int mx,int my,float partial) {
             g.fill(0,0,width,height,0xFF20232B);
             if(phase>=16)return;
-            g.renderTooltip(font,stacks.get(phase/4),Math.max(5,width/2-100),height/2);
+            var stack = stacks.get(phase / 4);
+            g.renderTooltip(font,stack,Math.max(5,width/2-100),height/2);
             if(appliedPhase!=phase) {
+                if (expanded()) verifyQuickGuide(stack);
                 if(phase%4==3)reviewScroll(this,-1000);
                 if(phase%4==2)reviewScroll(this,-3);
                 appliedPhase=phase;
             }
+        }
+    }
+
+    private static void verifyQuickGuide(ItemStack stack) {
+        var lines = stack.getTooltipLines(null, TooltipFlag.Default.NORMAL);
+        if (lines.size() < 8 || lines.size() > 9 || lines.stream().anyMatch(line -> {
+            String value = line.getString();
+            return value.contains(AwakenedSoulGuideTooltip.PREFIX) || value.contains("%s") || value.contains("$s");
+        })) {
+            throw new IllegalStateException("Missing or oversized Shift guide: " + lines);
         }
     }
     @SubscribeEvent public static void frame(TickEvent.RenderTickEvent event) {
@@ -79,7 +92,7 @@ public final class SoulGuideReviewClient {
         catch(ReflectiveOperationException error){throw new IllegalStateException(error);}
     }
     private static boolean reviewAtEnd() {
-        try {var state=scrollState();return value(state,"max").intValue()>0&&value(state,"offset").intValue()==value(state,"max").intValue();}
+        try {var state=scrollState();return value(state,"offset").intValue()==value(state,"max").intValue();}
         catch(ReflectiveOperationException error){throw new IllegalStateException(error);}
     }
     private SoulGuideReviewClient(){}

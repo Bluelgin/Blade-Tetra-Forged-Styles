@@ -117,7 +117,7 @@ public final class KyoukaNativeSmokeTest {
             server.getWorldData().overworldData().setGameTime(recallStart+9); KyoukaMirrorSessions.step();
             check(observed==0,"recall waits ten ticks");
             server.getWorldData().overworldData().setGameTime(recallStart+10); KyoukaMirrorSessions.step();
-            check(Math.abs(observed-last.baseline()*.75F)<.01F,"three mirrors share one 75 percent budget");
+            check(Math.abs(observed-last.attack()*.75F)<.01F,"three mirrors share one 75 percent budget");
             rank.setRawRankPoint(1800); rank.addRankPoint(player,10000); KyoukaMirrorSessions.step();
             check(session.pending.size()==1,"SS to SSS oscillation cannot bypass six hundred tick cooldown");
             float protectedHealth=target.getHealth();
@@ -134,15 +134,24 @@ public final class KyoukaNativeSmokeTest {
             server.getWorldData().overworldData().setGameTime(waterStart+2);
             state.updateComboSeq(player,ComboStateRegistry.COMBO_A2.getId());
             target.invulnerableTime=0;
-            mods.flammpfeil.slashblade.util.AttackManager.doMeleeAttack(player,target,true,false,1F);
+            var attack = player.getAttribute(Attributes.ATTACK_DAMAGE);
+            double originalAttack = attack.getBaseValue();
+            attack.setBaseValue(60);
+            try {
+                mods.flammpfeil.slashblade.util.AttackManager.doMeleeAttack(player,target,true,false,1F);
+            } finally {
+                attack.setBaseValue(originalAttack);
+            }
             check(session.pending.size()==1 && session.pending.get(0).water(),"armor reserves one bounded water impact");
             var water=session.pending.get(0); observed=0;
+            check(water.due()==waterStart+12 && water.slash().attack()>=48,
+                    "high attack snapshots its power and advances the water strike by four ticks");
             player.receiveFinalDamage(player.damageSources().mobAttack(target),.5F);
             check(session.pending.size()==1,"ordinary received damage does not cancel scheduled water");
-            server.getWorldData().overworldData().setGameTime(waterStart+15); KyoukaMirrorSessions.step();
-            check(observed==0,"water cannot resolve before fourteen ticks");
-            server.getWorldData().overworldData().setGameTime(waterStart+16); KyoukaMirrorSessions.step();
-            check(Math.abs(observed-water.slash().baseline()*.40F)<.01F,"fourteen tick water uses forty percent budget");
+            server.getWorldData().overworldData().setGameTime(water.due()-1); KyoukaMirrorSessions.step();
+            check(observed==0,"water cannot resolve before its scheduled tick");
+            server.getWorldData().overworldData().setGameTime(water.due()); KyoukaMirrorSessions.step();
+            check(Math.abs(observed-water.slash().attack()*.40F)<.01F,"water impact uses forty percent budget");
             check(session.pending.isEmpty(),"water authorization consumed once");
             server.getWorldData().overworldData().setGameTime(waterStart+63);
             player.setAirSupply(300); player.setHealth(20); player.invulnerableTime=0;

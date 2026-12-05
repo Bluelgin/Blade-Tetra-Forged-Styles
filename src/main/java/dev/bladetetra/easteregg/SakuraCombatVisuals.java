@@ -80,9 +80,9 @@ public final class SakuraCombatVisuals {
             a.fracture=SakuraStanceController.canFracture(p,b)
                 &&p.getRandom().nextFloat()<SakuraStanceController.FRACTURE_CHANCE;
             if(!SakuraStanceController.reassembling(p)&&p.getRandom().nextFloat()<.15F)
-                SakuraShardAttackService.condensedShot(p,b,target,damage);
+                SakuraShardAttackService.condensedShot(p,b,target);
         }
-        else SakuraShardAttackService.concerto(p,b,target,damage);
+        else SakuraShardAttackService.concerto(p,b,target);
     }
     @SubscribeEvent public static void tick(net.minecraftforge.event.TickEvent.PlayerTickEvent e) {
         if(e.phase!=net.minecraftforge.event.TickEvent.Phase.END||!(e.player instanceof ServerPlayer p)) return;
@@ -90,16 +90,7 @@ public final class SakuraCombatVisuals {
         if(a!=null&&a.fracture) {a.fracture=false;if(a.matches(p,p.getMainHandItem())) SakuraStanceController.fractureHit(p,a.blade);}
         if(a!=null&&!a.matches(p,p.getMainHandItem())) CURRENT.remove(p.getUUID());
     }
-    @SubscribeEvent(priority=EventPriority.HIGH)
-    public static void scaleOrdinary(net.minecraftforge.event.entity.living.LivingHurtEvent e) {
-        if(!(e.getSource().getEntity() instanceof ServerPlayer p)
-                ||(!SakuraEndlessFlow.eligible(p.getMainHandItem())&&!SakuraRecallService.active(p))
-                ||SakuraInfiniteDanceSA.active(p,p.getMainHandItem())
-                ||SoulLegacyDamageGuard.isSecondary(e.getSource())) return;
-        var direct=e.getSource().getDirectEntity();
-        if(ordinarySource(p,p.getMainHandItem(),direct)) e.setAmount(e.getAmount()*.7F);
-    }
-    /** Shared damage provenance for scaling and native Rank admission, including late slash hits. */
+    /** Damage provenance for native Rank admission, including late slash hits. */
     public static boolean ordinarySource(ServerPlayer p,ItemStack blade,Entity direct) {
         if(StyleResolver.resolve(blade)!=BladeStyle.CUSTOM)
             return direct==p||direct instanceof EntitySlashEffect;

@@ -13,6 +13,39 @@
       "text": "book.blade_tetra.v2.soul_akatsuki.1"
     },
     {
+      "type": "patchouli:text",
+      "title": "book.blade_tetra.v2.soul_details.defaults",
+      "text": "book.blade_tetra.v2.soul_akatsuki.details.1"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.blade_tetra.v2.soul_akatsuki.details.2"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.blade_tetra.v2.soul_akatsuki.details.3"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.blade_tetra.v2.soul_akatsuki.details.4"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.blade_tetra.v2.soul_akatsuki.details.5"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.blade_tetra.v2.soul_akatsuki.details.6"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.blade_tetra.v2.soul_akatsuki.details.7"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.blade_tetra.v2.soul_akatsuki.details.8"
+    },
+    {
       "type": "patchouli:crafting",
       "recipe": "blade_tetra:akatsuki_soul_fragment",
       "text": "book.blade_tetra.v2.soul_akatsuki.9"

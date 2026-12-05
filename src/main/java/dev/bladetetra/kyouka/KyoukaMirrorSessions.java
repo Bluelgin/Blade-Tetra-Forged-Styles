@@ -37,7 +37,7 @@ public final class KyoukaMirrorSessions {
     private static final Map<EntitySlashEffect, Action> SHOTS = new IdentityHashMap<>();
     record Action(ItemStack blade, UUID weapon, ResourceLocation combo, long started) {}
     record LastMirrorSlash(Action action, UUID target, int targetId, long tick, Vec3 anchor,
-            float yaw, float baseline, BladeStyle style, CombatBalanceRules.AttackKind kind) {}
+            float yaw, float attack) {}
     record Pending(LastMirrorSlash slash, long due, boolean water, UUID visual) {}
     static final class State {
         final ServerPlayer owner;
@@ -142,7 +142,7 @@ public final class KyoukaMirrorSessions {
         }
         s.promotion = p.level().getGameTime();
     }
-    static void hit(ServerPlayer p, LivingEntity target, float baseline, DamageSource source) {
+    static void hit(ServerPlayer p, LivingEntity target, DamageSource source) {
         State s = STATES.get(p.getUUID());
         if (s == null || !legal(p, target) || !inRange(p, target)) return;
         Action a = source.getDirectEntity() instanceof EntitySlashEffect slash ? SHOTS.get(slash) : s.action;
@@ -152,16 +152,19 @@ public final class KyoukaMirrorSessions {
         if (!(source.getDirectEntity() instanceof EntitySlashEffect)
                 && (now - a.started > 60 || nativeState == null || !nativeState.getComboSeq().equals(a.combo)
                 || nativeState.getLastActionTime() != a.started)) return;
-        s.accepted = a; s.nextAttack = now + 2;
-        float phase = CombatBalanceRuntime.secondaryPhaseScale(p, source.getDirectEntity());
-        if (!Float.isFinite(phase) || phase <= 0) return;
+        float attack = AwakenedAttackScaling.attack(p);
+        if (attack <= 0) return;
+        int tempo = AwakenedAttackScaling.tempoStep(attack);
+        s.accepted = a;
+        s.nextAttack = now + (tempo == 2 ? 1 : 2);
         var last = new LastMirrorSlash(a, target.getUUID(), target.getId(), now, target.position(),
-                p.getYRot(), Math.min(1024, baseline * phase), StyleResolver.resolve(a.blade), CombatBalanceRuntime.kind(p, source.getDirectEntity()));
+                p.getYRot(), attack);
         if (armored(p)) {
             if (s.pending.size() < 8) {
-                s.pending.add(new Pending(last, now + 14, true, UUID.randomUUID()));
+                int delay = 14 - 2 * tempo;
+                s.pending.add(new Pending(last, now + delay, true, UUID.randomUUID()));
                 SoulActivityService.triggered(p,a.blade,SoulLegacyState.Legacy.KYOUKA);
-                WaterMirrorCombat.visual(p, target, KyoukaVfxPacket.WATER_GATHER, 14);
+                WaterMirrorCombat.visual(p, target, KyoukaVfxPacket.WATER_GATHER, delay);
             }
         } else s.last = last;
     }

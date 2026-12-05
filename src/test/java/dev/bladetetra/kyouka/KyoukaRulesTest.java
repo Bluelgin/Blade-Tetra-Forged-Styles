@@ -11,7 +11,7 @@ class KyoukaRulesTest {
         assertEquals(0, KyoukaRules.budget(Double.NaN));
         assertEquals(0, KyoukaRules.budget(Double.POSITIVE_INFINITY));
         assertEquals(0, KyoukaRules.budget(-20));
-        assertEquals(0, KyoukaRules.budget(1025));
+        assertEquals(768.75, KyoukaRules.budget(1025));
     }
     @Test void framesLoopReverseAndStopWithoutAuthoredTrajectories() {
         assertEquals(150, KyoukaRules.motionTime(50,100,300,1000,1,false));

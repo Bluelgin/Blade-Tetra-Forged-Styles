@@ -34,13 +34,17 @@ public final class BladeDetailTooltip {
     static void appendInscriptions(ItemStack stack, List<Component> tooltip) {
         List<Component> inscriptions = new ArrayList<>();
         if (BladeLegacyEasterEggs.isShoshinUnlocked(stack)) {
-            inscriptions.add(Component.translatable("tooltip.blade_tetra.legacy.shoshin").withStyle(ChatFormatting.YELLOW));
+            inscriptions.add(Component.translatable("tooltip.blade_tetra.legacy.shoshin.perk",
+                    BladeLegacyEasterEggs.SHOSHIN_DAMAGE_PERCENT).withStyle(ChatFormatting.YELLOW));
         }
         if (BladeLegacyEasterEggs.isBairenUnlocked(stack)) {
-            inscriptions.add(Component.translatable("tooltip.blade_tetra.legacy.bairen").withStyle(ChatFormatting.GOLD));
+            inscriptions.add(Component.translatable("tooltip.blade_tetra.legacy.bairen.perk",
+                    BladeLegacyEasterEggs.bairenDurabilityBonus(stack),
+                    BladeLegacyEasterEggs.BAIREN_DURABILITY_CAP).withStyle(ChatFormatting.GOLD));
         }
         if (BladeLegacyEasterEggs.isBanshoUnlocked(stack)) {
-            inscriptions.add(Component.translatable("tooltip.blade_tetra.legacy.bansho").withStyle(ChatFormatting.LIGHT_PURPLE));
+            inscriptions.add(Component.translatable("tooltip.blade_tetra.legacy.bansho.perk",
+                    BladeLegacyEasterEggs.BANSHO_DAMAGE_PERCENT).withStyle(ChatFormatting.LIGHT_PURPLE));
         }
         if (!inscriptions.isEmpty()) {
             inscriptions.add(0, Component.translatable("tooltip.blade_tetra.legacy.inscriptions")

@@ -28,6 +28,12 @@ public final class SoulContractEnchantment extends Enchantment {
     }
 
     @Override
+    public int getMinCost(int level) {
+        // Grindstones use this value for XP, and the inscription restores this marker after grinding.
+        return 0;
+    }
+
+    @Override
     public boolean canEnchant(ItemStack stack) {
         return stack.getItem() instanceof ModularSlashBladeItem;
     }

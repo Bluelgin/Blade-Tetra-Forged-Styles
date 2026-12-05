@@ -13,6 +13,35 @@
       "text": "book.blade_tetra.v2.soul_kyouka.1"
     },
     {
+      "type": "patchouli:text",
+      "title": "book.blade_tetra.v2.soul_details.defaults",
+      "text": "book.blade_tetra.v2.soul_kyouka.details.1"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.blade_tetra.v2.soul_kyouka.details.2"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.blade_tetra.v2.soul_kyouka.details.3"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.blade_tetra.v2.soul_kyouka.details.4"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.blade_tetra.v2.soul_kyouka.details.5"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.blade_tetra.v2.soul_kyouka.details.6"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.blade_tetra.v2.soul_kyouka.details.7"
+    },
+    {
       "type": "patchouli:crafting",
       "recipe": "blade_tetra:kyouka_soul_fragment",
       "text": "book.blade_tetra.v2.soul_kyouka.8"

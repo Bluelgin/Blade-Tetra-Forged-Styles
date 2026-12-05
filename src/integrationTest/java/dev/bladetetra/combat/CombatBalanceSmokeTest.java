@@ -41,6 +41,7 @@ public final class CombatBalanceSmokeTest {
             temporary.putAll(config.getConfigData());
             dev.bladetetra.config.GameplayConfig.SPEC.setConfig(temporary);
             for (var value : values()) check(value.get() == 1, "neutral default");
+            BladeLegacyProgressionSmoke.verify(level, player);
             player.setItemSlot(EquipmentSlot.MAINHAND, blade);
             var target = new Zombie(level);
             var source = level.damageSources().playerAttack(player);

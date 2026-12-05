@@ -42,8 +42,13 @@ public final class SmithingLore {
         return true;
     }
 
-    public static int discoveredCount(Player player) {
-        return (int) CLUES.stream().filter(clue -> knows(player, clue)).count();
+    public static int discoveredMask(Player player) {
+        CompoundTag lore = loreTag(player);
+        int mask = 0;
+        for (int i = 0; i < CLUES.size(); i++) {
+            if (lore.getBoolean(CLUES.get(i))) mask |= 1 << i;
+        }
+        return mask;
     }
 
     public static boolean completed(ServerPlayer player, String clue) {

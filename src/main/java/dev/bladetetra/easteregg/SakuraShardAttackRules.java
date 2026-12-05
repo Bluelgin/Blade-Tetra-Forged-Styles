@@ -4,7 +4,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Shared server/client timing and view coordinates; no entities, registries or input state. */
 public final class SakuraShardAttackRules {
-    public static final int LOGICAL_SHARDS=24, FIRE_TICK=8, RETURN_TICK=9, FLIGHT_TICKS=15;
+    public static final int LOGICAL_SHARDS=24, FIRE_TICK=7, FLIGHT_TICKS=15;
     public static final int CONCERTO_VARIANT=100;
     public static int index(int logical,int count) {return logical*count/LOGICAL_SHARDS;}
     public static Vec3 platform(Vec3 eye,Vec3 look,boolean rightSide) {
@@ -18,8 +18,8 @@ public final class SakuraShardAttackRules {
         return stage==1?elapsed==6:stage==6?elapsed>=0&&elapsed<=6:
                 stage==5?elapsed==0||elapsed==2||elapsed==4:stage>=3?elapsed==0||elapsed==3:elapsed==0;
     }
-    public static float damage(float nativeDamage,double fraction,double cap) {
-        return Float.isFinite(nativeDamage)&&nativeDamage>0?(float)Math.min(cap,nativeDamage*fraction):0;
+    public static int concertoVariant(int logical, boolean right, int tempo) {
+        return CONCERTO_VARIANT + (tempo * LOGICAL_SHARDS + logical) * 2 + (right ? 1 : 0);
     }
     private SakuraShardAttackRules() {}
 }

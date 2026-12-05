@@ -17,16 +17,15 @@ final class SoulGuideText {
     static MutableComponent decorate(String key, Component translated) {
         String value=translated.getString();
         String soul=key.contains(".")?key.substring(0,key.indexOf('.')):"";
-        boolean lore=key.contains(".lore."), skill=key.contains(".skills."), detail=key.contains(".details.");
-        boolean control=key.startsWith("controls."), coda=key.endsWith(".coda");
-        int base=coda?0xB7A9A2:INK;
-        if(!lore&&!skill&&!detail&&!control&&!coda)return Component.literal(value).withStyle(Style.EMPTY.withColor(INK));
+        boolean lore=key.contains(".lore."), skill=key.contains(".skills.");
+        boolean control=key.startsWith("controls.");
+        if(!lore&&!skill&&!control)return Component.literal(value).withStyle(Style.EMPTY.withColor(INK));
         var styles=new Style[value.length()];
-        Arrays.fill(styles,Style.EMPTY.withColor(base).withItalic(lore||coda));
-        if(skill||detail||control) {
+        Arrays.fill(styles,Style.EMPTY.withColor(INK).withItalic(lore));
+        if(skill||control) {
             int end=value.startsWith("【")?value.indexOf('】')+1:value.indexOf(':')+1;
             if(end==0)end=value.indexOf('：')+1;
-            if(end>0)paint(styles,0,end,Style.EMPTY.withColor(control?GOLD:detail?COST:accent(soul)).withBold(true)
+            if(end>0)paint(styles,0,end,Style.EMPTY.withColor(control?GOLD:accent(soul)).withBold(true)
                     .withInsertion(skill?MOTION:null));
             var numbers=NUMBER.matcher(value);
             while(numbers.find()) {

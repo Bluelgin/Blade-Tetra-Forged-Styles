@@ -1,15 +1,14 @@
 {
-  "name": "book.blade_tetra.v2.clue_senbonzakura.name",
   "category": "blade_tetra:souls",
   "icon": "blade_tetra:smithing_clue",
-  "sortnum": 8,
+  "name": "book.blade_tetra.v2.clue_senbonzakura.name",
   "pages": [
     {
       "text": "book.blade_tetra.v2.clue_senbonzakura.0",
       "type": "patchouli:text"
     },
     {
-      "advancement": "blade_tetra:senbonzakura",
+      "advancement": "blade_tetra:manual/senbonzakura",
       "text": "book.blade_tetra.v2.clue_senbonzakura.1",
       "title": "book.blade_tetra.v2.clue_senbonzakura.1.title",
       "type": "patchouli:text"
@@ -21,12 +20,12 @@
       "type": "patchouli:text"
     },
     {
-      "type": "patchouli:relations",
       "entries": [
         "blade_tetra:souls/soul_senbonzakura",
         "blade_tetra:souls/inscriptions"
-      ]
+      ],
+      "type": "patchouli:relations"
     }
   ],
-  "advancement": "blade_tetra:manual/senbonzakura"
+  "sortnum": 8
 }

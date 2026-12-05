@@ -30,6 +30,7 @@ import java.util.List;
 
 public final class SmithingJournalItem extends WrittenBookItem {
     private static final String NAMED_BLADE_GIFT = "BladeTetraNamedBladeRecordGift";
+    private static final String CLUE_MASK = "BladeTetraReadClueMask";
 
     public SmithingJournalItem() {
         super(new Properties().stacksTo(1));
@@ -113,7 +114,7 @@ public final class SmithingJournalItem extends WrittenBookItem {
         CompoundTag tag = stack.getOrCreateTag();
         // Upgrade old metadata even when the player's discovery state has not changed.
         SmithingBookMetadata.normalize(tag, "Smithing Journal");
-        int count = SmithingLore.discoveredCount(player);
+        int clueMask = SmithingLore.discoveredMask(player);
         int completionMask = player instanceof ServerPlayer serverPlayer
                 ? SmithingLore.completionMask(serverPlayer) : 0;
         boolean nbtSage = player instanceof ServerPlayer serverPlayer
@@ -123,55 +124,48 @@ public final class SmithingJournalItem extends WrittenBookItem {
         if (newlyCompleted != 0 && player instanceof ServerPlayer serverPlayer) {
             celebrateCompletions(serverPlayer, newlyCompleted);
         }
-        if (tag.getInt("BladeTetraKnownClues") == count
+        if (tag.contains(CLUE_MASK, net.minecraft.nbt.Tag.TAG_INT)
+                && tag.getInt(CLUE_MASK) == clueMask
                 && tag.getInt("BladeTetraCompletedClues") == completionMask
                 && tag.getBoolean("BladeTetraNbtSage") == nbtSage
                 && tag.contains("pages", 9)) {
             return;
         }
 
-        ListTag pages = new ListTag();
-        pages.add(page(Component.translatable("lore.blade_tetra.journal.cover", count,
-                SmithingLore.CLUES.size())));
-        for (int i = 0; i < SmithingLore.CLUES.size(); i++) {
-            String clue = SmithingLore.CLUES.get(i);
-            if (SmithingLore.knows(player, clue)) {
-                boolean completed = (completionMask & (1 << i)) != 0;
-                pages.add(page(completed
-                        ? completedPage(clue)
-                        : Component.translatable("lore.blade_tetra." + clue + ".page")));
-            }
-        }
-        if (count == 0) {
-            pages.add(page(Component.translatable("lore.blade_tetra.journal.empty")));
-        }
-        if (nbtSage) {
-            pages.add(page(completedPage(SmithingLore.NBT_SAGE)));
-        } else if (Integer.bitCount(completionMask) >= 3) {
-            pages.add(page(Component.translatable(
-                    "lore.blade_tetra.nbt_sage.page")));
-        }
-
-        SmithingBookMetadata.normalize(tag, "Smithing Journal");
-        tag.putInt("generation", 0);
-        tag.putBoolean("resolved", true);
-        tag.put("pages", pages);
-        tag.putInt("BladeTetraKnownClues", count);
-        tag.putInt("BladeTetraCompletedClues", completionMask);
-        tag.putBoolean("BladeTetraNbtSage", nbtSage);
+        writePages(tag, clueMask, completionMask, nbtSage);
     }
 
     private static void makeBaseBook(ItemStack stack) {
         CompoundTag tag = stack.getOrCreateTag();
         SmithingBookMetadata.normalize(tag, "Smithing Journal");
+        writePages(tag, 0, 0, false);
+    }
+
+    private static void writePages(CompoundTag tag, int clueMask, int completionMask, boolean nbtSage) {
+        int count = Integer.bitCount(clueMask | completionMask);
+        ListTag pages = new ListTag();
+        pages.add(page(Component.translatable("lore.blade_tetra.journal.cover", count,
+                SmithingLore.CLUES.size())));
+        for (int i = 0; i < SmithingLore.CLUES.size(); i++) {
+            String clue = SmithingLore.CLUES.get(i);
+            int bit = 1 << i;
+            boolean completed = (completionMask & bit) != 0;
+            pages.add(page(completed || (clueMask & bit) != 0
+                    ? explainedPage(clue, completed)
+                    : Component.translatable("lore.blade_tetra." + clue + ".page")));
+        }
+        if (nbtSage) {
+            pages.add(page(explainedPage(SmithingLore.NBT_SAGE, true)));
+        } else if (Integer.bitCount(completionMask) >= 3) {
+            pages.add(page(Component.translatable("lore.blade_tetra.nbt_sage.page")));
+        }
         tag.putInt("generation", 0);
         tag.putBoolean("resolved", true);
-        ListTag pages = new ListTag();
-        pages.add(page(Component.translatable("lore.blade_tetra.journal.empty")));
         tag.put("pages", pages);
-        tag.putInt("BladeTetraKnownClues", 0);
-        tag.putInt("BladeTetraCompletedClues", 0);
-        tag.putBoolean("BladeTetraNbtSage", false);
+        tag.putInt(CLUE_MASK, clueMask);
+        tag.putInt("BladeTetraKnownClues", count);
+        tag.putInt("BladeTetraCompletedClues", completionMask);
+        tag.putBoolean("BladeTetraNbtSage", nbtSage);
     }
 
     private static void grantNamedBladeGift(ServerPlayer player) {
@@ -195,13 +189,15 @@ public final class SmithingJournalItem extends WrittenBookItem {
         }
     }
 
-    private static Component completedPage(String clue) {
+    private static Component explainedPage(String clue, boolean completed) {
         return Component.empty()
                 .append(Component.translatable("lore.blade_tetra." + clue + ".title")
                         .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD))
                 .append(Component.literal("\n"))
-                .append(Component.translatable("lore.blade_tetra.journal.inherited")
-                        .withStyle(ChatFormatting.DARK_GREEN, ChatFormatting.BOLD))
+                .append(Component.translatable(completed ? "lore.blade_tetra.journal.inherited"
+                                : "lore.blade_tetra.journal.deciphered")
+                        .withStyle(completed ? ChatFormatting.DARK_GREEN : ChatFormatting.DARK_AQUA,
+                                ChatFormatting.BOLD))
                 .append(Component.literal("\n\n"))
                 .append(Component.translatable(
                         "lore.blade_tetra." + clue + ".completed"));

@@ -35,6 +35,7 @@ public final class SakuraShardPool {
         public int targetId;
         public boolean predicted, canceled, confirmed;
         public boolean concerto, right;
+        int fireTick;
         public double confirmedAt = -100;
         int members;
         Group(int stage, long sequence, long actionAt, double startedAt,
@@ -207,7 +208,7 @@ public final class SakuraShardPool {
     }
     /** One stable shared index, never a decorative duplicate outside the pool. */
     public boolean concerto(int logical, boolean right, long sequence, long actionAt, double time,
-            Vec3 target,int targetId) {
+            Vec3 target,int targetId,int fireTick) {
         if(logical<0||logical>=24||sequence<=lastSequence) return false;
         lastSequence=sequence;
         int free=-1;
@@ -217,7 +218,7 @@ public final class SakuraShardPool {
         boolean forming=stance!=null&&stance.dispersing()&&shard.state==State.TRANSITION&&shard.visibility>.6F;
         if(free<0||shard.flying()&&!forming) return false;
         Group group=new Group(1,sequence,actionAt,time,target,SakuraShardFormation.forward(frame),targetId,false);
-        group.concerto=true;group.right=right;group.members=1;
+        group.concerto=true;group.right=right;group.members=1;group.fireTick=fireTick;
         shard.group=group;shard.state=State.LAUNCH;shard.start=shard.position;
         shard.returnStart=null;shard.history=0;shard.departureFromHome=!forming;
         groups[free]=group;return true;
@@ -238,14 +239,14 @@ public final class SakuraShardPool {
     private void tickConcerto(Shard s,Group g,Vec3 home,double time) {
         double age=time-g.startedAt;
         Vec3 platform=g.center;
-        if((g.canceled||age>=dev.bladetetra.easteregg.SakuraShardAttackRules.RETURN_TICK)&&s.state!=State.RETURN)
+        if((g.canceled||age>=g.fireTick+1)&&s.state!=State.RETURN)
             beginReturn(s,time,s.position,s.position.subtract(s.previous));
         if(s.state==State.RETURN) {
             double u=(time-s.returningAt)/6;
             s.position=cubic(s.returnStart,s.returnStart.add(s.returnVelocity.scale(2)),home,home,u);
             if(u>=1) {s.position=home;s.state=State.IDLE;s.group=null;s.history=0;g.members--;}
-        } else if(age<6) {
-            s.position=cubic(s.start,s.start.add(0,.45,0),platform.add(0,.15,0),platform,age/6);
+        } else if(age<g.fireTick-1) {
+            s.position=cubic(s.start,s.start.add(0,.45,0),platform.add(0,.15,0),platform,age/(g.fireTick-1));
         } else {s.state=State.SLASH;s.position=platform;}
         recordMotion(s);
         if(s.state==State.SLASH) s.direction=g.targetOffset.lengthSqr()>.001?g.targetOffset.scale(-1).normalize():new Vec3(0,-1,0);

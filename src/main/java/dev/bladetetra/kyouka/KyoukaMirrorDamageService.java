@@ -1,6 +1,6 @@
 package dev.bladetetra.kyouka;
 
-import dev.bladetetra.combat.*;
+import dev.bladetetra.combat.InheritedCombatDamage;
 import dev.bladetetra.easteregg.SoulLegacyDamageGuard;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.common.MinecraftForge;
@@ -15,12 +15,12 @@ public final class KyoukaMirrorDamageService {
                 || !KyoukaMirrorSessions.inRange(p, target) || target.position().distanceToSqr(l.anchor()) > 9
                 || !p.hasLineOfSight(target) || target.skipAttackInteraction(p)
                 || MinecraftForge.EVENT_BUS.post(new AttackEntityEvent(p, target))) return;
-        float amount = h.water() ? l.baseline()*.40F : KyoukaRules.budget(l.baseline());
+        float amount = h.water() ? l.attack()*.40F : KyoukaRules.budget(l.attack());
         int immunity = target.invulnerableTime;
         try {
             target.invulnerableTime = 0;
-            boolean hit = SoulLegacyDamageGuard.apply(() -> CombatBalanceRuntime.authoredDamage(target,
-                    dev.bladetetra.easteregg.KyoukaAwakening.mirrorDamage(p.serverLevel(), p), amount, l.style(), l.kind()));
+            boolean hit = SoulLegacyDamageGuard.apply(() -> InheritedCombatDamage.apply(() ->
+                    target.hurt(dev.bladetetra.easteregg.KyoukaAwakening.mirrorDamage(p.serverLevel(), p), amount)));
             if (hit) WaterMirrorCombat.visual(p, target, dev.bladetetra.network.KyoukaVfxPacket.WATER_IMPACT, 12);
         } finally { target.invulnerableTime = immunity; }
     }

@@ -62,6 +62,23 @@ final class AkatsukiThreadSmoke {
 
             target.setPos(p.getX(), p.getY(), p.getZ() + 3);
             target.setHealth(100);
+            var faster = new AttributeModifier(java.util.UUID.randomUUID(),"high-panel thread smoke",48,
+                    AttributeModifier.Operation.ADDITION);
+            var attack = p.getAttribute(Attributes.ATTACK_DAMAGE);
+            attack.addTransientModifier(faster);
+            try {
+                state.setComboSeq(ComboStateRegistry.NONE.getId());
+                rank.setRawRankPoint(600); rank.setLastUpdte(level.getGameTime());
+                state.doChargeAction(p, 40); at = level.getGameTime();
+                for (int t = 1; t < 18; t++) { time(level, at + t); tick(p); }
+                check(target.getHealth()==100, "high attack thread still has a windup and pulse interval");
+                time(level, at+18); tick(p);
+                check(Math.abs(target.getHealth()-76)<.01F, "60 attack lashes after six ticks and deals 24");
+            } finally {
+                AkatsukiBloodTendrils.cancel(p);
+                attack.removeModifier(faster);
+                target.setHealth(100);
+            }
             state.setComboSeq(ComboStateRegistry.NONE.getId());
             rank.setRawRankPoint(54); rank.setLastUpdte(level.getGameTime());
             state.doChargeAction(p, 40); at = level.getGameTime();

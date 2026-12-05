@@ -50,8 +50,8 @@ selected Kyouka/Senbonzakura in other pairs also gain installed-family eligibili
 For example, Iaido follow -> B1 -> B2 -> Iaido draw routes ordinary effects to
 Kyouka -> Senbonzakura -> Senbonzakura -> Kyouka. Delayed attacks retain their
 captured action: water impacts and shard volleys finish across family changes,
-while fracture/back-shard state persists. Sakura dispersed reduction and Rank
-anti-credit follow Sakura damage sources; they do not clamp legitimate Kyouka
+while fracture/back-shard state persists. Dispersed Rank credit rules follow
+Sakura damage sources and leave legitimate Kyouka
 Rank gains. The existing broad Rank ceiling remains for native Rengeki and during
 Sakura SA. Tilde selects the active art; it does not reassign ordinary actions.
 

@@ -13,6 +13,31 @@
       "text": "book.blade_tetra.v2.soul_raikiri.1"
     },
     {
+      "type": "patchouli:text",
+      "title": "book.blade_tetra.v2.soul_details.defaults",
+      "text": "book.blade_tetra.v2.soul_raikiri.details.1"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.blade_tetra.v2.soul_raikiri.details.2"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.blade_tetra.v2.soul_raikiri.details.3"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.blade_tetra.v2.soul_raikiri.details.4"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.blade_tetra.v2.soul_raikiri.details.5"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.blade_tetra.v2.soul_raikiri.details.6"
+    },
+    {
       "type": "patchouli:crafting",
       "recipe": "blade_tetra:raikiri_soul_fragment",
       "text": "book.blade_tetra.v2.soul_raikiri.6"

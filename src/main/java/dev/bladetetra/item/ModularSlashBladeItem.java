@@ -293,14 +293,15 @@ public class ModularSlashBladeItem extends ItemSlashBlade implements IModularIte
     public int getMaxDamage(ItemStack stack) {
         migrateLegacyModules(stack);
         int modularDurability = getModuleMaxDamage(stack);
+        int legacyDurability = BladeLegacyEasterEggs.bairenDurabilityBonus(stack);
         var completeSet = NamedLegacyParts.fromStack(stack).completeSet();
         if (completeSet == null || hasNamedMaterial(stack)) {
-            return modularDurability;
+            return modularDurability + legacyDurability;
         }
         ImprintAffinity affinity = ImprintAffinity.calculate(
                 getModuleAttackDamage(stack), modularDurability,
                 completeSet.baseAttack(), completeSet.maxDamage());
-        return modularDurability + affinity.durabilityBonus();
+        return modularDurability + affinity.durabilityBonus() + legacyDurability;
     }
 
     private int getModuleMaxDamage(ItemStack stack) {
@@ -494,11 +495,11 @@ public class ModularSlashBladeItem extends ItemSlashBlade implements IModularIte
             Entity entity,
             int slot,
             boolean selected) {
-        syncDerivedBladeState(stack);
         if (!level.isClientSide && entity instanceof Player player) {
             LegacyCalibration.migrateStack(stack);
         }
         BladeLegacyEasterEggs.trackInventoryState(stack, level, entity);
+        syncDerivedBladeState(stack);
         NbtSageEasterEgg.trackInventoryState(stack, level, entity);
         SenbonzakuraAwakening.trackInventoryState(
                 stack, level, entity, selected);

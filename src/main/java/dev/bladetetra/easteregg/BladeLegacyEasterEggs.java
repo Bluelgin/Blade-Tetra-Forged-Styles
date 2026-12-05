@@ -61,6 +61,10 @@ public final class BladeLegacyEasterEggs {
 
     private static final int BAIREN_RESTORES = 3;
     private static final int BAIREN_HONES = 4;
+    public static final int BAIREN_DURABILITY_PER_RESTORE = 10;
+    public static final int BAIREN_DURABILITY_CAP = 1000;
+    public static final int SHOSHIN_DAMAGE_PERCENT = 8;
+    public static final int BANSHO_DAMAGE_PERCENT = 5;
     private static final int SHOSHIN_KILLS = 50;
     private static final int RAIKIRI_CHARGE_WINDOW = 1200;
     private static final int RAIKIRI_SA_KILL_WINDOW = 100;
@@ -79,6 +83,22 @@ public final class BladeLegacyEasterEggs {
 
     public static boolean isBanshoUnlocked(ItemStack stack) {
         return hasFlag(stack, TAG_BANSHO_UNLOCKED);
+    }
+
+    public static int bairenDurabilityBonus(ItemStack stack) {
+        if (!isBairenUnlocked(stack)) return 0;
+        int restores = stack.getTag().getInt(TAG_RESTORE_COUNT);
+        int cap = BAIREN_DURABILITY_CAP / BAIREN_DURABILITY_PER_RESTORE;
+        return Math.min(Math.max(restores, 0), cap) * BAIREN_DURABILITY_PER_RESTORE;
+    }
+
+    public static int ordinaryDamageBonus(ItemStack stack, BladeStyle style, ResourceLocation combo) {
+        if (isBroken(stack)) return 0;
+        int percent = isShoshinUnlocked(stack) ? SHOSHIN_DAMAGE_PERCENT : 0;
+        if (isBanshoUnlocked(stack) && masteryBit(style, combo) != 0) {
+            percent += BANSHO_DAMAGE_PERCENT;
+        }
+        return percent;
     }
 
     public static boolean isRaikiriUnlocked(ItemStack stack) {
@@ -257,19 +277,7 @@ public final class BladeLegacyEasterEggs {
             return;
         }
 
-        ResourceLocation combo = event.getSlashBladeState().getComboSeq();
-        BladeStyle style = StyleResolver.resolve(blade);
-        int bit = 0;
-        if (style == BladeStyle.IAIDO && ModComboStates.isIaidoDraw(combo)) {
-            bit = MASTERY_IAIDO;
-        } else if (style == BladeStyle.RENGEKI
-                && (ComboStateRegistry.COMBO_B7.getId().equals(combo)
-                    || dev.bladetetra.combat.BranchingStyleCombos.rengekiFinisher(combo))) {
-            bit = MASTERY_RENGEKI;
-        } else if (style == BladeStyle.DANGAKU
-                && ModComboStates.isDangakuCleave(combo)) {
-            bit = MASTERY_DANGAKU;
-        }
+        int bit = masteryBit(StyleResolver.resolve(blade), event.getSlashBladeState().getComboSeq());
         if (bit == 0) return;
 
         CompoundTag tag = blade.getOrCreateTag();
@@ -280,6 +288,20 @@ public final class BladeLegacyEasterEggs {
                     "message.blade_tetra.bansho.unlocked", ChatFormatting.LIGHT_PURPLE,
                     ParticleTypes.ENCHANT, SoundEvents.ENCHANTMENT_TABLE_USE, 0.86F);
         }
+    }
+
+    private static int masteryBit(BladeStyle style, ResourceLocation combo) {
+        if (combo == null) return 0;
+        if (style == BladeStyle.IAIDO && ModComboStates.isIaidoDraw(combo)) {
+            return MASTERY_IAIDO;
+        }
+        if (style == BladeStyle.RENGEKI
+                && (ComboStateRegistry.COMBO_B7.getId().equals(combo)
+                    || dev.bladetetra.combat.BranchingStyleCombos.rengekiFinisher(combo))) {
+            return MASTERY_RENGEKI;
+        }
+        return style == BladeStyle.DANGAKU && ModComboStates.isDangakuCleave(combo)
+                ? MASTERY_DANGAKU : 0;
     }
 
     @SubscribeEvent

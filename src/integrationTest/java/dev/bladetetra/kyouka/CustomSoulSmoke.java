@@ -105,15 +105,9 @@ public final class CustomSoulSmoke {
             rank.addRankPoint(actor, 100);
             SakuraEndlessFlow.reconcile(actor);
             probe.check(rank.getRawRankPoint() == 1100, "dispersed shards do not erase other-family Rank gains");
-            var hurt = new net.minecraftforge.event.entity.living.LivingHurtEvent(target, source, 10);
-            SakuraCombatVisuals.scaleOrdinary(hurt);
-            probe.check(Math.abs(hurt.getAmount() - 7) < .001, "late B slash retains dispersed reduction");
             AttackManager.doSlash(actor, 25, false, false, .5);
             var kyoukaSlash = probe.slashes.get(probe.slashes.size() - 1);
             var kyoukaSource = level.damageSources().indirectMagic(kyoukaSlash, actor);
-            var kyoukaHurt = new net.minecraftforge.event.entity.living.LivingHurtEvent(target, kyoukaSource, 10);
-            SakuraCombatVisuals.scaleOrdinary(kyoukaHurt);
-            probe.check(kyoukaHurt.getAmount() == 10, "dispersed Sakura never scales an Iaido slash");
             long earnedBefore = rank.getRawRankPoint();
             rank.addRankPoint(kyoukaSource);
             SakuraEndlessFlow.reconcile(actor);
