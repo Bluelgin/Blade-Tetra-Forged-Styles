@@ -201,7 +201,7 @@ public final class BladeExportPackageSmoke {
         }
         var metadata = new BladeExportArchive.Metadata("bt_export_enchantment_filter", "1.0.0",
                 "Enchantment filter", "Blade Tetra", "Export package smoke test");
-        Path file = StandaloneBladeExport.write(Path.of("."), resources, approval.data(), metadata);
+        Path file = StandaloneBladeExport.write(Path.of("enchantment-filter-check"), resources, approval.data(), metadata);
         try (var archive = new ZipFile(file.toFile());
                 var reader = new InputStreamReader(archive.getInputStream(archive.getEntry(
                         "data/bt_export_enchantment_filter/slashblade/named_blades/sealed_blade.json")),
