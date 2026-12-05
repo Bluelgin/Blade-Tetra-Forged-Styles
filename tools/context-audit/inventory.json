@@ -1,0 +1,1210 @@
+{
+  "baseline": "a4fde87431f707e4a542dbad0cdbd3e1f215fc88",
+  "tree": "b5de66a17492665dfb6520dbce3dbfbb1a03906d",
+  "treeEntries": 2532,
+  "truncated": false,
+  "summary": {
+    "human-facing-or-historical": {
+      "files": 68,
+      "bytes": 218024
+    },
+    "agent-facing-or-mixed": {
+      "files": 81,
+      "bytes": 577547
+    }
+  },
+  "files": [
+    {
+      "path": "art-previews/soul-fragment-candidates/B2-echo/README.md",
+      "bytes": 405,
+      "blob": "9a9217759fac6728344da2d958442439db715027",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "art-previews/soul-fragment-candidates/README.md",
+      "bytes": 635,
+      "blob": "fb9e073061744be83f92a4287b722a66ca5ed06e",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "art/blockbench/dead_thought/README.md",
+      "bytes": 1598,
+      "blob": "47048bdf93fe5f6c2f8cdc08b251c2a80cd7f40a",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "CONFIGURATION.md",
+      "bytes": 19390,
+      "blob": "20c182e3505916d21a995aa84f6913a66a2c9df0",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/awakened-rework/AKATSUKI_BLOOD_BLADE.md",
+      "bytes": 6486,
+      "blob": "da0b05202ca343e0ad8ef5f990874439e9bb728e",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/awakened-rework/ART_INTEGRATION.md",
+      "bytes": 33127,
+      "blob": "e347194f7f04cc214f14d33868ea9d006b4e7c14",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "historical-handoff-or-evidence"
+    },
+    {
+      "path": "docs/awakened-rework/CODE_INTEGRATION.md",
+      "bytes": 17883,
+      "blob": "a490d5996067eba66980e1b5cbe096079e65c726",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "historical-handoff-or-evidence"
+    },
+    {
+      "path": "docs/awakened-rework/CURRENT_ARCHITECTURE.md",
+      "bytes": 9225,
+      "blob": "8b58b9292052a718219e06d88c385e9199ef74aa",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/awakened-rework/evidence/kyouka-shatter-review.txt",
+      "bytes": 7086,
+      "blob": "98beb186cc113b932df49e1413747b684616c504",
+      "scope": "human-facing-or-historical",
+      "intent": "evidence-or-license",
+      "claimAudit": "non-agent-evidence"
+    },
+    {
+      "path": "docs/awakened-rework/evidence/kyouka-v3/ritual-native.txt",
+      "bytes": 804,
+      "blob": "ceeda5448c4ddbef9f3ad2ff635083aaa63e3549",
+      "scope": "human-facing-or-historical",
+      "intent": "evidence-or-license",
+      "claimAudit": "non-agent-evidence"
+    },
+    {
+      "path": "docs/awakened-rework/KYOUKA_30.md",
+      "bytes": 10773,
+      "blob": "053db074f44a2f571932115912fe6ee7d53ad780",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "historical-handoff-or-evidence"
+    },
+    {
+      "path": "docs/awakened-rework/KYOUKA_40_QA.md",
+      "bytes": 5779,
+      "blob": "38e36c735b755e14378354026de1f7d54075af94",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/awakened-rework/KYOUKA_40.md",
+      "bytes": 7869,
+      "blob": "acdfde63c104fe1cdb40a68c2898cd75173d343b",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/awakened-rework/KYOUKA_AFTERIMAGE.md",
+      "bytes": 2164,
+      "blob": "89b45099b0d926494c99e79554162c30c0265d3c",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/awakened-rework/KYOUKA_REFLECTION_V3.md",
+      "bytes": 10255,
+      "blob": "13786031a70a651e3b53531713133c9a9fbe677c",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "historical-handoff-or-evidence"
+    },
+    {
+      "path": "docs/awakened-rework/KYOUKA_SHATTER_RITUAL.md",
+      "bytes": 2301,
+      "blob": "c2ee0d56fad3e96c23f0d80e23c35f81cd3e5340",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/awakened-rework/previews/README.md",
+      "bytes": 1331,
+      "blob": "5e9e72688c7c94ea302e6cf95c77a0a73184df61",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "historical-handoff-or-evidence"
+    },
+    {
+      "path": "docs/awakened-rework/QA_MATRIX.md",
+      "bytes": 9343,
+      "blob": "bd43fac70edfe3dc65e8f2745bbdd069ed6752f6",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "historical-handoff-or-evidence"
+    },
+    {
+      "path": "docs/awakened-rework/RAIKIRI_30.md",
+      "bytes": 12594,
+      "blob": "753716300dcdbd7fe490b4410421723f6ad1d88b",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/awakened-rework/RAIKIRI_NEEDLE_BURST.md",
+      "bytes": 3100,
+      "blob": "01745b79a57ea1efe4b1759fd4fc6a801f7bc452",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/awakened-rework/RAIKIRI_THUNDER_ARMOR.md",
+      "bytes": 2941,
+      "blob": "6e04e8507e2f5ff25a27511cc68f4243e0e76751",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/awakened-rework/RITUAL_MAINTENANCE.md",
+      "bytes": 7740,
+      "blob": "231d542be9ee72d4129120e1fb3ec890989daf44",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/awakened-rework/RITUAL_QA.md",
+      "bytes": 6005,
+      "blob": "6e6233631f1af62eb5ef430b730b14d6be737e98",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "historical-handoff-or-evidence"
+    },
+    {
+      "path": "docs/awakened-rework/RITUAL_REFERENCES.md",
+      "bytes": 1962,
+      "blob": "0627d10b8a3bbe72631cdcc3d7c337f8bc087f7c",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/awakened-rework/SAKURA_21.md",
+      "bytes": 9324,
+      "blob": "95052b501de13e06a0eacf87e466a9684241d2fe",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "historical-handoff-or-evidence"
+    },
+    {
+      "path": "docs/awakened-rework/SAKURA_22.md",
+      "bytes": 7984,
+      "blob": "9ed18c84790a712500108bfd0ef6acdf5cf222f5",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "historical-handoff-or-evidence"
+    },
+    {
+      "path": "docs/awakened-rework/SAKURA_30.md",
+      "bytes": 9503,
+      "blob": "aa55fc769f428b24ff535eed0b436132a490d5c8",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/awakened-rework/SAKURA_FLOW_CONTINUITY.md",
+      "bytes": 5131,
+      "blob": "e2d735886dcc53cfc40494eeae108e5181ec3d9e",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "historical-handoff-or-evidence"
+    },
+    {
+      "path": "docs/awakened-rework/SAKURA_FRACTURE.md",
+      "bytes": 2212,
+      "blob": "288d469a14a81a9358326003740e4f0e3d00e084",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "historical-handoff-or-evidence"
+    },
+    {
+      "path": "docs/awakened-rework/SAKURA_RECALL.md",
+      "bytes": 6683,
+      "blob": "be48a87a4d64427ba3f4f6f2fcc3da5d996b0998",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/awakened-rework/SENBONZAKURA_ENDLESS_FLOW.md",
+      "bytes": 3015,
+      "blob": "552ee59bd18736a96dda2cd652ce4bb38b0c65b4",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "historical-handoff-or-evidence"
+    },
+    {
+      "path": "docs/awakened-rework/SOUL_FRAGMENTS.md",
+      "bytes": 4898,
+      "blob": "c4ac9ca15e174bad610833d08c2ff5ce95a3e377",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/awakened-rework/SOUL_SWITCH.md",
+      "bytes": 7340,
+      "blob": "8ead3a536da4a0f0a19e3d90fff08b53675e9d0f",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/custom-style-art/asset-manifest.md",
+      "bytes": 3520,
+      "blob": "053ddc492914ace22ea75930fe1dbaf2972d8e40",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/custom-style-art/CLIENT_INTEGRATION.md",
+      "bytes": 8278,
+      "blob": "6dfb651f7315c2b44b9998b97ea9b25ed94da418",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "historical-handoff-or-evidence"
+    },
+    {
+      "path": "docs/custom-style-art/integration-contract.md",
+      "bytes": 7040,
+      "blob": "b64d92f4457901cb6cc2cdf652a84aea63c238e7",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "historical-handoff-or-evidence"
+    },
+    {
+      "path": "docs/custom-style-art/README.md",
+      "bytes": 3342,
+      "blob": "e6046b5600675be8c819895ff5bbf7371bc656d7",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "historical-handoff-or-evidence"
+    },
+    {
+      "path": "docs/custom-style-art/requirements.txt",
+      "bytes": 15,
+      "blob": "e7cc6c178b542946a555ad07fa55b5dde3fca566",
+      "scope": "human-facing-or-historical",
+      "intent": "machine-dependency-manifest",
+      "claimAudit": "non-agent-evidence"
+    },
+    {
+      "path": "docs/custom-style-art/ui-layout-spec.md",
+      "bytes": 6555,
+      "blob": "0aceb9ce5dc975be417e8970c5a003403e91eacf",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "historical-handoff-or-evidence"
+    },
+    {
+      "path": "docs/custom-style-art/validation-report.md",
+      "bytes": 2200,
+      "blob": "5417f7f40b4be1cb548c20ffe811cc3639a1d9af",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "historical-handoff-or-evidence"
+    },
+    {
+      "path": "docs/development/ARCHITECTURE_GUARDRAILS.md",
+      "bytes": 10077,
+      "blob": "1a27b3705217897984616304c01bd07feacbbd0b",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "section-level",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/development/CUSTOM_STYLE_COMMUNITY_PROTOCOL.md",
+      "bytes": 6518,
+      "blob": "574d5c7212d39147193d61fb875afe788203a299",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/development/CUSTOM_STYLE_IMPLEMENTATION.md",
+      "bytes": 3066,
+      "blob": "85ec89c9840620d0cfd8708171b68d9290e87901",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/development/DEAD_THOUGHT_VFX.md",
+      "bytes": 4249,
+      "blob": "6184fd47b558ef497d6c06d00123e3d84a68f9bd",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/development/MIKAGE_REACTIVE_ENCOUNTER.md",
+      "bytes": 12028,
+      "blob": "633eae57d393e9ff36f9bf303f40c8e1be50ee91",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/development/NAMED_IMPRINT_V2.md",
+      "bytes": 5524,
+      "blob": "b10fe0c4f105e2752baf2c473bc28a9670604e89",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/development/NAMED_MODEL_ASSEMBLY.md",
+      "bytes": 11510,
+      "blob": "94e954530126c0f38c6ea602fc570a776862dc2e",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/development/NATIVE_FUSION.md",
+      "bytes": 7236,
+      "blob": "39dd938ead0152da0afd0e09859e823e8651a693",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/development/PROVIDER_EFFECT_COMPATIBILITY.md",
+      "bytes": 4757,
+      "blob": "d4eaafc341e7f97008d41e7ea2a5dd8c1f41d7b1",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "historical-handoff-or-evidence"
+    },
+    {
+      "path": "docs/development/README.md",
+      "bytes": 765,
+      "blob": "c482e2eb99bd7d2380b88711ed69d89371dddd72",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/development/TEXT_AUDIT_1.md",
+      "bytes": 8657,
+      "blob": "99943a5b6cf5da67edc8c76113f57f2afbd50cdd",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "historical-handoff-or-evidence"
+    },
+    {
+      "path": "docs/development/TWIN_FOX_MODELS.md",
+      "bytes": 2131,
+      "blob": "1952079532e954bc5541bdd68422abaf8d65525b",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "historical-handoff-or-evidence"
+    },
+    {
+      "path": "docs/guides/ADDON_COMPATIBILITY.md",
+      "bytes": 6522,
+      "blob": "6e3cd2ff64abe3805efcaed45ef77176dc98e9ea",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/guides/COMBAT_BALANCE_CONFIG.md",
+      "bytes": 5495,
+      "blob": "3b81103a506bee21ab750d510149e9c74758d1c9",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/guides/COMBAT_GUIDE.zh-CN.md",
+      "bytes": 14175,
+      "blob": "7255ce566f7e7bb4398a3096944a892c0b4e6ce6",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/guides/CUSTOM_STYLE_FINALIZATION.md",
+      "bytes": 10021,
+      "blob": "cc0537209aaa4f34b31ffa448069355252a31f24",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/guides/DANGAKU_FORMATION.md",
+      "bytes": 6150,
+      "blob": "92efd81166ba4b7f72736535b20320c451fba022",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/guides/DEAD_THOUGHT_REMOVAL.md",
+      "bytes": 2112,
+      "blob": "2ecc7386c78e1290024b928f5671f4d762f9d28b",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/guides/DEAD_THOUGHT_SOUL_SYSTEM.md",
+      "bytes": 5958,
+      "blob": "148050ac9a30a5e1b5e6276120d6aea379a3db04",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/guides/DIVINE_DOMAIN_CLOSING.md",
+      "bytes": 3851,
+      "blob": "275a0dc73167ac218188ffe7cb887953cda145d7",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/guides/DIVINE_DOMAIN_POSTGAME.md",
+      "bytes": 10657,
+      "blob": "d17ae16dc9b53c2b8608ebf8801d4ce35094fefe",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/guides/FORGED_SA_CORE_AND_TOOL_TIERS.md",
+      "bytes": 2954,
+      "blob": "7d4b0874967a33e6e595f20336073afedcb99f35",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/guides/FORGED_SLASH_ARTS.md",
+      "bytes": 7302,
+      "blob": "0040f05eb3ed5d86da532e8921415b0e673f5510",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/guides/HOLOSPHERE_COMPONENT_STATS.md",
+      "bytes": 1264,
+      "blob": "4a431d54290714fc9d93e932ba73d6ef989a69c2",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/guides/LIFENG_SWORD_AURA.md",
+      "bytes": 9891,
+      "blob": "ca1c43670192bfe5f3bbc84e9d37ca0985e9f5f8",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/guides/MIKAGE_CHALLENGE_SUSPENSION.md",
+      "bytes": 2000,
+      "blob": "94b48b84f68e166aeb85c06ab57b4c5402be8c1d",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/guides/NAMED_BLADE_IMPRINTING.md",
+      "bytes": 8999,
+      "blob": "956337b07597836a93d9a4800a749a5975dd4e6f",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/guides/PATCHOULI_MANUAL.md",
+      "bytes": 6231,
+      "blob": "f56e33c57f742657d7e3f0c1f8a8f03bde7788a2",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/guides/README.md",
+      "bytes": 1430,
+      "blob": "c347de16347cde567f820ef40c30203bb2597685",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/guides/RENGEKI_SHORT_STEP.md",
+      "bytes": 3416,
+      "blob": "521c33c1a50b63ad1174211e16ffc0e3a4ea2803",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/guides/SPEED_EFFICIENCY.md",
+      "bytes": 8196,
+      "blob": "dcb1dfe52a9b8d754443a1218300e54a94168d2a",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/guides/SWORD_ATTACHMENTS.md",
+      "bytes": 5179,
+      "blob": "9c18537e156f25f53db75ae9c521cb20796ebcc7",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/history/ART_INVENTORY_REVIEW.md",
+      "bytes": 5827,
+      "blob": "7a692d7b64a2f915cf43856e4c20c178c285df0b",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "historical-handoff-or-evidence"
+    },
+    {
+      "path": "docs/history/CUSTOM_STYLE_ART_HANDOFF.md",
+      "bytes": 3032,
+      "blob": "e730ba2b249884809fa236e941f5ad5a6048c2b9",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "historical-handoff-or-evidence"
+    },
+    {
+      "path": "docs/history/DIVINE_COMPANION_RAID.md",
+      "bytes": 10230,
+      "blob": "22558b43d06b97578877bc790d24f583b5ede42b",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "historical-handoff-or-evidence"
+    },
+    {
+      "path": "docs/history/FUSION_PRESENTATION_AUDIT.md",
+      "bytes": 11756,
+      "blob": "ecb9729ec420a3ca5b0046275f7ac251acb9d66f",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "historical-handoff-or-evidence"
+    },
+    {
+      "path": "docs/history/NAMED_BLADE_FUSION_WAVE2_NOTES.md",
+      "bytes": 1824,
+      "blob": "f761a2592d128f4b1c0500ce6b75ee18186af1d5",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "historical-handoff-or-evidence"
+    },
+    {
+      "path": "docs/history/NAMED_BLADE_IMPRINTING_LEGACY.md",
+      "bytes": 5450,
+      "blob": "6fa6013514cd1d6008acbb7441ed4ea9d6a3fab9",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "historical-handoff-or-evidence"
+    },
+    {
+      "path": "docs/history/README_HISTORY.md",
+      "bytes": 38464,
+      "blob": "c6fc7439beb9641e825405ebcb6f4b23585f982e",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/history/README.md",
+      "bytes": 749,
+      "blob": "77120191e0fecd245ec0e776564659176b0f908f",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/history/UPDATE_NOTES-MIKAGE-CHALLENGE.md",
+      "bytes": 3933,
+      "blob": "bd93d8810b805bb36186e32e7712dbbb4518188b",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "historical-handoff-or-evidence"
+    },
+    {
+      "path": "docs/legacy-wiki/README.md",
+      "bytes": 14718,
+      "blob": "7438a8d7c6b052d8412828d8b3bef488063f92e6",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/named-ingot-material-balance.md",
+      "bytes": 5722,
+      "blob": "de50494641f442a79c6d8c10debb3eecfb002e50",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/nbt-storage.md",
+      "bytes": 4419,
+      "blob": "9ef9c40ff9008f179206127c1d66c49b2c56cbe7",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/plans/BLADE_EXPORTER_ROADMAP.md",
+      "bytes": 12166,
+      "blob": "200682f96600bbe85ee97f7519fd1e8c9a5dbff3",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "unimplemented-or-mixed-roadmap"
+    },
+    {
+      "path": "docs/plans/BOSS_DEVELOPMENT_ROADMAP.md",
+      "bytes": 28745,
+      "blob": "69b953f23282aea7744aac34686338ba56039b34",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "unimplemented-or-mixed-roadmap"
+    },
+    {
+      "path": "docs/plans/COMBAT_VFX_OPTIMIZATION_PLAN.md",
+      "bytes": 25064,
+      "blob": "e7907fb12c92842df56ac172b2b80db7963eeebe",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "unimplemented-or-mixed-roadmap"
+    },
+    {
+      "path": "docs/plans/NAMED_BLADE_FUSION_ROADMAP.md",
+      "bytes": 19790,
+      "blob": "5981baa1dc59f8a06395fc14f538fffb8cd16ead",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "unimplemented-or-mixed-roadmap"
+    },
+    {
+      "path": "docs/plans/README.md",
+      "bytes": 497,
+      "blob": "30bcac92b1dc3ddf0396e7450d129c44e76bfeec",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "unimplemented-or-mixed-roadmap"
+    },
+    {
+      "path": "docs/publishing/CURSEFORGE-ZH.md",
+      "bytes": 5027,
+      "blob": "3a89850a7e877e169613b1f38c0134924239577c",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/publishing/CURSEFORGE.md",
+      "bytes": 5841,
+      "blob": "3be345c84e82615821ccd89c4609778c59eafe7a",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/publishing/README.md",
+      "bytes": 414,
+      "blob": "36aedaccd6618018e068fb70b195c056fd03d196",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/README.md",
+      "bytes": 2959,
+      "blob": "bdad424b7f15a387cf447a216817d3f1d9620207",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "docs/releases/README.md",
+      "bytes": 2346,
+      "blob": "db17aa0ebfe454e7057e428dc3a8c20ac08fb13f",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.0.0.md",
+      "bytes": 3241,
+      "blob": "19c35480686473f864887c0304b71166282f6b18",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.1.1.md",
+      "bytes": 980,
+      "blob": "2a0562d397185daa500c707e4f61c62f9f560b98",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.2.0.md",
+      "bytes": 1089,
+      "blob": "ad8130a9ed563eb6809ba1cf2473f992a52012fd",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.2.1.md",
+      "bytes": 751,
+      "blob": "1e7286d529f6c2f9b87b2682286d85f4316f75c4",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.2.2.md",
+      "bytes": 959,
+      "blob": "f066ecef31a4580f9b7f8f469769fc2177b9df05",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.2.3.md",
+      "bytes": 693,
+      "blob": "e53b20270cf791bf6c8e4d952980029d7cc09a4e",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.2.4.md",
+      "bytes": 975,
+      "blob": "d9b5cad3b317a27b4decc6aa495046c502d6639f",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.2.5.md",
+      "bytes": 832,
+      "blob": "e13dd050a3c7db33480bf4f59e687e8a1035273f",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.2.6.md",
+      "bytes": 720,
+      "blob": "f0dc8e74155b1855c14b52fe84182aac805ec6d2",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.2.7.md",
+      "bytes": 1819,
+      "blob": "d25e13b353ebee51665f59bc06e98711f7ac28bc",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.2.8.md",
+      "bytes": 1275,
+      "blob": "50ea74e0aebb3554d999cd7255bacf68f6168fc8",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.2.9.md",
+      "bytes": 1293,
+      "blob": "5c8ed0f2f0d5c161762a69f4dbd307edb7c324a0",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.3.0.md",
+      "bytes": 1748,
+      "blob": "cd2ad5085d40a3a3eacab7a505181ef140437292",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.3.1.md",
+      "bytes": 920,
+      "blob": "f03084e91fe310ee99bf2a1c7c43aba94f4a6238",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.3.2.md",
+      "bytes": 687,
+      "blob": "b352465567df429a483330937ff28af72a2d4980",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.3.3.md",
+      "bytes": 421,
+      "blob": "33f0fc951a8d45b33b346ddcc477b995ddffa3a7",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.3.4.md",
+      "bytes": 1553,
+      "blob": "75405b4cc422226350174c0f6b3b8397200bdc77",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.3.5.md",
+      "bytes": 771,
+      "blob": "099216f8bcd9dcc8dafd7f2f0d103bb0fb3c660a",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.3.8.md",
+      "bytes": 8371,
+      "blob": "ac49fa849aa27f3a777b0401cd367503550c6340",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.4.0.md",
+      "bytes": 4700,
+      "blob": "8997c1c09b9a8b91be6c738b3e291f712c12ac05",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.4.1.md",
+      "bytes": 916,
+      "blob": "fd36060804291a931ce2a3a2f4fe4b122728bae5",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.4.2.md",
+      "bytes": 738,
+      "blob": "cf4813582bbb5188d502495e457e1ade50e2b384",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.4.3-ZH.md",
+      "bytes": 533,
+      "blob": "493504ad7c2cbd5d5c1c20eb9453c74583f34679",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.4.3.md",
+      "bytes": 663,
+      "blob": "0ca736011144be211226d3539b3b24e8cb180b4d",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.4.4-ZH.md",
+      "bytes": 556,
+      "blob": "0dab465b90e8974df560f50014747b0b9f433b79",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.4.4.md",
+      "bytes": 604,
+      "blob": "c2499e81a684e4fed50c85683f3aaec255a89f52",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.5.0-ZH.md",
+      "bytes": 1325,
+      "blob": "75eee014beaa95d052feb50e63a2906aadea3194",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.5.0.md",
+      "bytes": 1549,
+      "blob": "dce1d468a50f913ecf8e0575ccf9f6a8be068f9d",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.5.1-ZH.md",
+      "bytes": 538,
+      "blob": "8c4b4bbbdb2dc5199659db586aa52c618f395cd3",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.5.1.md",
+      "bytes": 577,
+      "blob": "5320c9a115c689453ad37cbb9d28a77ee7502c57",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.5.2-ZH.md",
+      "bytes": 973,
+      "blob": "b4f7764481594df79912772c7ebe0f8b0a14807d",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.5.2.md",
+      "bytes": 1123,
+      "blob": "a25b53ad09425e1292b07d8c516b2dfa44ffd4f9",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.5.3.md",
+      "bytes": 0,
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.5.7-ZH.md",
+      "bytes": 734,
+      "blob": "1a829bcd89d0bc7ece0b28f54568880e210ebf0e",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.5.7.md",
+      "bytes": 841,
+      "blob": "410c2f5af28d20b2b318e1d50fe2f3302c3bf256",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.5.8-ZH.md",
+      "bytes": 979,
+      "blob": "25c5de704900a389c27287902519630ff4090e7d",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.5.8.md",
+      "bytes": 1226,
+      "blob": "c418bec4accf4f941f0c1851fe5a2e29785c1b9c",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.5.9-ZH.md",
+      "bytes": 5515,
+      "blob": "b83a32bdae8a484d2b4740b387b5b99b90c77dcd",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.5.9.1-ZH.md",
+      "bytes": 547,
+      "blob": "59021e87a07de23653ca9de93fe91993e092b6e9",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.5.9.1.md",
+      "bytes": 593,
+      "blob": "629a5e5a6d4e2015eb54fbf17edd23f86517248b",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.5.9.md",
+      "bytes": 6285,
+      "blob": "b4e1b2e54f9efb499403fa09659d99d452a70e37",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.6.5-ZH.md",
+      "bytes": 1474,
+      "blob": "0a25dc727f974ba4706f138c4aeed356f0eddcac",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.6.5.md",
+      "bytes": 1625,
+      "blob": "76c596edcd1e26678c80e68f0e455bcde7a4e584",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.6.6-ZH.md",
+      "bytes": 5194,
+      "blob": "caf2ceea4314d5b13274d160cb157d6a56f4d0d6",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.6.6.md",
+      "bytes": 5161,
+      "blob": "27e3aebbf9619a1f5470b5c8ead76fde08b1599a",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.6.8-ZH.md",
+      "bytes": 1318,
+      "blob": "dc7204a27f50c36aaa9e2e31c329c35c4d49a211",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/releases/RELEASE_NOTES-1.6.8.md",
+      "bytes": 1548,
+      "blob": "35f06370d957f8a7c51543e42482dc14199a0e47",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "docs/testing/PRODUCTION_CLIENT_SMOKE.md",
+      "bytes": 4440,
+      "blob": "442a35d07eb3175bec204a6dced815f144942433",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "README.md",
+      "bytes": 6187,
+      "blob": "acadcac40a627de0a3c2865b0efee465d0ceca68",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    },
+    {
+      "path": "src/main/resources/META-INF/licenses/contract-blade-duel-MIT.txt",
+      "bytes": 1081,
+      "blob": "e4b1b1ff7c3c849878e182d44d0a856640c2cab3",
+      "scope": "human-facing-or-historical",
+      "intent": "evidence-or-license",
+      "claimAudit": "non-agent-evidence"
+    },
+    {
+      "path": "src/main/resources/META-INF/licenses/SlashBlade-animation-MIT.txt",
+      "bytes": 1097,
+      "blob": "360e32f267904ae42065c55be68486069b9ceef3",
+      "scope": "human-facing-or-historical",
+      "intent": "evidence-or-license",
+      "claimAudit": "non-agent-evidence"
+    },
+    {
+      "path": "src/main/resources/META-INF/licenses/winefox-CC-BY-NC-SA-4.0.txt",
+      "bytes": 20850,
+      "blob": "7cdbe0b482f604a06a0988dad8877ae8d9257f7d",
+      "scope": "human-facing-or-historical",
+      "intent": "evidence-or-license",
+      "claimAudit": "non-agent-evidence"
+    },
+    {
+      "path": "src/main/resources/META-INF/notices/mikage-winefox.txt",
+      "bytes": 1618,
+      "blob": "e0f4ff362b3d41d456efb28ecbe218325e0f8330",
+      "scope": "human-facing-or-historical",
+      "intent": "evidence-or-license",
+      "claimAudit": "non-agent-evidence"
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "bytes": 3348,
+      "blob": "84ba3f5db0702bb8f1d38c6a8b33f5c995558a89",
+      "scope": "human-facing-or-historical",
+      "claimAudit": "pending",
+      "intent": "human-facing-or-evidence"
+    },
+    {
+      "path": "tools/ci/README.md",
+      "bytes": 4887,
+      "blob": "3590423cba77d1e9ac32b8bb06fb892ed8ed1df6",
+      "scope": "agent-facing-or-mixed",
+      "claimAudit": "pending",
+      "intent": "current-or-mixed-specification"
+    }
+  ]
+}

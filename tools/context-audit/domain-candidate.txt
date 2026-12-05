@@ -1,0 +1,9 @@
+# Domain constraints
+
+- Never make a missing or malformed optional named-blade provider a world-load or player-login dependency. Retain old source IDs as soft references; unsupported geometry may fall back visually without changing inherited combat identity.
+- Prefer native SlashBlade callbacks and cost semantics over duplicate combat simulation. Fusion interruption drops pending work, not an invented substitute attack.
+- Blade disk storage is lossless, self-contained and independent of registry order. Preserve old on-disk versions, unknown data, divergent capability/tag snapshots and normal share-tag semantics. A future format is not a supported downgrade.
+- Explicit material overrides use full provider-aware identities: two providers may share a leaf name. Preserve native Tetra stats and assets instead of copying a provider's balance table. Visual corrections must stay visual.
+- Custom style share codes are not permission grants. Only vetted ordinary actions may be forged/replayed; failed import must preserve the existing draft.
+- Mikage skill authorship and authored transition links require owner discussion. Cancellation is not victory; keep phase/story/reward behavior and independent hazard ownership.
+- Do not infer real multiplayer, shader, optional-provider or player-modpack compatibility from a build, isolated smoke test or offline art preview.

@@ -22,6 +22,10 @@ def load_config():
     covered = set(data["groups"]["full"]) | set(data["groups"]["compat"])
     if covered != set(data["suites"]):
         raise ValueError("Every suite must belong to full or compat validation")
+    for rule in data["rules"]:
+        if not rule["paths"] or not rule["suites"] or not rule["reason"].strip():
+            raise ValueError("Every rule requires paths, suites and a reason")
+        expand(data, rule["suites"])  # validate even rules not selected by this diff
     return data
 
 
@@ -53,7 +57,8 @@ def select(config, paths, mode="auto", fallback=None):
                 "src/integrationTest/java/", "src/main/java/")
             if path.startswith("src/test/java/"):
                 classified = classified.removesuffix("Test.java") + ".java"
-            if any(fnmatch.fnmatchcase(path, pattern) for pattern in config["docs"]):
+            # Source/test/resource paths can never be made cheap by a broad docs glob.
+            if not path.startswith("src/") and any(fnmatch.fnmatchcase(path, pattern) for pattern in config["docs"]):
                 reasons.append({"path": path, "reason": "Documentation/source artwork only", "suites": []})
                 continue
             quick = True
