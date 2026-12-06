@@ -17,6 +17,12 @@ on:
         type: choice
         options: ['47.4.13', '47.4.23']
         default: '47.4.13'
+      slashblade_version:
+        description: 'SlashBlade runtime version'
+        required: true
+        type: choice
+        options: ['1.9.63', '1.9.65', '1.9.67']
+        default: '1.9.63'
 
 permissions:
   contents: read
@@ -41,7 +47,13 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
       - name: Build reobfuscated release JAR and stage original runtime dependencies
-        run: ./gradlew --no-daemon stageProductionSmoke
+        run: |
+          case '${{ inputs.slashblade_version }}' in
+            1.9.63) slashblade_file=8018222 ;;
+            1.9.65) slashblade_file=8090912 ;;
+            1.9.67) slashblade_file=9864144 ;;
+          esac
+          ./gradlew --no-daemon stageProductionSmoke "-Pslashblade_resharped_file_id=$slashblade_file"
       - name: Verify release JAR contents and single-mod isolation
         run: python3 tools/ci/production_smoke.py --mode artifact --forge '${{ inputs.forge_version }}'
       - name: Install isolated client launch helper (only for full client mode)

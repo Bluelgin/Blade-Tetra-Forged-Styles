@@ -11,6 +11,7 @@ on:
         options:
           - '1.9.63'
           - '1.9.65'
+          - '1.9.67'
         default: '1.9.63'
 
 permissions:
@@ -28,9 +29,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # On exporter PRs verify both supported SlashBlade builds independently.
+        # Verify each supported receiving build independently.
         # Manual dispatch keeps a one-version targeted option.
-        slashblade: ${{ github.event_name == 'pull_request' && fromJSON('["1.9.63","1.9.65"]') || fromJSON(format('["{0}"]', inputs.slashblade || '1.9.63')) }}
+        slashblade: ${{ github.event_name == 'pull_request' && fromJSON('["1.9.63","1.9.65","1.9.67"]') || fromJSON(format('["{0}"]', inputs.slashblade || '1.9.63')) }}
     env:
       SLASHBLADE_VERSION: ${{ matrix.slashblade }}
       EXPORT_SLASHBLADE_VERSION: ${{ matrix.slashblade == '1.9.63' && '1.9.65' || '1.9.63' }}
@@ -58,6 +59,8 @@ jobs:
         run: |
           if [ "$SLASHBLADE_VERSION" = '1.9.65' ]; then
             ./gradlew --no-daemon -Pslashblade1965 -PexportRuntimeProbe reobfExportRuntimeProbeJar
+          elif [ "$SLASHBLADE_VERSION" = '1.9.67' ]; then
+            ./gradlew --no-daemon -Pslashblade_resharped_file_id=9864144 -PexportRuntimeProbe reobfExportRuntimeProbeJar
           else
             ./gradlew --no-daemon -PexportRuntimeProbe reobfExportRuntimeProbeJar
           fi
