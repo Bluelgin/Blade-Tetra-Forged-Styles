@@ -1408,7 +1408,7 @@
   "book.blade_tetra.v2.clue_shoshin.1.title": "Deciphered Notes",
   "book.blade_tetra.v2.clue_bairen.name": "Bairen",
   "book.blade_tetra.v2.clue_bairen.0": "[Hundred-Forged]$(br2)A thousand hammer blows earn no name by themselves. Mend what broke, feed the forge strange iron, then prove the new edge.",
-  "book.blade_tetra.v2.clue_bairen.1": "Break and repair the same blade three times, change its blade material at least once, and hone it four times. Once all conditions are met, kill one more enemy with that blade to inherit Hundred-Forged.$(br2)Each broken-blade repair adds 10 maximum durability, up to 1,000. Previously recorded repairs count.",
+  "book.blade_tetra.v2.clue_bairen.1": "Break and repair the same blade three times. Change its blade material at least once and hone it four times. Then get a kill with it.$(br2)Hundred-Forged adds 10 max durability per repair after a break, up to 1,000. Earlier repairs count.",
   "book.blade_tetra.v2.clue_bairen.1.title": "Deciphered Notes",
   "book.blade_tetra.v2.clue_bansho.name": "Bansho",
   "book.blade_tetra.v2.clue_bansho.0": "[Myriad Forms]$(br2)One blade bears three marks. A draw like thunder, a storm of leaves, and a last stroke that splits the mountain.",
