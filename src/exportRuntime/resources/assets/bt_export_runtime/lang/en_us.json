@@ -1,4 +1,6 @@
 {
+  "command.bt_export_runtime.give.missing": "No sealed blade with ID %s.",
+  "command.bt_export_runtime.give.success": "Delivered sealed blade %1$s. Recipients: %2$s.",
   "name.bt_export_runtime.fusion.format": "%1$s · %2$s",
   "name.bt_export_runtime.fusion.unknown_art": "Unknown Slash Art",
   "slash_art.bt_export_runtime.programmatic_fusion": "Fusion Slash Art"

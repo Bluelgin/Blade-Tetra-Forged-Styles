@@ -1,9 +1,9 @@
 {
   "item.blade_tetra.forged_slash_art_orb": "Slash Art Orb",
-  "tooltip.blade_tetra.forged.orb.apply": "Use: inscribe the blade in the other hand",
+  "tooltip.blade_tetra.forged.orb.apply": "Use: inscribe the blade in your other hand.",
   "tooltip.blade_tetra.forged.orb.clear": "Sneak-use: clear inscription",
-  "message.blade_tetra.forged.applied": "Forged Slash Art inscription applied.",
-  "message.blade_tetra.forged.stored_dormant": "Forged Slash Art stored; the current named-blade ability has priority.",
+  "message.blade_tetra.forged.applied": "Forged Slash Art inscribed.",
+  "message.blade_tetra.forged.stored_dormant": "Forged Slash Art inscribed. It stays dormant while the named blade’s ability has priority.",
   "message.blade_tetra.forged.cleared": "Forged Slash Art inscription cleared.",
   "message.blade_tetra.forged.incomplete": "The Slash Art Orb is incomplete."
 }

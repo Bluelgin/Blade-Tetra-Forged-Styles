@@ -73,7 +73,7 @@ public final class AwakeningIntroClient {
         gui.fill(0, centerY - 34, width, centerY + 46, (veilAlpha << 24) | 0x080B16);
         gui.fill(width / 4, centerY + 23, width * 3 / 4, centerY + 24,
                 withAlpha(tint, 0.65F * fade));
-        String label = "TRUE NAME REVELATION";
+        Component label = Component.translatable("vfx.blade_tetra.true_name.banner");
         gui.drawString(font, label, (width - font.width(label)) / 2,
                 centerY - 24, withAlpha(0xB6BDCC, 0.60F * fade), false);
 
