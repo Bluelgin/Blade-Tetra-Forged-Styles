@@ -14,6 +14,9 @@ import subprocess
 import xml.etree.ElementTree as ET
 import zipfile
 
+from experiment import git, read_json
+from trial import probe_identity, trial_from
+
 HERE = Path(__file__).resolve().parent
 PROBES = {
     "storage-version": ("storage", "ContextStorageProbe", "BladeStackStorageTest"),
@@ -65,12 +68,30 @@ def normalized_jar(source, dest):
             target.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED)
 
 
-def collect(repo, output, task, initial):
+def candidate_identity(repo, private, trial_id):
+    repo, private = Path(repo).resolve(), Path(private).resolve()
+    if repo.is_relative_to(private) or private.is_relative_to(repo):
+        raise ValueError("Evaluator checkout must be disjoint from private trial files")
+    plan = read_json(private / "private-plan.json")
+    identity = probe_identity(plan, trial_from(plan, trial_id))
+    initial = identity["initial_commit"]
+    ancestry = subprocess.run(["git", "-C", str(repo), "merge-base", "--is-ancestor", initial, "HEAD"],
+                              capture_output=True, check=False)
+    if ancestry.returncode != 0:
+        raise ValueError("Evaluator did not start from this trial's frozen commit")
+    if git(repo, "rev-parse", initial + "^{tree}").decode().strip() != identity["initial_tree"]:
+        raise ValueError("Evaluator baseline tree does not match the private plan")
+    return identity
+
+
+def collect(repo, output, private, trial_id):
     repo, output = Path(repo).resolve(), Path(output).resolve()
     if output.exists() or output.is_relative_to(repo):
         raise ValueError("Evidence directory must be new and outside the evaluation checkout")
+    identity = candidate_identity(repo, private, trial_id)
+    initial = identity["initial_commit"]
     output.mkdir(parents=True)
-    package, probe, regression = PROBES[task]
+    package, probe, regression = PROBES[identity["task"]]
     prefix = "dev.bladetetra." + package + "."
     # Track additions as well as modifications, independent of worker commits.
     subprocess.run(["git", "add", "--all"], cwd=repo, check=True)
@@ -135,7 +156,7 @@ def collect(repo, output, task, initial):
             raise ValueError("Gradle result disagrees with probe XML")
     finally:
         probe_path.unlink()
-    summary = {"probes": [results[name] for name in ordered], "regression": regression_ok, "build": build_ok,
+    summary = {"identity": identity, "probes": [results[name] for name in ordered], "regression": regression_ok, "build": build_ok,
                "diff_sha256": hashlib.sha256(diff).hexdigest()}
     if build_ok:
         summary["artifact_sha256"] = hashlib.sha256((output / "artifact.jar").read_bytes()).hexdigest()
@@ -153,7 +174,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument("--task", required=True, choices=PROBES)
-    parser.add_argument("--initial", required=True, help="Exact single-commit baseline")
+    parser.add_argument("--private", required=True, type=Path, help="Private experiment controller")
+    parser.add_argument("--trial", required=True, help="Randomized trial ID from the private plan")
     args = parser.parse_args()
-    print(json.dumps(collect(args.repo, args.output, args.task, args.initial), indent=2))
+    print(json.dumps(collect(args.repo, args.output, args.private, args.trial), indent=2))

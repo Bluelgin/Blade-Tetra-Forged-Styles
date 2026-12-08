@@ -53,3 +53,34 @@ The same enforcement commit prevents broad documentation globs from skipping sou
 The actual repository tree objects for A/B/C were created through GitHub's Git data API and recursively compared by path, mode and blob SHA. All 2,160 blobs outside the text-under-test allowlist are identical; A contains 81 text files / 577,547 bytes, B contains 2 / 1,521 bytes, C contains 1 / 84 bytes. B/C differ only by AGENTS.md and docs/agent-domain.md. See frozen-trees.json. Local single-commit exports must reproduce these tree hashes exactly; the remote tree objects are not worker branches and expose no branch name to a worker.
 
 The exact Git blobs of experiment.py (1c4fb52e8befd304267dfcf3bcbd701ac7753087) and test_context_experiment.py (7267599bdad048cbce571804a67a16c3c4bc37aa) were independently reconstructed in the chat's Python 3.13.5 environment and matched via git hash-object. All nine unit tests passed, including actual single-commit toy repositories, source-line extraction, threshold/tie handling and missing/leak rejection. This validates the tooling version at those blobs, not the model trials or the complete Minecraft build. Later changes are checked separately.
+
+## Resuming the frozen experiment
+
+- Re-exported the three frozen trees and all 18 planned slots from a clean
+  checkout and independently reran the controller tests. None of these are
+  model trials. The model score is still **0/18** and no arm has won.
+- The evaluator now derives the task, baseline commit and tree from the private
+  plan, before building. Automated results carry a private trial identity
+  checked again when packaging and scoring; two repeats of the same task and
+  arm cannot accidentally share one result. The judge still receives only
+  anonymous files and probe outcomes. The rubric, arm contents, and threshold
+  are unchanged.
+- Review of named-model assembly confirmed that geometry tests did not go
+  through resource loading. A focused JUnit test exercises actual resource
+  pack priority, named-variant overlay, preservation of unspecified base
+  fields, explicit empty groups, and fallback for malformed or oversized
+  variants. It passed with mapped Minecraft/Forge and JUnit. This additional
+  test is on the review branch, **not in the frozen worker trees**; no model
+  assembly prose was pruned on its basis.
+- The available cloud sandbox blocks syscall tracing of its own subprocesses.
+  No trusted full file-injection trace or authenticated fresh worker-and-judge
+  runner was verified. A clean Gradle cache could not download the wrapper
+  in that environment. Use a separate instrumented Linux runner with a
+  prepared dependency cache; normal chat sessions do not satisfy the evidence
+  requirements.
+- Current main has diverged from this baseline. Some mechanical rules about
+  retired Mikage code and old VFX IDs no longer describe main. Keep the
+  historical experiment frozen; port surviving contracts separately and
+  revalidate them against main before integrating. The PR's previous Validation
+  built and ran unit tests, but its native manual and tooltip checks did not
+  pass; do not conflate that workflow with the green controller workflow.

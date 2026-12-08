@@ -38,6 +38,18 @@ def trial_from(plan, trial_id):
     return matches[0]
 
 
+def probe_identity(plan, trial):
+    """Private provenance, never included in the blind judge packet."""
+    arm = trial["arm"]
+    return {"trial_id": trial["id"], "task": trial["task"],
+            "initial_commit": plan["commits"][arm], "initial_tree": plan["trees"][arm]}
+
+
+def verify_probe_identity(plan, trial, data):
+    if data.get("identity") != probe_identity(plan, trial):
+        raise ValueError("Automated evidence belongs to another trial or frozen checkout")
+
+
 def external_dir(path, private):
     path, private = Path(path).resolve(), Path(private).resolve()
     if path.exists() or path.is_relative_to(private) or private.is_relative_to(path):
@@ -127,6 +139,7 @@ def judge_packet(private, trial_id, automated, destination):
     trial = trial_from(plan, trial_id)
     dest = external_dir(destination, private)
     data = read_json(automated / "automated.json")
+    verify_probe_identity(plan, trial, data)
     diff = automated / "candidate.diff"
     if sha(diff) != data["diff_sha256"]:
         raise ValueError("Candidate diff hash mismatch")
@@ -179,6 +192,7 @@ def assemble(private, trial_id, observer_path, transcript, automated, receipt_pa
     access = audit_observer(plan, trial, observer, transcript)
     receipt, judge = read_json(receipt_path), read_json(judge_path)
     data = read_json(automated / "automated.json")
+    verify_probe_identity(plan, trial, data)
     if receipt["trial_id"] != trial_id or receipt["judge_id"] != judge["judge_id"]:
         raise ValueError("Blind receipt mismatch")
     if judge.get("model") == observer["worker_model"] or not judge.get("model"):
