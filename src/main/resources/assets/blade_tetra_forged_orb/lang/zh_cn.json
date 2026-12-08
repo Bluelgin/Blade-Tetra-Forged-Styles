@@ -1,9 +1,9 @@
 {
   "item.blade_tetra.forged_slash_art_orb": "术式魂珠",
-  "tooltip.blade_tetra.forged.orb.apply": "使用：铭刻另一只手中的刀",
+  "tooltip.blade_tetra.forged.orb.apply": "右键：将斩术刻入另一只手的刀。",
   "tooltip.blade_tetra.forged.orb.clear": "潜行使用：清除铭刻",
-  "message.blade_tetra.forged.applied": "自锻斩术已刻入拔刀剑。",
-  "message.blade_tetra.forged.stored_dormant": "自锻斩术已刻入；当前名刀能力优先，刻印暂时休眠。",
-  "message.blade_tetra.forged.cleared": "自锻斩术刻印已抹除。",
+  "message.blade_tetra.forged.applied": "自锻斩术已刻入。",
+  "message.blade_tetra.forged.stored_dormant": "自锻斩术已刻入。名刀能力优先，刻印暂不生效。",
+  "message.blade_tetra.forged.cleared": "自锻斩术刻印已清除。",
   "message.blade_tetra.forged.incomplete": "术式魂珠尚未完成。"
 }

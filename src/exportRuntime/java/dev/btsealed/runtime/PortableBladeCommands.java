@@ -11,7 +11,7 @@ import net.minecraftforge.event.RegisterCommandsEvent;
 
 final class PortableBladeCommands {
     private static final DynamicCommandExceptionType UNKNOWN = new DynamicCommandExceptionType(
-            id -> Component.literal("No sealed blade named " + id));
+            id -> Component.translatable("command.bt_export_runtime.give.missing", id.toString()));
 
     static void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("bladeseal")
@@ -37,7 +37,8 @@ final class PortableBladeCommands {
                                                 }
                                             }
                                             context.getSource().sendSuccess(
-                                                    () -> Component.literal("Gave " + id + " to " + targets.size() + " player(s)"),
+                                                    () -> Component.translatable("command.bt_export_runtime.give.success",
+                                                            id.toString(), targets.size()),
                                                     true);
                                             return targets.size();
                                         })))));
