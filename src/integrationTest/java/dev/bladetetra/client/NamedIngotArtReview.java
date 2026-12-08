@@ -31,6 +31,7 @@ public final class NamedIngotArtReview {
     private static int ticks, ready, bladeFrame, bladeView;
     private static boolean sawNamedBlade;
     private static java.util.concurrent.CompletableFuture<Void> resourceReload;
+    private static java.util.concurrent.CompletableFuture<Void> manualFixture;
     private static LegacyRenderSources.Source sourceBeforeReload;
     private static net.minecraft.world.item.ItemStack reviewBlade;
 
@@ -89,24 +90,13 @@ public final class NamedIngotArtReview {
             }
             if (!resourceReload.isDone()) return;
             resourceReload.join();
+            if (!prepareManualFixture(mc)) return;
             var refreshed = LegacyRenderSources.resolve(fox);
             if (refreshed == sourceBeforeReload || refreshed.mesh() == null) {
                 throw new IllegalStateException("Named model source was not rebuilt after resource reload");
             }
             LogUtils.getLogger().info("NAMED_MODEL_RELOAD_PASS: source was rebuilt after an actual resource reload");
             opened = true;
-            if (net.minecraftforge.fml.ModList.get().isLoaded("patchouli")) {
-                var server = mc.getSingleplayerServer();
-                var id = mc.player.getUUID();
-                server.execute(() -> {
-                    var player = server.getPlayerList().getPlayer(id);
-                    dev.bladetetra.lore.SmithingLore.discover(player, "akatsuki");
-                    var original = ModItems.SMITHING_JOURNAL.get().getDefaultInstance();
-                    dev.bladetetra.item.SmithingJournalItem.refresh(original, player);
-                    if (original.getTag().getInt("BladeTetraKnownClues") != 1)
-                        throw new IllegalStateException("Original journal did not share the discovery");
-                });
-            }
             mc.options.guiScale().set(4);
             mc.resizeDisplay();
             mc.setScreen(new Review(mc));
@@ -433,6 +423,46 @@ public final class NamedIngotArtReview {
         }
     }
 
+    private static boolean prepareManualFixture(Minecraft mc) {
+        if (!net.minecraftforge.fml.ModList.get().isLoaded("patchouli")) return true;
+        if (manualFixture == null) {
+            var server = mc.getSingleplayerServer();
+            var id = mc.player.getUUID();
+            manualFixture = server.submit(() -> {
+                var player = server.getPlayerList().getPlayer(id);
+                dev.bladetetra.lore.SmithingLore.discover(player, "akatsuki");
+                var original = ModItems.SMITHING_JOURNAL.get().getDefaultInstance();
+                dev.bladetetra.item.SmithingJournalItem.refresh(original, player);
+                if (original.getTag().getInt("BladeTetraKnownClues") != 1)
+                    throw new IllegalStateException("Original journal did not share the discovery");
+            });
+        }
+        if (!manualFixture.isDone()) return false;
+        manualFixture.join();
+        try {
+            // Wait for the real client advancement update, not a render-frame delay.
+            var advancements = Class.forName("vazkii.patchouli.client.base.ClientAdvancements");
+            return (boolean) advancements.getMethod("hasDone", String.class)
+                    .invoke(null, "blade_tetra:manual/akatsuki");
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException(failure);
+        }
+    }
+
+    private static void verifyCluePages(Object entry, boolean discovered) throws ReflectiveOperationException {
+        var type = entry.getClass();
+        var visiblePage = type.getMethod("getPageFromAnchor", String.class);
+        // Only the overview is public; later pages track the advancement locks.
+        boolean overview = (int) visiblePage.invoke(entry, "overview") >= 0;
+        boolean discovery = (int) visiblePage.invoke(entry, "discovery") >= 0;
+        boolean details = (int) visiblePage.invoke(entry, "details") >= 0;
+        if ((boolean) type.getMethod("isLocked").invoke(entry) || !overview
+                || discovery != discovered || details) {
+            throw new IllegalStateException("Clue page visibility: overview=" + overview + ", discovery="
+                    + discovery + ", details=" + details + "; expected discovered=" + discovered);
+        }
+    }
+
     private static void verifyManual(Minecraft mc) {
         if (!net.minecraftforge.fml.ModList.get().isLoaded("patchouli")) return;
         try {
@@ -454,10 +484,10 @@ public final class NamedIngotArtReview {
             var known = entries.get(new net.minecraft.resources.ResourceLocation("blade_tetra", "souls/clue_akatsuki"));
             var unknown = entries.get(new net.minecraft.resources.ResourceLocation("blade_tetra", "souls/clue_kyouka"));
             var art = entries.get(new net.minecraft.resources.ResourceLocation("blade_tetra", "souls/soul_akatsuki"));
-            if ((boolean) known.getClass().getMethod("isLocked").invoke(known)
-                    || !(boolean) unknown.getClass().getMethod("isLocked").invoke(unknown)
-                    || !(boolean) art.getClass().getMethod("isLocked").invoke(art))
-                throw new IllegalStateException("Manual discovery/completion locks not synchronized");
+            verifyCluePages(known, true);
+            verifyCluePages(unknown, false);
+            if (!(boolean) art.getClass().getMethod("isLocked").invoke(art))
+                throw new IllegalStateException("Undiscovered relic instructions became visible");
             var stack = (net.minecraft.world.item.ItemStack) book.getClass().getMethod("getBookItem").invoke(book);
             var model = mc.getItemRenderer().getModel(stack, mc.level, mc.player, 0);
             if (!model.getParticleIcon().contents().name().equals(

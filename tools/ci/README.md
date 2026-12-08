@@ -26,43 +26,49 @@ Gradle development launches remain available on their supported local platforms.
 
 ## Planning rules
 
-`tools/ci/suites.json` owns suite launch arguments, proof markers, dependency
-families and ordered path rules. First matching rule wins for each changed file;
-multiple files union their requirements. Put narrow rules before broad rules.
-Suite-definition order prioritizes early matrix jobs; client/input boundary checks
-and weather-sensitive fixtures run early so isolation failures are found before long compatibility validation.
-JUnit and integration Java changes follow their production package; fixtures and unknown paths fall
-back to the full base set. Git diff disables rename detection so removed and added
-paths are both considered. Missing/unreadable diff bases also run the full base
-set. If the planner itself cannot run, CI attempts full planning, then fails the
-required gate if that is impossible; it must never produce a false green skip.
+`tools/ci/suites.json` declares each suite's launch arguments, proof markers,
+dependency groups, and source owners. Changes to a registered native probe run
+its owning suites. Other code uses an ordered primary route plus all matching
+cross-cutting consumers. Unknown paths or unavailable diffs run base and
+compatibility validation. Manual `full` runs the base suites; `compat` adds
+all configured addon and export profiles.
 
-README/developer docs and source artwork have a small explicit cheap allowlist.
-Game translations, Patchouli pages, models and recipes are runtime resources.
-Shared damage, storage, registration, networking and core Mixins expand coverage.
-Legacy world migration is selected for changes to compatibility code or dimensions and for complete validation.
-Build and dependency changes include the configured third-party profiles.
+Only human documentation and display previews may skip the build and native
+jobs. Runtime assets, test manifests, executable tooling and packaged notices
+do not count as documentation. Git diff disables rename detection so removed
+and added paths are planned independently.
 
-To add a feature: add/reuse a suite, add narrow path rules AND its shared
-upstream dependencies, and add a boundary case to `test_plan.py`. Include native
-suites in `groups.full` when they belong to the base release contract. Optional
-providers belong to `groups.compat`. Keep dependency families small; do not add a
-new framework or a new native launch for every class. Never classify unknown
-production paths as documentation.
+When adding a suite, declare its probe ownership, shared dependencies,
+and a case in `test_plan.py`. Use `groups.full` for the base release contract
+and `groups.compat` for optional-provider profiles. A dedicated Forge launch
+is not required for every Java class.
 
 ## CI results
 
-The plan artifact and Actions summary explain selected suites. JUnit remains
-whole because its cost is small. Native suites are isolated matrix jobs, capped
-at two concurrent game processes. A failed selected suite fails **Validation
-gate**, even if another suite passes. Failure logs and screenshots are retained.
-New PR commits cancel outdated runs. Required branch protection should target the
-stable **Validation gate** name (changing repository protection is an owner task).
+PR and merge-queue jobs validate the candidate merge snapshot. Main pushes
+have independent runs, so a later push cannot cancel an unverified earlier
+diff. Only superseded runs of the same PR are cancelled.
 
-The initial infrastructure change runs the full base and configured addon suites
-because it changes the launch machinery itself. Future resource or feature-only
-PRs use their narrower plan. Full validation still does not demonstrate remote
-multiplayer, AE2 compatibility or every provider unless explicitly exercised.
+The plan artifact lists the required suites. The stable **Validation gate**
+checks the candidate SHA and the exact set of per-suite results, rejecting
+missing, duplicate, unexpected and failed results. **Standalone receiver gate**
+covers the separate clean-receiver workflow. The owner can require both on
+`main` once the workflows have a green baseline; workflow files do not change
+repository protection settings.
+
+Native validation defaults to the isolated layout. Dispatch Validation with
+`scope: compat` and `native_layout: compare` to exercise the same suites against
+the same checkout in both layouts. For independent elapsed-time measurements,
+dispatch the isolated and sharded layouts separately at the same branch SHA;
+compare job execution seconds and the elapsed native phase, not just queued time.
+The comparison layout shares the four-job cap, so it is not a wall-time A/B
+benchmark. Use the same runner image and repeat before switching the default.
+No layout changes coverage, Gradle launch flags, marker rules or test JVMs.
+
+In a shard, each suite archives its evidence before another can reuse the
+underlying run directory. Game state and results must never be shared across
+suites. Release JAR smoke and real receiving clients check separate guarantees
+and must not be replaced by userdev proofs.
 
 ## Release boundary
 
