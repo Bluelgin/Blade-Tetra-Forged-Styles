@@ -33,6 +33,9 @@ final class BladeSealSessions {
             var preview = begin(player, menu);
             ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), preview);
             return true;
+        } catch (BladeExportSourceGuard.RevelationImprovementBlocked rejected) {
+            player.sendSystemMessage(BladeExportSourceGuard.revelationBlockedMessage());
+            return false;
         } catch (IllegalArgumentException | IllegalStateException error) {
             player.sendSystemMessage(Component.translatable("blade_tetra.export.blocked", error.getMessage()));
             return false;
@@ -69,6 +72,7 @@ final class BladeSealSessions {
         try {
             var decision = authorize(player, token, acknowledgeAwakeningLoss);
             rejection = decision.rejection();
+            if (decision.hint() != null) player.sendSystemMessage(decision.hint());
             if (decision.approval() != null) {
                 artTag = appearanceTag(decision.approval().blade());
                 encoded = BladeSealPackets.encodeSnapshot(decision.approval().data());
@@ -108,7 +112,8 @@ final class BladeSealSessions {
         return authorize(player, token, acknowledgeAwakeningLoss).approval();
     }
 
-    private record Decision(Approved approval, Rejection rejection) {
+    private record Decision(Approved approval, Rejection rejection, Component hint) {
+        Decision(Approved approval, Rejection rejection) { this(approval, rejection, null); }
         Decision(Rejection rejection) { this(null, rejection); }
     }
 
@@ -123,6 +128,10 @@ final class BladeSealSessions {
             return new Decision(Rejection.WORKBENCH);
         }
         if (draft.menu().blade() != draft.blade()) return new Decision(Rejection.ITEM);
+        if (BladeExportSourceGuard.hasRevelationImprovement(draft.blade())) {
+            // The original eligible blade changed; retain the existing wire rejection.
+            return new Decision(null, Rejection.DATA, BladeExportSourceGuard.revelationBlockedMessage());
+        }
         if (!ItemStack.matches(draft.frozen(), authorizationCopy(draft.blade()))) return new Decision(Rejection.DATA);
         var current = BladeExportSnapshot.captureOwnedStack(draft.blade().copy());
         if (!draft.original().equals(current) || !draft.appearance().equals(MaterialAppearance.fromStack(draft.blade()))) {
