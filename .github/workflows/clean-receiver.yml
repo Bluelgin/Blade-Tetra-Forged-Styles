@@ -2,6 +2,7 @@ name: Standalone Blade Receiver
 
 on:
   pull_request:
+  merge_group:
   workflow_dispatch:
     inputs:
       slashblade:
@@ -17,8 +18,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: clean-blade-receiver-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: clean-blade-receiver-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   receiver:
@@ -30,7 +31,7 @@ jobs:
       matrix:
         # On exporter PRs verify both supported SlashBlade builds independently.
         # Manual dispatch keeps a one-version targeted option.
-        slashblade: ${{ github.event_name == 'pull_request' && fromJSON('["1.9.63","1.9.65"]') || fromJSON(format('["{0}"]', inputs.slashblade || '1.9.63')) }}
+        slashblade: ${{ github.event_name != 'workflow_dispatch' && fromJSON('["1.9.63","1.9.65"]') || fromJSON(format('["{0}"]', inputs.slashblade || '1.9.63')) }}
     env:
       SLASHBLADE_VERSION: ${{ matrix.slashblade }}
       EXPORT_SLASHBLADE_VERSION: ${{ matrix.slashblade == '1.9.63' && '1.9.65' || '1.9.63' }}
@@ -39,7 +40,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.sha }}
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -87,3 +89,14 @@ jobs:
             build/clean-receiver/**/logs/*.log
             build/export-runtime/bt-export-runtime-probe.jar
           retention-days: 14
+
+  receiver-gate:
+    name: Standalone receiver gate
+    needs: receiver
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every receiving profile to succeed
+        env:
+          RECEIVER: ${{ needs.receiver.result }}
+        run: test "$RECEIVER" = success

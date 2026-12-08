@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  merge_group:
   workflow_dispatch:
     inputs:
       scope:
@@ -11,13 +12,19 @@ on:
         type: choice
         options: [auto, full, compat]
         default: full
+      native_layout:
+        description: Run each suite separately or benchmark grouping on the same checkout
+        type: choice
+        options: [isolated, sharded, compare]
+        default: isolated
 
 permissions:
   contents: read
 
 concurrency:
-  group: validation-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # An incremental main push must not drop a previous push's distinct coverage.
+  group: validation-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   plan:
@@ -26,26 +33,36 @@ jobs:
     outputs:
       quick: ${{ steps.plan.outputs.quick }}
       native: ${{ steps.plan.outputs.native }}
-      matrix: ${{ steps.plan.outputs.matrix }}
+      shards: ${{ steps.partition.outputs.shards }}
+      layout: ${{ steps.partition.outputs.layout }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.sha }}
+          persist-credentials: false
       - name: Select suites and explain coverage
         id: plan
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'origin/main' }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || 'origin/main' }}
           MODE: ${{ inputs.scope || 'auto' }}
         run: |
           python3 tools/ci/plan.py --base "$BASE" --head "$(git rev-parse HEAD)" --mode "$MODE" \
             --github-output "$GITHUB_OUTPUT" --summary "$GITHUB_STEP_SUMMARY" || \
-          python3 tools/ci/plan.py --mode full --reason 'Planner failed; full fallback' \
+          python3 tools/ci/plan.py --mode compat --reason 'Planner failed; full fallback' \
             --github-output "$GITHUB_OUTPUT" --summary "$GITHUB_STEP_SUMMARY"
+      - name: Partition exactly the planned suites
+        id: partition
+        env:
+          LAYOUT: ${{ inputs.native_layout || 'isolated' }}
+        run: |
+          python3 tools/ci/native_evidence.py matrix build/ci-plan.json --layout "$LAYOUT" --github-output "$GITHUB_OUTPUT"
+          printf 'layout=%s\n' "$LAYOUT" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
           name: validation-plan
           path: build/ci-plan.json
+          if-no-files-found: error
 
   quick:
     name: Build and unit tests
@@ -54,7 +71,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.sha }}
+          persist-credentials: false
       - name: Test suite-selection boundaries
         run: |
           python3 -m unittest discover -s tools/ci -p 'test_*.py'
@@ -88,38 +106,50 @@ jobs:
           retention-days: 14
 
   native:
-    name: Native / ${{ matrix.suite }}
+    name: Native / ${{ matrix.layout == 'isolated' && matrix.id || format('sharded/{0}', matrix.id) }}
     needs: [plan, quick]
     if: needs.plan.outputs.native == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: ${{ matrix.layout == 'sharded' && 75 || 25 }}
     strategy:
       fail-fast: false
       max-parallel: 4
-      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+      matrix: ${{ fromJSON(needs.plan.outputs.shards) }}
     env:
       LIBGL_ALWAYS_SOFTWARE: 'true'
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.sha }}
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Run isolated suite and verify proof markers
-        run: python3 tools/ci/run_suite.py '${{ matrix.suite }}'
-      - uses: actions/upload-artifact@v4
+        with:
+          cache-read-only: true
+      - name: Run each suite in its own game process and collect evidence
+        env:
+          SUITES: ${{ join(matrix.suites, ' ') }}
+        run: |
+          read -r -a suite_args <<< "$SUITES"
+          python3 tools/ci/run_shard.py "${suite_args[@]}"
+      - name: Upload per-suite proof records
+        uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: native-${{ matrix.suite }}
-          path: |
-            build/*.log
-            build/*/logs/**
-            build/*/*.png
-            build/*/evidence/**
-            build/*/blade-exports/*.jar
+          name: native-proof-${{ matrix.layout }}-${{ matrix.id }}
+          path: build/ci-evidence/*/result.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload diagnostic logs and captures
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-debug-${{ matrix.layout }}-${{ matrix.id }}
+          path: build/ci-evidence/
+          if-no-files-found: error
           retention-days: 14
 
   gate:
@@ -143,3 +173,22 @@ jobs:
             test "$EXPECT_NATIVE" = false
             test "$NATIVE" = skipped
           fi
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: validation-plan
+          path: validation-plan
+      - uses: actions/download-artifact@v4
+        if: needs.plan.outputs.native == 'true'
+        with:
+          pattern: native-proof-*
+          path: validation-evidence
+      - name: Match planned and executed suites on the tested commit
+        env:
+          LAYOUT: ${{ needs.plan.outputs.layout }}
+        run: |
+          python3 tools/ci/native_evidence.py verify validation-plan/ci-plan.json validation-evidence \
+            --layout "$LAYOUT" --sha "$GITHUB_SHA"

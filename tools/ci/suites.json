@@ -26,6 +26,7 @@
       "export_client",
       "export_client_addons"
     ],
+    "export": ["export_package", "export_package_1965", "export_client", "export_client_addons"],
     "combat": [
       "aura",
       "kyouka",
@@ -282,14 +283,126 @@
     }
   },
   "docs": [
-    "README*",
-    "LICENSE*",
-    "CHANGELOG*",
-    "docs/**",
-    ".github/ISSUE_TEMPLATE/**",
-    "art-previews/**"
+    "README.md",
+    "CHANGELOG.md",
+    "CONFIGURATION.md",
+    "docs/*.md",
+    ".github/ISSUE_TEMPLATE/*.md",
+    "art-previews/*.md",
+    "art-previews/*.png",
+    "art-previews/*.jpg",
+    "art-previews/*.jpeg",
+    "art-previews/*.webp",
+    "docs/awakened-rework/previews/*.mp4"
+  ],
+  "probe_owners": {
+    "aura/SwordAuraForgeSmokeTest.java": ["lifeng"],
+    "aura/SwordAuraHitSmokeTest.java": ["aura"],
+    "client/ManualArtReview.java": ["manual", "addon_art"],
+    "client/NamedIngotArtReview.java": ["manual", "addon_art"],
+    "client/SaltyFishReview.java": ["salty_fish"],
+    "client/SoulGuideReviewClient.java": ["tooltip"],
+    "client/StarterBladeReview.java": ["starter"],
+    "client/kyouka/KyoukaMotionSmokeClient.java": ["motion"],
+    "compat/LegacyWorldMigrationClientSmoke.java": ["legacy_world_migration", "legacy_world_migration_client"],
+    "compat/LegacyWorldMigrationSmoke.java": ["legacy_world_migration", "legacy_world_migration_client"],
+    "customstyle/CustomStyleForgeSmokeTest.java": ["custom_style"],
+    "dev/mixin/ReviewInputMixin.java": ["@client"],
+    "easteregg/AkatsukiBloodReachSmoke.java": ["sakura"],
+    "easteregg/AkatsukiBloodSmoke.java": ["sakura"],
+    "easteregg/AkatsukiThreadSmoke.java": ["sakura"],
+    "easteregg/AwakenedIntegrationSmoke.java": ["sakura"],
+    "easteregg/RaikiriCombatSmokeTest.java": ["raikiri"],
+    "easteregg/SakuraCombatSmokeTest.java": ["sakura"],
+    "easteregg/SakuraConcertoSmoke.java": ["sakura"],
+    "easteregg/SakuraRecallSmoke.java": ["sakura"],
+    "easteregg/SakuraStanceSmoke.java": ["sakura"],
+    "easteregg/SoulActivitySmoke.java": ["sakura"],
+    "easteregg/SoulSwitchSmoke.java": ["sakura"],
+    "export/BladeExportPackageSmoke.java": ["export_package", "export_package_1965"],
+    "export/BladeSealClientSmoke.java": ["export_client", "export_client_addons"],
+    "export/SealedFusionExportSmoke.java": ["export_client", "export_client_addons"],
+    "forging/ManualFusionSmoke.java": ["forging", "addon_ingots"],
+    "forging/NamedIngotSmokeTest.java": ["forging", "addon_ingots"],
+    "forging/NativeFusionSmoke.java": ["forging", "addon_ingots"],
+    "forging/SaltyFishSmoke.java": ["salty_fish"],
+    "item/StarterBladeSmoke.java": ["starter", "storage"],
+    "kyouka/CustomSoulSmoke.java": ["sakura"],
+    "kyouka/KyoukaAfterimageSmoke.java": ["kyouka"],
+    "kyouka/KyoukaNativeSmokeTest.java": ["kyouka"],
+    "storage/BladeStorageSmoke.java": ["storage"]
+  },
+  "impacts": [
+    {
+      "paths": [
+        "src/main/java/dev/bladetetra/client/*Export*.java",
+        "src/main/java/dev/bladetetra/client/NamedBlade*.java",
+        "src/main/java/dev/bladetetra/client/NamedBackplate*.java",
+        "src/main/java/dev/bladetetra/client/MaterialTexture*.java",
+        "src/main/java/dev/bladetetra/client/RuntimeWavefrontViewFactory.java"
+      ],
+      "suites": [
+        "@export"
+      ],
+      "reason": "Client model/art sources are also baked into standalone exports"
+    },
+    {
+      "paths": [
+        "src/main/java/dev/bladetetra/*/SaltyFish*.java",
+        "src/main/resources/*/blade_tetra/*salty_fish*"
+      ],
+      "suites": [
+        "salty_fish",
+        "@export"
+      ],
+      "reason": "Salty Fish gameplay, visual assets and standalone art"
+    },
+    {
+      "paths": [
+        "src/main/java/dev/bladetetra/forging/Named*.java"
+      ],
+      "suites": [
+        "addon_ingots",
+        "addon_art",
+        "@export"
+      ],
+      "reason": "Named material/provider identity is shared by tests with addons and export"
+    }
   ],
   "rules": [
+    {
+      "paths": [
+        "LICENSE",
+        "THIRD_PARTY_NOTICES.md"
+      ],
+      "suites": [
+        "@export"
+      ],
+      "reason": "Gradle packages these notices in release and export artifacts"
+    },
+    {
+      "paths": [
+        "docs/awakened-rework/assets.json"
+      ],
+      "suites": [
+        "motion",
+        "@souls"
+      ],
+      "reason": "Editable atlas manifest is read by AwakenedArtContractTest and shared renderers"
+    },
+    {
+      "paths": [
+        "docs/custom-style-art/*.py",
+        "docs/custom-style-art/*.json",
+        "docs/custom-style-art/requirements.txt",
+        "docs/verify_custom_style_input_review.py"
+      ],
+      "suites": [
+        "custom_style",
+        "lifeng"
+      ],
+      "reason": "Executable custom-style tooling and authored asset contracts"
+    },
     {
       "paths": [
         "build.gradle",
@@ -310,26 +423,24 @@
         "tools/ci/**"
       ],
       "suites": [
-        "@full"
+        "@full",
+        "@compat"
       ],
       "reason": "CI or development-test infrastructure"
     },
     {
       "paths": [
         "src/main/java/dev/bladetetra/export/**",
-        "src/integrationTest/java/dev/bladetetra/export/**",
         "src/exportRuntime/**",
         "src/exportRuntimeTest/**"
       ],
       "suites": [
-        "export_package",
-        "export_package_1965"
+        "@export"
       ],
       "reason": "Sealed blade packaging, bundled runtime and native portability"
     },
     {
       "paths": [
-        "src/main/java/dev/bladetetra/dev/mixin/**",
         "src/integrationTest/resources/blade_tetra.dev.mixins.json"
       ],
       "suites": [
@@ -350,7 +461,8 @@
         "src/main/resources/META-INF/**"
       ],
       "suites": [
-        "@full"
+        "@full",
+        "@compat"
       ],
       "reason": "Shared lifecycle, storage, network or registry boundary"
     },
@@ -442,7 +554,6 @@
     {
       "paths": [
         "src/main/java/dev/bladetetra/compat/LegacyMikageCompatibility.java",
-        "src/integrationTest/java/dev/bladetetra/compat/LegacyWorldMigration*Smoke.java",
         "src/main/resources/data/blade_tetra/dimension/**",
         "src/main/resources/data/blade_tetra/dimension_type/**"
       ],
@@ -476,8 +587,7 @@
     },
     {
       "paths": [
-        "src/main/java/dev/bladetetra/client/*Tooltip*",
-        "src/main/java/dev/bladetetra/client/SoulGuideReviewClient.java"
+        "src/main/java/dev/bladetetra/client/*Tooltip*"
       ],
       "suites": [
         "tooltip"
