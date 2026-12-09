@@ -44,9 +44,14 @@ final class RaisedCordAtlas {
 
     static void finish(NativeImage image, MaterialAppearance appearance, AwakenedWeaponArt.Theme theme,
                        ResourceManager resources, boolean authoredModel, boolean authoredTemplate) {
+        finish(image, appearance, theme, resources, authoredModel, authoredTemplate, authoredModel);
+    }
+
+    static void finish(NativeImage image, MaterialAppearance appearance, AwakenedWeaponArt.Theme theme,
+                       ResourceManager resources, boolean authoredModel, boolean authoredTemplate, boolean surfaceV2) {
         if (!authoredModel) {
             // Return the unused rectangle in our bundled v2 template to its v1 state.
-            if (authoredTemplate) fill(image, Mode.CLEAR, null, -1, OrdinaryFinishSheet.EMPTY);
+            if (authoredTemplate) fill(image, Mode.CLEAR, null, -1, OrdinaryFinishSheet.EMPTY, OrdinaryAccessoryArtV2.Wrap.NONE);
             return;
         }
         boolean ordinary=authoredTemplate && LegacyMaterialSurface.useOrdinary(theme,appearance.foxLegacy())
@@ -56,10 +61,14 @@ final class RaisedCordAtlas {
             copyLegacy(image);
             return;
         }
-        var material=AttachmentFinishPainter.wrapStyle(appearance.attachments(),componentStyle(appearance.tsuka(),0x956033));
+        var material = AttachmentFinishPainter.wrapStyle(appearance.attachments(),
+                MaterialTextureCompositor.materialStyle(appearance.tsuka(), appearance.materialIds().tsuka(), 0x956033, surfaceV2));
+        var textile = surfaceV2 ? OrdinaryAccessoryArtV2.wrap(appearance.attachments().wrapMaterial())
+                : OrdinaryAccessoryArtV2.Wrap.NONE;
         DyeColor dye=TsukaWrapColor.dye(appearance.tsukaWrapColor());
-        int pigment=dye==null ? -1 : MaterialTextureComponentPainter.shadeDye(dye, (.52F/.74F));
-        fill(image,Mode.PAINT,material.palette(),pigment,sheet);
+        int pigment = dye != null ? MaterialTextureComponentPainter.shadeDye(dye, (.52F/.74F))
+                : textile != OrdinaryAccessoryArtV2.Wrap.NONE ? material.palette().mid() : -1;
+        fill(image, Mode.PAINT, material.palette(), pigment, sheet, textile);
     }
 
     static boolean physicalCord(boolean enabled, MaterialAppearance.TsukaProfile profile, OrdinaryFinishSheet sheet) {
@@ -67,10 +76,10 @@ final class RaisedCordAtlas {
     }
 
     /** Also used after the emissive mask, so a formerly dark rope never suddenly glows. */
-    static void copyLegacy(NativeImage image) { fill(image,Mode.COPY,null,-1,OrdinaryFinishSheet.EMPTY); }
+    static void copyLegacy(NativeImage image) { fill(image,Mode.COPY,null,-1,OrdinaryFinishSheet.EMPTY,OrdinaryAccessoryArtV2.Wrap.NONE); }
 
     private enum Mode { CLEAR,COPY,PAINT }
-    private static void fill(NativeImage image, Mode mode, Palette palette, int dyeRgb, OrdinaryFinishSheet sheet) {
+    private static void fill(NativeImage image, Mode mode, Palette palette, int dyeRgb, OrdinaryFinishSheet sheet, OrdinaryAccessoryArtV2.Wrap textile) {
         int w=image.getWidth(),h=image.getHeight();
         // First pixel whose centre lies in [min,max). At 256 this is exactly [2,94) x [174,218).
         int x0=Math.max(0,(int)Math.ceil(w/128.0-.5)),x1=Math.min(w,(int)Math.ceil(w*47/128.0-.5));
@@ -83,7 +92,10 @@ final class RaisedCordAtlas {
                 if (mode==Mode.PAINT && alpha(old)!=0) {
                     float along=(logicalCoordinate(x,w)-1)/46, across=(logicalY-59)/22;
                     int fibre=sheet.tone(OrdinaryFinishSheet.Tile.WEAVE,(along*6.0F)%1.0F,across);
-                    if (fibre>=0) old=abgr(alpha(old),pigment(palette.mid(),dyeRgb,across,fibre));
+                    if (fibre >= 0) {
+                        int dyed = pigment(palette.mid(), dyeRgb, across, fibre);
+                        old = abgr(alpha(old), OrdinaryAccessoryArtV2.raisedCord(dyed, textile, along, across));
+                    }
                 }
                 image.setPixelRGBA(x,y,old);
             }

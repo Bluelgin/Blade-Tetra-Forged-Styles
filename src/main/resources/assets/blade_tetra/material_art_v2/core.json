@@ -1,0 +1,292 @@
+{
+  "acacia": {
+    "motif": "OPEN_GRAIN",
+    "scale": 1.24,
+    "relief": 0.36,
+    "bias": 0.005,
+    "dark": "#663F30",
+    "mid": "#AE6040",
+    "light": "#D18A5F",
+    "accent": "#E5AD78"
+  },
+  "amethyst": {
+    "motif": "PRISMATIC",
+    "scale": 1.56,
+    "relief": 0.38,
+    "bias": 0.0,
+    "dark": "#4B315F",
+    "mid": "#9E6EC9",
+    "light": "#D9ABEB",
+    "accent": "#F6DCF7"
+  },
+  "andesite": {
+    "motif": "HAMMERED",
+    "scale": 1.35,
+    "relief": 0.33,
+    "bias": -0.004,
+    "dark": "#51585A",
+    "mid": "#858E90",
+    "light": "#B4BEBA",
+    "accent": "#D1D4C8"
+  },
+  "bamboo": {
+    "motif": "FIBROUS",
+    "scale": 1.03,
+    "relief": 0.32,
+    "bias": 0.0,
+    "dark": "#58632C",
+    "mid": "#A69B4F",
+    "light": "#D4C772",
+    "accent": "#E7DBA1"
+  },
+  "birch": {
+    "motif": "FINE_GRAIN",
+    "scale": 1.23,
+    "relief": 0.23,
+    "bias": 0.0,
+    "dark": "#6F5847",
+    "mid": "#C29B6D",
+    "light": "#EAD09A",
+    "accent": "#F2DFB3"
+  },
+  "blackstone": {
+    "motif": "FRACTURED",
+    "scale": 1.26,
+    "relief": 0.4,
+    "bias": -0.02,
+    "dark": "#1D1A21",
+    "mid": "#37353D",
+    "light": "#615C62",
+    "accent": "#82777B"
+  },
+  "blaze_rod": {
+    "motif": "INCANDESCENT",
+    "scale": 0.82,
+    "relief": 0.46,
+    "bias": 0.012,
+    "dark": "#792B13",
+    "mid": "#D46619",
+    "light": "#FFA23B",
+    "accent": "#FFE28B"
+  },
+  "bone": {
+    "motif": "BONE",
+    "scale": 0.9,
+    "relief": 0.32,
+    "bias": 0.012,
+    "dark": "#675944",
+    "mid": "#C6B58E",
+    "light": "#E9DFBF",
+    "accent": "#F8F0D9"
+  },
+  "cherry": {
+    "motif": "RING_GRAIN",
+    "scale": 0.99,
+    "relief": 0.26,
+    "bias": 0.006,
+    "dark": "#81535B",
+    "mid": "#C99899",
+    "light": "#E2BAB5",
+    "accent": "#F3D4C9"
+  },
+  "copper": {
+    "motif": "OXIDIZED",
+    "scale": 0.9,
+    "relief": 0.32,
+    "bias": 0.005,
+    "dark": "#63382E",
+    "mid": "#BD6D47",
+    "light": "#EBA87D",
+    "accent": "#65A18B"
+  },
+  "crimson": {
+    "motif": "HYPHAE",
+    "scale": 0.96,
+    "relief": 0.36,
+    "bias": 0.0,
+    "dark": "#2D2636",
+    "mid": "#833D53",
+    "light": "#B65F72",
+    "accent": "#CE8A91"
+  },
+  "dark_oak": {
+    "motif": "END_GRAIN",
+    "scale": 0.72,
+    "relief": 0.31,
+    "bias": -0.009,
+    "dark": "#34281F",
+    "mid": "#604635",
+    "light": "#896348",
+    "accent": "#A38361"
+  },
+  "diamond": {
+    "motif": "FACETED",
+    "scale": 0.78,
+    "relief": 0.44,
+    "bias": 0.024,
+    "dark": "#195C6D",
+    "mid": "#43BDBF",
+    "light": "#A1E9E7",
+    "accent": "#E3FFF8"
+  },
+  "diorite": {
+    "motif": "CERAMIC",
+    "scale": 1.7,
+    "relief": 0.37,
+    "bias": 0.006,
+    "dark": "#636762",
+    "mid": "#BCBEB5",
+    "light": "#E5E6DE",
+    "accent": "#F6F4E7"
+  },
+  "emerald": {
+    "motif": "PRISMATIC",
+    "scale": 0.88,
+    "relief": 0.43,
+    "bias": -0.018,
+    "dark": "#153F30",
+    "mid": "#259C63",
+    "light": "#68D584",
+    "accent": "#BDFFD9"
+  },
+  "end_rod": {
+    "motif": "GLASS",
+    "scale": 1.22,
+    "relief": 0.28,
+    "bias": 0.018,
+    "dark": "#68645F",
+    "mid": "#D6CDB8",
+    "light": "#ECE7CD",
+    "accent": "#FFFBE5"
+  },
+  "flint": {
+    "motif": "FACETED",
+    "scale": 1.16,
+    "relief": 0.37,
+    "bias": -0.012,
+    "dark": "#252931",
+    "mid": "#505863",
+    "light": "#838E96",
+    "accent": "#B6C2C5"
+  },
+  "forged_beam": {
+    "motif": "HAMMERED",
+    "scale": 1.1,
+    "relief": 0.42,
+    "bias": -0.012,
+    "dark": "#303D4A",
+    "mid": "#626D75",
+    "light": "#ABB9BF",
+    "accent": "#D3DBD8"
+  },
+  "gold": {
+    "motif": "POLISHED",
+    "scale": 0.83,
+    "relief": 0.29,
+    "bias": 0.024,
+    "dark": "#6D4B20",
+    "mid": "#D4A741",
+    "light": "#F4D97C",
+    "accent": "#FFF0AA"
+  },
+  "granite": {
+    "motif": "VEINED",
+    "scale": 1.2,
+    "relief": 0.36,
+    "bias": 0.0,
+    "dark": "#593831",
+    "mid": "#A16E5E",
+    "light": "#CB9580",
+    "accent": "#E6BAA0"
+  },
+  "iron": {
+    "motif": "BRUSHED",
+    "scale": 1.12,
+    "relief": 0.23,
+    "bias": 0.0,
+    "dark": "#506574",
+    "mid": "#A4B4BF",
+    "light": "#DFE6DF",
+    "accent": "#EDF0E6"
+  },
+  "jungle": {
+    "motif": "RING_GRAIN",
+    "scale": 1.36,
+    "relief": 0.36,
+    "bias": 0.006,
+    "dark": "#58412E",
+    "mid": "#9B7052",
+    "light": "#C1986C",
+    "accent": "#DCB988"
+  },
+  "netherite": {
+    "motif": "LAMINATED",
+    "scale": 0.9,
+    "relief": 0.27,
+    "bias": 0.0,
+    "dark": "#202431",
+    "mid": "#665E6B",
+    "light": "#A0929A",
+    "accent": "#B2A4A7"
+  },
+  "oak": {
+    "motif": "OPEN_GRAIN",
+    "scale": 0.84,
+    "relief": 0.34,
+    "bias": 0.004,
+    "dark": "#62452E",
+    "mid": "#9D754C",
+    "light": "#BF996A",
+    "accent": "#DDBA86"
+  },
+  "obsidian": {
+    "motif": "GLASS",
+    "scale": 0.77,
+    "relief": 0.38,
+    "bias": -0.025,
+    "dark": "#171321",
+    "mid": "#312646",
+    "light": "#5E517D",
+    "accent": "#9687AF"
+  },
+  "spruce": {
+    "motif": "FINE_GRAIN",
+    "scale": 1.46,
+    "relief": 0.31,
+    "bias": -0.012,
+    "dark": "#453326",
+    "mid": "#715139",
+    "light": "#99754E",
+    "accent": "#BC986A"
+  },
+  "stick": {
+    "motif": "FIBROUS",
+    "scale": 1.42,
+    "relief": 0.26,
+    "bias": -0.01,
+    "dark": "#4D3427",
+    "mid": "#896447",
+    "light": "#B79565",
+    "accent": "#D4B47C"
+  },
+  "stone": {
+    "motif": "FRACTURED",
+    "scale": 0.76,
+    "relief": 0.33,
+    "bias": 0.0,
+    "dark": "#44494A",
+    "mid": "#787C7A",
+    "light": "#A6A9A2",
+    "accent": "#BEC1B5"
+  },
+  "warped": {
+    "motif": "HYPHAE",
+    "scale": 1.28,
+    "relief": 0.35,
+    "bias": -0.002,
+    "dark": "#153C41",
+    "mid": "#347576",
+    "light": "#52A59B",
+    "accent": "#97C7AC"
+  }
+}

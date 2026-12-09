@@ -19,13 +19,7 @@ import java.util.Locale;
  * strings. Nothing in this record is persisted as additional item NBT.</p>
  */
 public record MaterialAppearance(
-        String blade,
-        String tsuka,
-        String tsuba,
-        String saya,
-        String habaki,
-        String kashira,
-        String fuller,
+        MaterialIds materialIds,
         FittingProfiles fittingProfiles,
         BladeFormProfile bladeFormProfile,
         ForgingProfile forgingProfile,
@@ -40,6 +34,46 @@ public record MaterialAppearance(
         FoxLegacyParts foxLegacy,
         BladeAttachmentAppearance attachments) {
 
+    /** Original catalog/gameplay API. Do not give a namespaced string to a short-key switch. */
+    public String blade()   { return MaterialIds.leaf(materialIds.blade()); }
+    public String tsuka()   { return MaterialIds.leaf(materialIds.tsuka()); }
+    public String tsuba()   { return MaterialIds.leaf(materialIds.tsuba()); }
+    public String saya()    { return MaterialIds.leaf(materialIds.saya()); }
+    public String habaki()  { return MaterialIds.leaf(materialIds.habaki()); }
+    public String kashira() { return MaterialIds.leaf(materialIds.kashira()); }
+    public String fuller()  { return MaterialIds.leaf(materialIds.fuller()); }
+
+    public record MaterialIds(String blade, String tsuka, String tsuba, String saya,
+                              String habaki, String kashira, String fuller) {
+        private static String leaf(String id) {
+            int start = Math.max(id.lastIndexOf('/'), id.lastIndexOf(':')) + 1;
+            return start == 0 ? id : id.substring(start);
+        }
+
+        static MaterialIds fromTag(CompoundTag tag) {
+            String blade = materialInSlot(tag, ModularSlashBladeItem.BLADE_SLOT, "iron");
+            String tsuka = materialInSlot(tag, ModularSlashBladeItem.TSUKA_SLOT, "stick");
+            String tsuba = materialInSlot(tag, ModularSlashBladeItem.TSUBA_SLOT, "iron");
+            String saya = materialInSlot(tag, ModularSlashBladeItem.SAYA_SLOT, "oak");
+            return new MaterialIds(blade, tsuka, tsuba, saya,
+                    materialInSlot(tag, ModularSlashBladeItem.HABAKI_SLOT, tsuba),
+                    materialInSlot(tag, ModularSlashBladeItem.KASHIRA_SLOT, tsuka),
+                    materialInSlot(tag, ModularSlashBladeItem.FULLER_SLOT, blade));
+        }
+    }
+
+    /** Preserves the former record constructor, including the fitting profiles. */
+    public MaterialAppearance(String blade, String tsuka, String tsuba, String saya,
+            String habaki, String kashira, String fuller, FittingProfiles fittingProfiles, BladeFormProfile bladeFormProfile,
+            ForgingProfile forgingProfile, FullerProfile fullerProfile, EdgeFinishProfile edgeFinishProfile,
+            TsukaProfile tsukaProfile, String tsukaWrapColor, TsubaProfile tsubaProfile,
+            SayaProfile sayaProfile, SayaBannerSkin sayaSkin, SayaPresetSkin sayaPreset,
+            FoxLegacyParts foxLegacy, BladeAttachmentAppearance attachments) {
+        this(new MaterialIds(blade, tsuka, tsuba, saya, habaki, kashira, fuller),
+                fittingProfiles, bladeFormProfile, forgingProfile, fullerProfile, edgeFinishProfile,
+                tsukaProfile, tsukaWrapColor, tsubaProfile, sayaProfile, sayaSkin, sayaPreset, foxLegacy, attachments);
+    }
+
     /** Preserves the previous public constructor for ordinary saved previews and external callers. */
     public MaterialAppearance(String blade, String tsuka, String tsuba, String saya,
             String habaki, String kashira, String fuller, BladeFormProfile bladeFormProfile,
@@ -53,21 +87,8 @@ public record MaterialAppearance(
     }
 
     public static MaterialAppearance fromStack(ItemStack stack) {
-        String blade = materialInSlot(
-                stack, ModularSlashBladeItem.BLADE_SLOT, "iron");
-        String tsuka = materialInSlot(
-                stack, ModularSlashBladeItem.TSUKA_SLOT, "stick");
-        String tsuba = materialInSlot(
-                stack, ModularSlashBladeItem.TSUBA_SLOT, "iron");
-        String saya = materialInSlot(
-                stack, ModularSlashBladeItem.SAYA_SLOT, "oak");
-        String habaki = materialInSlot(
-                stack, ModularSlashBladeItem.HABAKI_SLOT, tsuba);
-        String kashira = materialInSlot(
-                stack, ModularSlashBladeItem.KASHIRA_SLOT, tsuka);
-        String fuller = materialInSlot(
-                stack, ModularSlashBladeItem.FULLER_SLOT, blade);
         CompoundTag tag = stack.getTag();
+        MaterialIds ids = MaterialIds.fromTag(tag);
         FittingProfiles fittingProfiles = FittingProfiles.fromModules(
                 tag == null ? "" : tag.getString(ModularSlashBladeItem.HABAKI_SLOT),
                 tag == null ? "" : tag.getString(ModularSlashBladeItem.KASHIRA_SLOT));
@@ -82,14 +103,7 @@ public record MaterialAppearance(
         SayaBannerSkin sayaSkin = SayaBannerSkin.fromStack(stack);
         SayaPresetSkin sayaPreset = SayaPresetSkin.fromStack(stack);
         return new MaterialAppearance(
-                blade,
-                tsuka,
-                tsuba,
-                saya,
-                habaki,
-                kashira,
-                fuller,
-                fittingProfiles,
+                ids, fittingProfiles,
                 bladeFormProfile,
                 forgingProfile,
                 fullerProfile,
@@ -108,13 +122,8 @@ public record MaterialAppearance(
         return String.join(
                 "|",
                 "atlas256-blade-art-v13-clean-planes",
-                blade,
-                tsuka,
-                tsuba,
-                saya,
-                habaki,
-                kashira,
-                fuller,
+                materialIds.blade(), materialIds.tsuka(), materialIds.tsuba(), materialIds.saya(),
+                materialIds.habaki(), materialIds.kashira(), materialIds.fuller(),
                 fittingProfiles.key(),
                 bladeFormProfile.serializedName,
                 forgingProfile.serializedName,
@@ -134,12 +143,12 @@ public record MaterialAppearance(
     /** Returns true when all six physical construction slots use one material. */
     public boolean physicalComponentsMatch(String material) {
         return material != null
-                && material.equals(blade)
-                && material.equals(tsuka)
-                && material.equals(tsuba)
-                && material.equals(saya)
-                && material.equals(habaki)
-                && material.equals(kashira);
+                && material.equals(blade())
+                && material.equals(tsuka())
+                && material.equals(tsuba())
+                && material.equals(saya())
+                && material.equals(habaki())
+                && material.equals(kashira());
     }
 
     public ResourceLocation textureLocation() {
@@ -160,27 +169,28 @@ public record MaterialAppearance(
                 "generated/material_" + Long.toUnsignedString(hash, 16));
     }
 
-    private static String materialInSlot(
-            ItemStack stack,
-            String slot,
-            String fallback) {
-        CompoundTag tag = stack.getTag();
+    private static String materialInSlot(CompoundTag tag, String slot, String fallback) {
         if (tag == null || !tag.contains(slot, Tag.TAG_STRING)) {
-            return normalize(fallback);
+            return fallback;
         }
-
         String module = tag.getString(slot);
-        String variantKey = module + "_material";
-        if (!tag.contains(variantKey, Tag.TAG_STRING)) {
-            return normalize(fallback);
+        String variant = tag.getString(module + "_material");
+        // Tetra combines VariantData.key + MaterialData.key, e.g. katana_blade/acme:metal/steel.
+        // Strip the module prefix, never the namespace or directories of the material itself.
+        String moduleLeaf = MaterialVisualKey.normalize(module);
+        String suffix = variant.startsWith(module + "/") ? variant.substring(module.length() + 1)
+                : variant.startsWith(moduleLeaf + "/") ? variant.substring(moduleLeaf.length() + 1) : variant;
+        int colon = suffix.lastIndexOf(':');
+        if (colon >= 0) {
+            // Custom variant prefixes need not equal the installed module name.
+            String id = suffix.substring(suffix.lastIndexOf('/', colon) + 1).trim().toLowerCase(Locale.ROOT);
+            if (id.indexOf(':') > 0 && !id.endsWith(":") && !id.endsWith("/")
+                    && ResourceLocation.tryParse(id) != null) {
+                return id;
+            }
         }
-
-        String variant = tag.getString(variantKey);
-        int separator = variant.lastIndexOf('/');
-        String material = separator >= 0
-                ? variant.substring(separator + 1)
-                : variant;
-        return material.isBlank() ? normalize(fallback) : normalize(material);
+        String leaf = MaterialVisualKey.normalize(suffix);
+        return leaf.isBlank() ? fallback : leaf;
     }
 
     private static FullerProfile fullerProfile(ItemStack stack) {
@@ -324,16 +334,6 @@ public record MaterialAppearance(
                     TsukaProfile.STABLE;
             default -> TsukaProfile.STANDARD;
         };
-    }
-
-    private static String normalize(String value) {
-        String normalized = value.toLowerCase(Locale.ROOT);
-        int namespaceSeparator = normalized.lastIndexOf(':');
-        if (namespaceSeparator >= 0) {
-            normalized = normalized.substring(namespaceSeparator + 1);
-        }
-        return normalized
-                .replaceAll("[^a-z0-9_\\-.]", "_");
     }
 
     public enum FullerProfile {

@@ -9,7 +9,7 @@
   },
   "outcomes": [
     {
-      "materials": [ "tetra:metal/", "tetra:misc/forged_beam" ],
+      "materials": [ "tetra:metal/", "tetra:rod/forged_beam" ],
       "moduleKey": "slashblade/reinforced_fuller",
       "moduleVariant": "reinforced_fuller/"
     }

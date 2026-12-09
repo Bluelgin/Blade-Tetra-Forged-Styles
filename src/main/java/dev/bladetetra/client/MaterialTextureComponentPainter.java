@@ -272,6 +272,14 @@ final class MaterialTextureComponentPainter {
     static int applyTsukaProfile(MaterialStyle wrapping, MaterialStyle fitting, float templateTone,
             float atlasX, float atlasY, int pixelX, int pixelY, MaterialAppearance.TsukaProfile profile,
             DyeColor wrapColor, OrdinaryMaterialFinish braidFinish) {
+        return applyTsukaProfile(wrapping, fitting, templateTone, atlasX, atlasY, pixelX, pixelY, profile,
+                wrapColor, braidFinish, OrdinarySurfaceArtV2.NONE, OrdinaryAccessoryArtV2.Wrap.NONE);
+    }
+
+    static int applyTsukaProfile(MaterialStyle wrapping, MaterialStyle fitting, float templateTone,
+            float atlasX, float atlasY, int pixelX, int pixelY, MaterialAppearance.TsukaProfile profile,
+            DyeColor wrapColor, OrdinaryMaterialFinish braidFinish, OrdinarySurfaceArtV2.Surface gripArt,
+            OrdinaryAccessoryArtV2.Wrap textile) {
         float centerY = 70.0F;
         float period = switch (profile) {
             case STANDARD -> 7.6F;
@@ -346,9 +354,19 @@ final class MaterialTextureComponentPainter {
 
         float wrapTone = clamp01(
                 templateTone * 0.34F + 0.22F + roundedLight * 0.38F);
-        int wrap = wrapping.sample(wrapTone, pixelX, pixelY);
-        if (wrapColor != null) {
-            wrap = shadeDye(wrapColor, 0.64F + wrapTone * 0.52F);
+        boolean pigmentOnly = wrapColor != null && (textile != OrdinaryAccessoryArtV2.Wrap.NONE
+                || gripArt != OrdinarySurfaceArtV2.NONE);
+        int wrap, fibreHighlight;
+        if (pigmentOnly) {
+            // An explicit pigment covers the wrapping. Wool underneath may change the textile
+            // relief, but must never bleed its blue/green/white into a red-dyed highlight.
+            int pigment = shadeDye(wrapColor, .52F / .74F); // original RGB; not a second pigment
+            wrap = OrdinaryAccessoryArtV2.exposePigment(pigment, .48F + (.64F + wrapTone * .52F) * .74F);
+            fibreHighlight = OrdinaryAccessoryArtV2.exposePigment(pigment, 1.22F);
+        } else {
+            wrap = wrapColor != null ? shadeDye(wrapColor, .64F + wrapTone * .52F)
+                    : wrapping.sample(wrapTone, pixelX, pixelY);
+            fibreHighlight = wrapping.palette().highlight();
         }
         if (diamondDistance < 1.24F) {
             // The dark boundary is the shadow cast by the upper strand over
@@ -361,16 +379,21 @@ final class MaterialTextureComponentPainter {
         int fibre = Math.floorMod(pixelX - pixelY * 2, 19);
         if (fibre <= 1) {
             wrap = Palette.lerp(
-                    wrap, wrapping.palette().highlight(), 0.13F);
+                    wrap, fibreHighlight, 0.13F);
         } else if (fibre == 18) {
             wrap = Palette.scale(wrap, 0.88F);
         }
         if (profile == MaterialAppearance.TsukaProfile.SWIFT) {
-            wrap = Palette.lerp(wrap, wrapping.palette().highlight(), 0.07F);
+            wrap = Palette.lerp(wrap, fibreHighlight, 0.07F);
         } else if (profile == MaterialAppearance.TsukaProfile.STABLE) {
             wrap = Palette.scale(wrap, 0.88F);
         }
-        return braidFinish.braid(wrap, localX/period, (atlasY-59)/22);
+        wrap = braidFinish.braid(wrap, localX/period, (atlasY-59)/22);
+        float along = (atlasX - 1f) / 46f, across = (atlasY - 59f) / 22f;
+        if (textile != OrdinaryAccessoryArtV2.Wrap.NONE) {
+            return OrdinaryAccessoryArtV2.raisedCord(wrap, textile, along, across);
+        }
+        return wrapColor == null ? gripArt.shade(wrap, OrdinarySurfaceArtV2.Part.GRIP, along, across) : wrap;
     }
 
     static float positiveModulo(float value, float modulus) {

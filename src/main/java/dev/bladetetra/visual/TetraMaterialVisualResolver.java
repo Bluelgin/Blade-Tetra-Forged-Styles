@@ -1,13 +1,16 @@
 package dev.bladetetra.visual;
 
+import net.minecraft.resources.ResourceLocation;
 import se.mickelus.tetra.data.DataManager;
+import se.mickelus.tetra.data.MaterialStore;
 import se.mickelus.tetra.effect.ItemEffect;
 import se.mickelus.tetra.module.data.MaterialData;
 
-import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Resolves visual hints from Tetra's active material registry.
@@ -22,16 +25,11 @@ import java.util.Map;
  * branch inside the rendering hot path.</p>
  */
 public final class TetraMaterialVisualResolver {
-    private static volatile Map<String, MaterialVisual> cache;
+    private static volatile MaterialIndex cache;
     private static volatile long revision = 1L;
 
-    static {
-        if (DataManager.instance != null
-                && DataManager.instance.materialData != null) {
-            DataManager.instance.materialData.onReload(
-                    TetraMaterialVisualResolver::invalidate);
-        }
-    }
+    // The visual API may be loaded before the Tetra store. Subscribe when it actually exists.
+    private static MaterialStore observedStore;
 
     public static MaterialVisual resolve(String materialKey) {
         MaterialVisual override = MaterialVisualOverrideRegistry.resolve(materialKey);
@@ -39,7 +37,7 @@ public final class TetraMaterialVisualResolver {
             return override;
         }
 
-        Map<String, MaterialVisual> current = cache;
+        MaterialIndex current = cache;
         if (current == null) {
             synchronized (TetraMaterialVisualResolver.class) {
                 current = cache;
@@ -49,7 +47,7 @@ public final class TetraMaterialVisualResolver {
                 }
             }
         }
-        return current.get(MaterialVisualKey.normalize(materialKey));
+        return current != null ? current.resolve(materialKey) : null;
     }
 
     /**
@@ -66,46 +64,86 @@ public final class TetraMaterialVisualResolver {
         revision++;
     }
 
-    private static Map<String, MaterialVisual> buildIndex() {
-        if (DataManager.instance == null
-                || DataManager.instance.materialData == null
-                || DataManager.instance.materialData.getData() == null) {
-            return Map.of();
+    private static MaterialIndex buildIndex() {
+        MaterialStore store = DataManager.instance == null ? null : DataManager.instance.materialData;
+        if (store == null) return null;
+        if (observedStore != store) {
+            store.onReload(TetraMaterialVisualResolver::invalidate);
+            observedStore = store;
         }
-
-        Map<String, MaterialVisual> result = new HashMap<>();
-        DataManager.instance.materialData.getData().entrySet().stream()
-                .sorted(Map.Entry.comparingByKey(Comparator.naturalOrder()))
-                .map(Map.Entry::getValue)
-                .filter(data -> data != null && data.key != null)
-                .forEach(data -> add(result, data));
-        return Map.copyOf(result);
+        var active = store.getData();
+        return active == null ? null : MaterialIndex.from(active);
     }
 
-    private static void add(
-            Map<String, MaterialVisual> result,
-            MaterialData data) {
+    private record Definition(String id, String declaredKey, MaterialVisual visual) {}
+
+    /**
+     * Tetra's JSON resource ID and its declared variant key are not necessarily the same.
+     * Index both, but never guess which provider a bare, ambiguous leaf referred to.
+     * Exact resource IDs always win over an alias in another pack.
+     */
+    static final class MaterialIndex {
+        private final Map<String, Definition> materials;
+        private final Map<String, String> aliases;
+
+        private MaterialIndex(Map<String, Definition> materials, Map<String, String> aliases) {
+            this.materials = Map.copyOf(materials);
+            this.aliases = Map.copyOf(aliases);
+        }
+
+        static MaterialIndex from(Map<ResourceLocation, MaterialData> store) {
+            Map<String, Definition> materials = new HashMap<>();
+            Map<String, String> aliases = new HashMap<>();
+            Set<String> ambiguous = new HashSet<>();
+            store.forEach((location, data) -> {
+                if (location == null || data == null) return;
+                String id = location.toString();
+                String key = MaterialVisualKey.canonical(data.key);
+                materials.put(id, new Definition(id, key, visual(data)));
+                addAlias(aliases, ambiguous, key, id);
+                addAlias(aliases, ambiguous, MaterialVisualKey.normalize(key), id);
+            });
+            return new MaterialIndex(materials, aliases);
+        }
+
+        private static void addAlias(Map<String, String> aliases, Set<String> ambiguous, String key, String id) {
+            if (key.isEmpty() || ambiguous.contains(key)) return;
+            String previous = aliases.putIfAbsent(key, id);
+            if (previous != null && !previous.equals(id)) {
+                aliases.remove(key);
+                ambiguous.add(key);
+            }
+        }
+
+        private Definition find(String key) {
+            Definition exact = materials.get(key);
+            if (exact != null) return exact;
+            String physicalId = aliases.get(key);
+            return physicalId == null ? null : materials.get(physicalId);
+        }
+
+        MaterialVisual resolve(String materialKey) {
+            String key = MaterialVisualKey.canonical(materialKey);
+            Definition found = find(key);
+            if (found == null) return null;
+            // The public resolver already checked an exact override for the requested ID.
+            if (!found.id().equals(key)) {
+                MaterialVisual byId = MaterialVisualOverrideRegistry.resolve(found.id());
+                if (byId != null) return byId;
+            }
+            if (!found.declaredKey().equals(key) && found.declaredKey().contains(":")
+                    && found.equals(find(found.declaredKey()))) {
+                MaterialVisual byDeclaredKey = MaterialVisualOverrideRegistry.resolve(found.declaredKey());
+                if (byDeclaredKey != null) return byDeclaredKey;
+            }
+            return found.visual();
+        }
+    }
+
+    private static MaterialVisual visual(MaterialData data) {
         MaterialKind kind = MaterialKind.from(data.category);
-        if (kind == null || data.tints == null) {
-            return;
-        }
-
-        if (data.tints.texture < 0) {
-            return;
-        }
-        int color = data.tints.texture & 0xFFFFFF;
-
-        String key = MaterialVisualKey.normalize(data.key);
-        if (key.isBlank()) {
-            return;
-        }
-        result.putIfAbsent(
-                key,
-                new MaterialVisual(
-                        color,
-                        kind,
-                        surface(data.textures),
-                        visualTrait(data)));
+        if (kind == null || data.tints == null || data.tints.texture < 0) return null;
+        return new MaterialVisual(data.tints.texture & 0xFFFFFF, kind, surface(data.textures), visualTrait(data));
     }
 
     private static VisualTrait visualTrait(MaterialData data) {
