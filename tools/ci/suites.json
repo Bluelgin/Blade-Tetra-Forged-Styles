@@ -2,6 +2,7 @@
   "version": 1,
   "groups": {
     "full": [
+      "revelation_base",
       "starter",
       "forging",
       "aura",
@@ -19,6 +20,7 @@
       "salty_fish"
     ],
     "compat": [
+      "revelation",
       "addon_ingots",
       "addon_art",
       "export_package",
@@ -47,6 +49,20 @@
     ]
   },
   "suites": {
+    "revelation_base": {
+      "kind": "server",
+      "property": "revelationCombatSmoke",
+      "directory": "revelation-combat-absent",
+      "markers": ["REVELATION_COMBAT_ABSENT_PASS"],
+      "flags": []
+    },
+    "revelation": {
+      "kind": "server",
+      "property": "revelationCombatSmoke",
+      "directory": "revelation-combat-present",
+      "markers": ["REVELATION_COMBAT_PRESENT_PASS"],
+      "flags": ["revelationTest"]
+    },
     "starter": {
       "kind": "client",
       "property": "starterBladeReview",
@@ -296,6 +312,8 @@
     "docs/awakened-rework/previews/*.mp4"
   ],
   "probe_owners": {
+    "compat/effects/RevelationCombatSmoke.java": ["revelation_base", "revelation"],
+    "compat/revelation/RevelationWorkbenchSmoke.java": ["revelation_base", "revelation"],
     "aura/SwordAuraForgeSmokeTest.java": ["lifeng"],
     "aura/SwordAuraHitSmokeTest.java": ["aura"],
     "client/ManualArtReview.java": ["manual", "addon_art"],
@@ -370,6 +388,22 @@
     }
   ],
   "rules": [
+    {
+      "paths": [
+        "src/main/java/dev/bladetetra/compat/revelation/**",
+        "src/main/java/dev/bladetetra/mixin/RevelationBladeRemovalMixin.java",
+        "src/main/java/dev/bladetetra/mixin/NamedMaterialRegistryMixin.java",
+        "src/main/java/dev/bladetetra/compat/attachments/SwordAttachmentSchematics.java"
+      ],
+      "suites": [
+        "revelation_base",
+        "revelation",
+        "forging",
+        "addon_art",
+        "@export"
+      ],
+      "reason": "Revelation improvements share workbench data, native effect receivers and the export boundary"
+    },
     {
       "paths": [
         "LICENSE",

@@ -1,5 +1,6 @@
 package dev.bladetetra.compat.attachments;
 
+import dev.bladetetra.compat.revelation.RevelationForging;
 import dev.bladetetra.item.ModularSlashBladeItem;
 import net.minecraft.resources.ResourceLocation;
 import se.mickelus.tetra.module.schematic.OutcomeDefinition;
@@ -23,6 +24,7 @@ public final class SwordAttachmentSchematics {
     public static void adapt(Map<ResourceLocation, SchematicDefinition> definitions) {
         revision++;
         MaterialFullerCoating.adapt(definitions);
+        RevelationForging.adapt(definitions);
         // Iterate a snapshot: the socket alias is a separate recipe, leaving swords untouched.
         for (var entry : new LinkedHashMap<>(definitions).entrySet()) {
             var source = entry.getValue();

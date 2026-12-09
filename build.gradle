@@ -33,10 +33,10 @@ configurations {
     }
 }
 def developmentProfiles = [
-    'devTools', 'manualArtReview', 'namedIngotArtReview', 'bladeStorageSmoke', 'starterBladeReview',
+    'devTools', 'manualArtReview', 'namedIngotArtReview', 'aeglosArtReview', 'bladeStorageSmoke', 'starterBladeReview',
     'soulGuideReview', 'sakuraCombatSmoke', 'raikiriCombatSmoke', 'swordAuraHitSmoke',
     'lifengSmoke', 'customStyleInputReview', 'mirrorRitualReview', 'bloodBladeReview',
-    'bloodThreadReview', 'artPreview', 'providerEffectSmoke', 'deadThoughtRemovalSmoke',
+    'bloodThreadReview', 'artPreview', 'providerEffectSmoke', 'revelationCombatSmoke', 'deadThoughtRemovalSmoke',
     'kyoukaMotionSmoke', 'kyoukaNativeSmoke', 'legacyWorldMigrationSmoke', 'legacyWorldMigrationClientSmoke', 'customStyleSmoke',
     'combatBalanceSmoke', 'styleBranchSmoke', 'styleBranchReview', 'attachmentSmoke',
     'speedEfficiencySmoke', 'forgingTreatiseSmoke', 'namedIngotSmoke', 'exportPackageSmoke',
@@ -56,6 +56,12 @@ minecraft {
                 property 'blade_tetra.saltyFishReview', 'true'
             }
             if (project.hasProperty('manualArtReview')) property 'blade_tetra.manualArtReview', 'true'
+            if (project.hasProperty('aeglosArtReview')) {
+                boolean withRevelation = project.hasProperty('revelationTest')
+                workingDirectory project.file(withRevelation ? 'build/aeglos-art-present' : 'build/aeglos-art-absent')
+                property 'blade_tetra.aeglosArtReview', 'true'
+                property 'blade_tetra.aeglosReviewProvider', withRevelation.toString()
+            }
             if (project.hasProperty('namedIngotArtReview')) {
                 workingDirectory project.file('build/named-ingot-art-review')
                 property 'blade_tetra.namedIngotArtReview', 'true'
@@ -115,6 +121,13 @@ minecraft {
                 property 'blade_tetra.artPreviewOutput', project.file(project.hasProperty('awakenedArtPreview') ? 'art-previews/awakened-upgrade' : 'art-previews/inventory-update').absolutePath
                 if (project.hasProperty('awakenedArtPreview')) property 'blade_tetra.awakenedArtPreview', 'true'
                 if (project.hasProperty('artInventoryBenchmark')) property 'blade_tetra.artInventoryBenchmark', 'true'
+            }
+            if (project.hasProperty('revelationCombatSmoke')) {
+                boolean withRevelation = project.hasProperty('revelationTest')
+                workingDirectory project.file(withRevelation
+                        ? 'build/revelation-combat-present' : 'build/revelation-combat-absent')
+                property 'blade_tetra.revelationCombatSmoke', 'true'
+                property 'blade_tetra.revelationTest', withRevelation.toString()
             }
             if (project.hasProperty('providerEffectSmoke')) {
                 workingDirectory project.file(project.hasProperty('largeCompatTest')
@@ -214,7 +227,7 @@ minecraft {
             if (project.hasProperty('starterBladeReview') || project.hasProperty('saltyFishReview')) {
                 args '--width', '1440', '--height', '900'
             }
-            if (project.hasProperty('namedIngotArtReview')) {
+            if (project.hasProperty('namedIngotArtReview') || project.hasProperty('aeglosArtReview')) {
                 args '--width', '1600', '--height', '1000'
             }
             if (project.hasProperty('bloodBladeReview')) {
@@ -395,6 +408,15 @@ dependencies {
         // CurseForge disables third-party Maven delivery for this project, so
         // the locally audited production jar is used by the opt-in profile.
         runtimeOnly fg.deobf("local:Yakumoblade:1.1.4-1.20.1_Forge")
+    }
+
+    // Official 2.3.6 distribution (the outer jar declares 2.3.5, with RevelationFix 4.9
+    // nested) and its required test-only providers. Nothing is bundled in Blade Tetra.
+    if (project.hasProperty('revelationTest')) {
+        runtimeOnly fg.deobf("curse.maven:curios-309927:6418456")
+        runtimeOnly fg.deobf("curse.maven:goety-586095:9474033")
+        runtimeOnly fg.deobf("curse.maven:endinglibrary-1471165:9435624")
+        runtimeOnly fg.deobf("curse.maven:goety-revelation-1236817:9452009")
     }
 
     // Larger material-compatibility test pack. Twilight Forest is resolved
