@@ -25,9 +25,11 @@ public final class StaticBladeArt {
         try (var input = resources.getResourceOrThrow(modelId).open()) {
             base = new WavefrontObject(modelId.toString(), input);
         }
-        var world = ForgedGuardModel.forProfile(base, appearance.tsubaProfile());
-        var items = ForgedGuardModel.forProfile(InventoryBladeModel.forTarget(base, "item_blade"),
-                appearance.tsubaProfile());
+        boolean ordinary = AwakenedWeaponArt.fromStack(stack) == AwakenedWeaponArt.Theme.NONE;
+        var world = OrdinaryBladeModelView.forTarget(base, "blade", appearance.tsubaProfile(),
+                AwakenedWeaponArt.Theme.NONE, ordinary);
+        var items = OrdinaryBladeModelView.forTarget(base, "item_blade", appearance.tsubaProfile(),
+                AwakenedWeaponArt.Theme.NONE, ordinary);
         var groups = new LinkedHashMap<String, List<Face>>();
         for (var group : world.groupObjects) {
             if (!InventoryBladeModel.isIcon(group.name) && !group.faces.isEmpty()) {

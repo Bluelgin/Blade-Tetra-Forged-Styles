@@ -152,6 +152,7 @@ final class MaterialTextureCache {
         closeAll(EMISSIVE, minecraft);
         closeAll(DURABILITY, minecraft);
         NO_EMISSIVE.clear();
+        OrdinaryFinishSheet.clear();
         BladeBackplateRenderType.clear();
         NamedBackplateArtwork.clear();
         if (rodaiAtlas != null) {

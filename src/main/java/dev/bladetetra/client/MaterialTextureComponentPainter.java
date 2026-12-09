@@ -265,6 +265,13 @@ final class MaterialTextureComponentPainter {
             int pixelY,
             MaterialAppearance.TsukaProfile profile,
             DyeColor wrapColor) {
+        return applyTsukaProfile(wrapping,fitting,templateTone,atlasX,atlasY,pixelX,pixelY,
+                profile,wrapColor,OrdinaryMaterialFinish.NONE);
+    }
+
+    static int applyTsukaProfile(MaterialStyle wrapping, MaterialStyle fitting, float templateTone,
+            float atlasX, float atlasY, int pixelX, int pixelY, MaterialAppearance.TsukaProfile profile,
+            DyeColor wrapColor, OrdinaryMaterialFinish braidFinish) {
         float centerY = 70.0F;
         float period = switch (profile) {
             case STANDARD -> 7.6F;
@@ -363,7 +370,7 @@ final class MaterialTextureComponentPainter {
         } else if (profile == MaterialAppearance.TsukaProfile.STABLE) {
             wrap = Palette.scale(wrap, 0.88F);
         }
-        return wrap;
+        return braidFinish.braid(wrap, localX/period, (atlasY-59)/22);
     }
 
     static float positiveModulo(float value, float modulus) {
@@ -570,10 +577,10 @@ final class MaterialTextureComponentPainter {
         }
 
         return switch (profile) {
-            case WIDE_BO_HI -> wideBoHi(
-                    baseColor, blade.palette(), fuller.palette(), atlasX, atlasY);
-            case TWIN_RIDGE -> twinRidge(
-                    baseColor, blade.palette(), fuller.palette(), atlasX, atlasY);
+            case WIDE_BO_HI -> SmallFittingFinish.wide(baseColor, blade.palette().highlight(),
+                    fuller.palette().mid(), atlasX, atlasY);
+            case TWIN_RIDGE -> SmallFittingFinish.twin(baseColor, blade.palette().highlight(),
+                    fuller.palette().mid(), atlasX, atlasY);
             case NONE -> baseColor;
         };
     }
@@ -625,66 +632,6 @@ final class MaterialTextureComponentPainter {
             }
             case PLAIN -> baseColor;
         };
-    }
-
-    static int wideBoHi(
-            int baseColor,
-            Palette bladePalette,
-            Palette fullerPalette,
-            float atlasX,
-            float atlasY) {
-        float halfHeight = roundedHalfHeight(atlasX, 7.0F, 57.0F, 3.0F);
-        float distance = Math.abs(atlasY - 10.5F);
-        if (distance > halfHeight || halfHeight <= 0.0F) {
-            return baseColor;
-        }
-
-        float position = distance / halfHeight;
-        if (position > 0.80F) {
-            int rim = Palette.lerp(baseColor, bladePalette.highlight(), 0.30F);
-            return Palette.lerp(rim, fullerPalette.mid(), 0.12F);
-        }
-
-        float depth = 0.64F + position * 0.13F;
-        return Palette.scale(baseColor, depth);
-    }
-
-    static int twinRidge(
-            int baseColor,
-            Palette bladePalette,
-            Palette fullerPalette,
-            float atlasX,
-            float atlasY) {
-        float halfHeight = roundedHalfHeight(atlasX, 7.0F, 57.0F, 0.95F);
-        float first = Math.abs(atlasY - 8.6F);
-        float second = Math.abs(atlasY - 12.1F);
-        float nearest = Math.min(first, second);
-        if (halfHeight > 0.0F && nearest <= halfHeight) {
-            float position = nearest / halfHeight;
-            if (position > 0.72F) {
-                return Palette.lerp(
-                        baseColor, bladePalette.highlight(), 0.25F);
-            }
-            return Palette.scale(baseColor, 0.67F + position * 0.11F);
-        }
-
-        if (atlasX >= 8.0F
-                && atlasX <= 56.0F
-                && Math.abs(atlasY - 10.35F) < 0.34F) {
-            int raised = Palette.lerp(
-                    baseColor, bladePalette.highlight(), 0.36F);
-            return Palette.lerp(raised, fullerPalette.mid(), 0.18F);
-        }
-        return baseColor;
-    }
-
-    static float roundedHalfHeight(
-            float x,
-            float start,
-            float end,
-            float maximum) {
-        float endDistance = Math.min(x - start, end - x);
-        return Math.max(0.0F, Math.min(maximum, endDistance));
     }
 
     static float cleanBladeTone(

@@ -73,7 +73,7 @@ public final class MaterialTextureManager {
                     BladeTetra.MOD_ID, "model/util/durability_filled.obj");
     private static final int LOGICAL_ATLAS_SIZE = 128;
     private static final int GENERATED_ATLAS_SIZE = 256;
-    private static final String ART_REVISION = "blade-art-2.2-v4-native-durability";
+    private static final String ART_REVISION = "blade-art-3-v1-modular-surfaces";
     private static final ThreadLocal<Boolean> RENDERING_INTERNAL_PASS =
             ThreadLocal.withInitial(() -> false);
     static final Palette RAYSKIN_PALETTE =
@@ -155,13 +155,12 @@ public final class MaterialTextureManager {
                 && (fishBlade != null || fishSaya != null || salvagedGuard != null);
         TextureLayout textureLayout = fishAssembly ? TextureLayout.WORLD
                 : TextureLayout.fromTarget(target);
-        if (textureLayout == TextureLayout.ITEM) {
-            // Preserve native SlashBlade item lighting, normals and glint.
-            // The unlit render type is reserved for the decorative backplate.
-            event.setModel(InventoryBladeModel.forTarget(event.getModel(), target));
-        }
-        event.setModel(ForgedGuardModel.forProfile(event.getModel(), appearance.tsubaProfile(), AwakenedWeaponArt.fromName(glowState.soul().name())));
-        if (AwakenedWeaponArt.fromName(glowState.soul().name()) != AwakenedWeaponArt.Theme.NONE) {
+        var theme = AwakenedWeaponArt.fromName(glowState.soul().name());
+        // Fish assemblies use world UV even when drawn in the item slot.
+        event.setModel(OrdinaryBladeModelView.forTarget(event.getModel(),
+                textureLayout == TextureLayout.ITEM ? target : "blade", appearance.tsubaProfile(), theme,
+                fishBlade == null && fishSaya == null && salvagedGuard == null));
+        if (theme != AwakenedWeaponArt.Theme.NONE) {
             // Named finishes use localized soul glow instead of a full-surface
             // purple foil layer. Enchantments and ItemStack.hasFoil are untouched.
             event.setEnableEffect(false);
@@ -278,7 +277,7 @@ public final class MaterialTextureManager {
                     image,
                     appearance,
                     minecraft.getResourceManager(),
-                    textureLayout);
+                    textureLayout, AwakenedWeaponArt.fromName(glowState.soul().name()));
             applyLegacyBaseArt(image, glowState, textureLayout);
             if (glowState.soul()==SoulGlow.AKATSUKI) AkatsukiArtPainter.apply(image,appearance,textureLayout,glowState.broken());
             AwakenedWeaponArt.apply(image,appearance,textureLayout,glowState.broken(),AwakenedWeaponArt.fromName(glowState.soul().name()));
@@ -601,7 +600,7 @@ public final class MaterialTextureManager {
                     image,
                     appearance,
                     minecraft.getResourceManager(),
-                    textureLayout);
+                    textureLayout, AwakenedWeaponArt.fromName(glowState.soul().name()));
             applyLegacyBaseArt(image, glowState, textureLayout);
             if (glowState.soul()==SoulGlow.AKATSUKI) AkatsukiArtPainter.apply(image,appearance,textureLayout,glowState.broken());
             AwakenedWeaponArt.apply(image,appearance,textureLayout,glowState.broken(),AwakenedWeaponArt.fromName(glowState.soul().name()));
@@ -667,7 +666,8 @@ public final class MaterialTextureManager {
             GlowState glow, TextureLayout layout, ResourceManager resources) {
         prepareItemBladeTemplate(image, layout);
         ForgedGuardPainter.prepareTexture(image);
-        MaterialTextureCompositor.recolor(image, appearance, resources, layout);
+        MaterialTextureCompositor.recolor(image, appearance, resources, layout,
+                AwakenedWeaponArt.fromName(glow.soul().name()));
         applyLegacyBaseArt(image, glow, layout);
         if (glow.soul() == SoulGlow.AKATSUKI) {
             AkatsukiArtPainter.apply(image, appearance, layout, glow.broken());
