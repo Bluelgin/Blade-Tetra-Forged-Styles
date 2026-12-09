@@ -3,11 +3,13 @@ package dev.bladetetra.compat.revelation;
 import com.google.common.collect.ImmutableMultimap;
 import dev.bladetetra.item.ModularSlashBladeItem;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.common.ToolAction;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.common.TierSortingRegistry;
 import se.mickelus.tetra.data.DataManager;
+import se.mickelus.tetra.module.ItemModuleMajor;
 import se.mickelus.tetra.module.data.EffectData;
 import se.mickelus.tetra.module.data.ImprovementData;
 import se.mickelus.tetra.module.data.ModuleData;
@@ -28,6 +30,16 @@ public final class RevelationForging {
     static final String STAGE_GROUP = "blade_tetra/revelation/blade_stage";
     private static final ResourceLocation MAX_HAMMER = tetra("maxed_forge_hammer");
     private static final ToolAction HAMMER_DIG = ToolAction.get("hammer_dig");
+
+    /** A saved stage survives provider removal, but only a live, resolved stage can select its appearance. */
+    public static boolean hasActiveAeglos(ItemStack stack) {
+        if (!"aeglos".equals(RevelationBladeState.installedStage(stack)) || !providerLoaded()) return false;
+        var item = (ModularSlashBladeItem) stack.getItem();
+        if (!(item.getModuleFromSlot(stack, ModularSlashBladeItem.BLADE_SLOT) instanceof ItemModuleMajor module)
+                || !ModularSlashBladeItem.BLADE_MODULE.equals(module.getKey())) return false;
+        var improvement = module.getImprovement(stack, RevelationBladeState.AEGLOS);
+        return improvement != null && improvement.level == 0 && STAGE_GROUP.equals(improvement.group);
+    }
 
     public static ModuleData attach(ResourceLocation key, ModuleData blade) {
         if (!KATANA.equals(key) || !providerLoaded()) return blade;
@@ -136,7 +148,7 @@ public final class RevelationForging {
         copy.magicCapacity = source.magicCapacity;
         copy.attributes = ImmutableMultimap.copyOf(source.attributes);
         copy.effects = EffectData.merge(new EffectData(), source.effects);
-        // Intentionally retain the forged item's name and look; do not adopt provider models or prefixes.
+        // Never adopt provider models or prefixes. Client-only Aeglos art is selected from the live stage.
         return copy;
     }
 

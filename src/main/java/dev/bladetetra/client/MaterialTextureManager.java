@@ -95,6 +95,9 @@ public final class MaterialTextureManager {
         boolean nativeLuminous = nativeTarget.endsWith("_luminous");
         String target = nativeLuminous ? nativeTarget.substring(0, nativeTarget.length() - "_luminous".length())
                 : nativeTarget;
+        // This authored mesh includes its own inventory projections and explicitly locked surfaces.
+        // Only its native body groups are replaced; the durability frame and attack effects stay native.
+        if (AeglosBladeRenderer.apply(event, target, nativeLuminous)) return;
         // Most modular assets have no authored glow groups. Source layers and texture
         // masks are already drawn by the matching base pass.
         if (nativeLuminous && !LegacyModelPartRenderer.hasFaces(event.getModel(), nativeTarget)) return;
@@ -673,7 +676,7 @@ public final class MaterialTextureManager {
                 AwakenedWeaponArt.fromName(glow.soul().name()));
     }
 
-    private static String stableTextureHash(String signature) {
+    static String stableTextureHash(String signature) {
         long hash = 0xcbf29ce484222325L;
         for (int index = 0; index < signature.length(); index++) {
             hash ^= signature.charAt(index);
@@ -968,6 +971,7 @@ public final class MaterialTextureManager {
 
     private static synchronized void clearCache() {
         MaterialTextureCache.clear();
+        AeglosBladeRenderer.clear();
         LegacyModelPartRenderer.clear();
         InventoryBladeModel.clear();
         AwakeningBladeGeometry.clear();

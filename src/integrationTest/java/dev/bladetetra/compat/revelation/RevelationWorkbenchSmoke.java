@@ -31,6 +31,19 @@ public final class RevelationWorkbenchSmoke {
 
     public record Blades(ItemStack longinus, ItemStack aeglos) {}
 
+    /** Builds a visual sample through the two real workbench outcomes with its chosen materials intact. */
+    public static ItemStack craftArtSample(net.minecraft.server.MinecraftServer server, ItemStack blade) {
+        var player = FakePlayerFactory.getMinecraft(server.overworld());
+        var longinus = SchematicRegistry.getSchematic(LONGINUS_RECIPE);
+        var aeglos = SchematicRegistry.getSchematic(AEGLOS_RECIPE);
+        var firstKey = id("tetra", "sword/longinus");
+        var secondKey = id("tetra", "sword/aeglos");
+        var first = craft(longinus, SchematicRegistry.getSchematic(firstKey), player,
+                blade, "the_needle", firstKey);
+        return craft(aeglos, SchematicRegistry.getSchematic(secondKey), player,
+                first, "the_tip_of_the_aeglos", firstKey, secondKey);
+    }
+
     public static Blades verify(ServerStartedEvent event, boolean expectProvider) {
         var level = event.getServer().overworld();
         var player = FakePlayerFactory.getMinecraft(level);
