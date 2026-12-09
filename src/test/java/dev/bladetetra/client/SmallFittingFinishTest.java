@@ -65,6 +65,15 @@ class SmallFittingFinishTest {
                 luma(SmallFittingFinish.twin(BASE,LIGHT,0x75948C,30,8.5F)));
     }
 
+    @Test void wideDarkCenterAndTwinSteelLandSurviveCoarseVerticalSampling() {
+        int wide = 0, twin = 0;
+        for (float y : new float[]{9.8F, 10.3F, 10.8F, 11.3F}) {
+            wide += luma(SmallFittingFinish.wide(BASE, LIGHT, 0x75948C, 30, y));
+            twin += luma(SmallFittingFinish.twin(BASE, LIGHT, 0x75948C, 30, y));
+        }
+        assertTrue((twin - wide) / 4 >= 38, "a full pixel band should distinguish the steel land");
+    }
+
     @Test void sevenAuthoredCanvasesAndBannerDyesKeepInkWhileBothMetalBandsStaySeparate() throws Exception {
         BufferedImage template=ImageIO.read(ART.resolve("model/modular/standard_256.png").toFile());
         boolean inBand=false; int bands=0,paint=0;

@@ -52,9 +52,10 @@ class InventoryBladeModelTest {
         WavefrontObject source = RuntimeWavefrontViewFactory.create(groups);
         assertEquals(100, source.groupObjects.get(1).faces.get(0).vertices[0].x);
         WavefrontObject fixed = InventoryBladeModel.forTarget(source, "item_blade");
-        assertSame(fixed, InventoryBladeModel.forTarget(source, "item_damaged"));
+        assertSame(fixed, InventoryBladeModel.forTarget(source, "item_blade"));
+        assertSame(source, InventoryBladeModel.forTarget(source, "item_damaged"));
         assertNotSame(source, fixed);
-        assertEquals(2, fixed.groupObjects.size());
+        assertEquals(List.of("item_blade"), fixed.groupObjects.stream().map(g -> g.name).toList());
         InventoryBladeModel.clear();
         assertNotSame(fixed, InventoryBladeModel.forTarget(source, "item_blade"));
     }
@@ -98,8 +99,11 @@ class InventoryBladeModelTest {
                 try (var stream = Files.newInputStream(path)) {
                     source = new WavefrontObject(path.getFileName().toString(), stream);
                 }
-                WavefrontObject fixed = InventoryBladeModel.forTarget(source, "item_blade");
+                WavefrontObject fixed = OrdinaryBladeModelView.forAssembly(source, "item_blade",
+                        dev.bladetetra.visual.MaterialAppearance.TsubaProfile.MARU, AwakenedWeaponArt.Theme.NONE, true);
+                assertEquals(8, fixed.groupObjects.size(), path.toString());
                 for (var group : source.groupObjects) {
+                    if (group.faces.isEmpty()) continue; // Opt-in markers have no renderable faces.
                     var match = fixed.groupObjects.stream().filter(g -> g.name.equals(group.name)).findFirst().orElseThrow();
                     if (!InventoryBladeModel.isIcon(group.name)) {
                         assertEquals(RuntimeWavefrontViewFactory.serialize(group.name, group.faces),

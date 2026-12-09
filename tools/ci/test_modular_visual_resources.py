@@ -18,6 +18,7 @@ NATIVE = {'blade', 'blade_damaged', 'blade_fragment', 'sheath',
           'item_blade', 'item_damaged', 'effect'}
 INVENTORY_NO_SAYA = 'item_bladens'
 MARKER = 'bt_ordinary_assembly_v1'
+POLISH_MARKER = 'bt_ordinary_polish_v2'
 
 
 def inspect(path):
@@ -75,6 +76,12 @@ def inspect(path):
             if all(1 <= u * 128 < 63 and 35 <= (1 - v) * 128 < 55
                    for u, v in corner_uv):
                 groups[current]['saya_uv'] += 1
+            in_cord = [1 <= u * 128 < 47 and 87 <= (1 - v) * 128 < 109
+                       for u, v in corner_uv]
+            if any(in_cord):
+                if not all(in_cord):
+                    raise ValueError(f'{path.name}:{line_number}: face crosses the separate cord island')
+                groups[current]['cord_uv'] += 1
     return groups
 
 
@@ -86,12 +93,19 @@ class ModularVisualResourcesTest(unittest.TestCase):
             with self.subTest(model=path.name):
                 groups = inspect(path)
                 self.assertIn(MARKER, groups, 'render routing requires the authored marker')
-                self.assertFalse(groups[MARKER], 'the marker is metadata, not geometry')
-                self.assertEqual(NATIVE | {INVENTORY_NO_SAYA, MARKER}, set(groups))
-                for group in set(groups) - {MARKER}:
+                self.assertIn(POLISH_MARKER, groups, 'the authored finish requires the UV revision marker')
+                self.assertFalse(groups[MARKER] or groups[POLISH_MARKER], 'these are metadata, not geometry')
+                self.assertEqual(NATIVE | {INVENTORY_NO_SAYA, MARKER, POLISH_MARKER}, set(groups))
+                for group in set(groups) - {MARKER, POLISH_MARKER}:
                     self.assertGreater(groups[group]['faces'], 0, group)
                 for target in ('blade', 'blade_damaged', 'item_blade', 'item_bladens', 'item_damaged'):
                     self.assertGreater(groups[target]['guard_uv'], 0, target)
+                    if path.stem.endswith(('_swift', '_wrapped')):
+                        self.assertGreater(groups[target]['cord_uv'], 0, target)
+                    else:
+                        self.assertEqual(0, groups[target]['cord_uv'], target)
+                for target in ('blade_fragment', 'sheath', 'effect'):
+                    self.assertEqual(0, groups[target]['cord_uv'], target)
                 self.assertEqual(0, groups[INVENTORY_NO_SAYA]['saya_uv'])
                 self.assertLessEqual(groups['blade']['faces'], 1800, 'world blade triangle budget')
                 self.assertLessEqual(groups['sheath']['faces'], 1200, 'world sheath triangle budget')

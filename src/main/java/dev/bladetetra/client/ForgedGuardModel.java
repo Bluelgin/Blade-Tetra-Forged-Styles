@@ -26,8 +26,9 @@ final class ForgedGuardModel {
         if (CACHE.containsKey(key)) return CACHE.get(key);
         Map<String, List<Face>> groups = new LinkedHashMap<>();
         boolean changed = false;
+        boolean cordLayout = OrdinaryBladeModelView.usesCordLayout(source);
         for (var group : source.groupObjects) {
-            List<Face> replacement = replace(group.faces, profile, InventoryBladeModel.isIcon(group.name), theme);
+            List<Face> replacement = replace(group.faces, profile, InventoryBladeModel.isIcon(group.name), theme, cordLayout);
             groups.put(group.name, replacement);
             changed |= replacement != group.faces;
         }
@@ -47,11 +48,15 @@ final class ForgedGuardModel {
         return replace(source,profile,icon,AwakenedWeaponArt.Theme.NONE);
     }
     static List<Face> replace(List<Face> source, TsubaProfile profile, boolean icon, AwakenedWeaponArt.Theme theme) {
+        return replace(source, profile, icon, theme, false);
+    }
+    private static List<Face> replace(List<Face> source, TsubaProfile profile, boolean icon,
+                                      AwakenedWeaponArt.Theme theme, boolean cordLayout) {
         List<Face> oldGuard = source.stream().filter(InventoryGuardGeometry::isGuard).toList();
         if (oldGuard.isEmpty()) return source;
         List<Face> result = new ArrayList<>(source.stream().filter(f -> !InventoryGuardGeometry.isGuard(f)).toList());
         if (profile == TsubaProfile.NONE) return result;
-        List<Vec> grip = points(source.stream().filter(ForgedGuardModel::isGrip).toList());
+        List<Vec> grip = points(source.stream().filter(f -> InventoryGuardGeometry.isGrip(f, cordLayout)).toList());
         List<Vec> guard = points(oldGuard);
         if (grip.isEmpty()) return source; // Unsupported external geometry is left intact.
         Vec center = average(guard);
@@ -138,11 +143,6 @@ final class ForgedGuardModel {
         face.vertices=new Vertex[]{a.position(1),a.position(-1),b.position(-1),b.position(1)};
         face.textureCoordinates=new TextureCoordinate[]{a.uv,a.uv,b.uv,b.uv};
         face.faceNormal=face.calculateFaceNormal(); faces.add(face);
-    }
-    private static boolean isGrip(Face face) {
-        if(face.textureCoordinates==null || face.textureCoordinates.length==0) return false;
-        for(var uv:face.textureCoordinates) if(uv.u*128<1 || uv.u*128>=47 || uv.v*128<59 || uv.v*128>=81) return false;
-        return true;
     }
     private static List<Vec> points(List<Face> faces) {
         Map<String,Vec> points=new LinkedHashMap<>();

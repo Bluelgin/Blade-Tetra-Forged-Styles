@@ -71,26 +71,27 @@ final class SmallFittingFinish {
         };
     }
 
-    /** Single broad recess. Upper wall is occluded, lower lip only gets a thin returned highlight. */
+    /** One continuous dark channel and one thin return lip; remains a single shape when downsampled. */
     static int wide(int base,int steelLight,int fillerMid,float x,float y) {
-        float h=cap(x,3F); if(h<=0F)return base;
+        float h=cap(x,3.1F); if(h<=0F)return base;
         float q=(y-10.5F)/h; if(q < -1F || q > 1F)return base;
-        if(q < -.66F)return scale(base,.58F);
-        if(q < .33F)return mix(scale(base,.74F),fillerMid,.24F);
-        if(q < .68F)return mix(base,fillerMid,.29F);
-        return mix(mix(base,steelLight,.64F),fillerMid,.13F);
+        if(q < -.66F)return scale(base,.52F);
+        if(q < .54F)return mix(scale(base,.58F),fillerMid,.18F);
+        if(q < .76F)return mix(scale(base,.78F),fillerMid,.17F);
+        return mix(mix(base,steelLight,.66F),fillerMid,.10F);
     }
 
     /** Twin flutes, separated by an uncut steel land rather than a second thick light stripe. */
     static int twin(int base,int steelLight,int fillerMid,float x,float y) {
-        float h=cap(x,1.05F); if(h<=0F)return base;
-        float d1=y-8.6F, d2=y-12.1F; float q=(Math.abs(d1)<Math.abs(d2)?d1:d2)/h;
+        float h=cap(x,1.08F); if(h<=0F)return base;
+        float d1=y-8.45F, d2=y-12.65F; float q=(Math.abs(d1)<Math.abs(d2)?d1:d2)/h;
         if(q>=-1F && q<=1F) {
             if(q<-.35F)return scale(base,.62F);
             if(q<.40F)return mix(scale(base,.77F),fillerMid,.30F);
             return mix(mix(base,steelLight,.46F),fillerMid,.12F);
         }
-        if(x>9F && x<55F && y>9.95F && y<10.65F)return mix(base,steelLight,.19F);
+        // Leave a readable island of bare steel between the narrow grooves, not one pooled dark strip.
+        if(x>9F && x<55F && y>9.6F && y<11.4F)return mix(base,steelLight,.26F);
         return base;
     }
 

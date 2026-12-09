@@ -38,5 +38,5 @@ def main():
  for stem in stems:
   groups=from_plan(stem,data['models'][stem],registry,a.parts,a.tsubas,a.sayas);_,dropped=write_obj(a.out/(stem+'.obj'),groups,marker=True)
   if dropped:raise ValueError((stem,'quantized degenerate triangles',dropped))
- print('Rebuilt',len(stems),'ordinary models (8 native drawing states plus zero-face identity marker).')
+ print('Rebuilt',len(stems),'ordinary models (8 native drawing states plus two zero-face identity markers).')
 if __name__=='__main__':main()

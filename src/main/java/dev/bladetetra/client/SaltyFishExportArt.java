@@ -33,7 +33,8 @@ public final class SaltyFishExportArt {
 
     public static Bake bake(ItemStack stack, ResourceLocation baseModel, ResourceManager resources) throws IOException {
         var raw = read(resources, baseModel);
-        var stockMesh = ForgedGuardModel.forProfile(raw, MaterialAppearance.fromStack(stack).tsubaProfile());
+        var stockMesh = OrdinaryBladeModelView.forAssembly(raw, "blade", MaterialAppearance.fromStack(stack).tsubaProfile(),
+                AwakenedWeaponArt.Theme.NONE, false); // Still the legacy guard, with reversible V2 grip metadata.
         var blade = fitting(resources, stack, SaltyFishParts.blade(stack), "blade");
         var saya = fitting(resources, stack, SaltyFishParts.saya(stack), "saya");
         LegacyImprintKind namedGuard = NamedLegacyParts.fromStack(stack).tsuba();
@@ -50,7 +51,7 @@ public final class SaltyFishExportArt {
         }
         var sources = new ArrayList<ResourceLocation>();
         var textures = new LinkedHashMap<ResourceLocation, NativeImage>();
-        try (var stock = NativeImage.read(new ByteArrayInputStream(MaterialTextureManager.bakeCombinedAtlas(stack, resources)));
+        try (var stock = NativeImage.read(new ByteArrayInputStream(MaterialTextureManager.bakeCombinedAtlas(stack, resources, false)));
              var bladeImage = texture(resources, blade, sources);
              var sayaImage = texture(resources, saya, sources)) {
             int bladeX = stock.getWidth();

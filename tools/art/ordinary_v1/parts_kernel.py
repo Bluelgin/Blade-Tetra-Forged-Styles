@@ -89,6 +89,10 @@ def handle_mesh(kind,lo,hi):
   for t in [.26,.56,.78]:body.extend([(t-.036,-.22),(t-.020,.36),(t+.020,.36),(t+.040,-.22)])
  body.sort();sleeve([x for x,y in body],[y for x,y in body])
  if kind in ('wrapped','swift'):
+  # The relief braid keeps the same orientation as the grip but gets its own finish.
+  # Full sleeve, end fittings and stable's moulded rings stay in the original grip island.
+  def braid_uv(q):
+   u,v=uv(q);return (u,v+28.0)
   coils=3.20 if kind=='wrapped' else 2.20;ht=.0205 if kind=='wrapped' else .022
   N=int(coils*9.5);sigs=(1,-1) if kind=='wrapped' else (1,)
   for sgn in sigs:
@@ -100,6 +104,6 @@ def handle_mesh(kind,lo,hi):
     line.append(strip)
    for i in range(N):
     for j in (0,1):
-     pp=[line[i][j],line[i][j+1],line[i+1][j+1],line[i+1][j]];ref=np.mean(pp,0)-P(np.mean(pp,0)[0],3.4,midZ);ref[0]=0;fac(m,'grip',pp,[uv(v) for v in pp],ref)
+     pp=[line[i][j],line[i][j+1],line[i+1][j+1],line[i+1][j]];ref=np.mean(pp,0)-P(np.mean(pp,0)[0],3.4,midZ);ref[0]=0;fac(m,'grip',pp,[braid_uv(v) for v in pp],ref)
 
  return m
