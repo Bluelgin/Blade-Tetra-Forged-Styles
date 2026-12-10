@@ -5,8 +5,8 @@
   "renderLayer": "higher",
   "variants": [
     { "key": "fox_tsuba/black", "durability": 10, "integrity": 1,
-      "glyph": { "textureX": 32, "textureY": 112, "tint": "55404E" } },
+      "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 222, "textureY": 2, "tint": "55404E"} },
     { "key": "fox_tsuba/white", "durability": 10, "integrity": 1,
-      "glyph": { "textureX": 32, "textureY": 112, "tint": "D8C8C3" } }
+      "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 222, "textureY": 2, "tint": "D8C8C3"} }
   ]
 }

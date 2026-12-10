@@ -16,10 +16,7 @@
       },
       "extract": {
         "durability": 0.06,
-        "glyph": {
-          "textureX": 8,
-          "textureY": 112
-        }
+        "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 122, "textureY": 2}
       }
     }
   ]

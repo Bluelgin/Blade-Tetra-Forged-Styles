@@ -5,7 +5,7 @@
   "materialSlotCount": 1,
   "displayType": "minor",
   "preview": "applicable",
-  "glyph": { "textureX": 40, "textureY": 112, "tint": "C854A7" },
+  "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 122, "textureY": 82, "tint": "C854A7"},
   "translation": { "integrity": -1 },
   "requirement": { "type": "blade_tetra:soul_fusion", "host": "kyouka", "partner": "akatsuki" },
   "outcomes": [

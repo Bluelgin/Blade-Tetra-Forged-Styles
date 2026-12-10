@@ -3,10 +3,7 @@
   "slots": [ "slashblade/fuller" ],
   "materialSlotCount": 1,
   "displayType": "minor",
-  "glyph": {
-    "textureX": 72,
-    "textureY": 112
-  },
+  "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 162, "textureY": 62},
   "outcomes": [
     {
       "materials": [ "tetra:metal/", "tetra:rod/forged_beam" ],

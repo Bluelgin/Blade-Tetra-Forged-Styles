@@ -1,4 +1,5 @@
 {
+  "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 22, "textureY": 62},
   "replace": true,
   "slots": [ "slashblade/tsuka" ],
   "materialSlotCount": 1,

@@ -7,11 +7,7 @@
       "key": "soul_inscription/proudsoul_ingot",
       "durability": 5,
       "magicCapacity": 2,
-      "glyph": {
-        "textureX": 40,
-        "textureY": 112,
-        "tint": "A98BD4"
-      }
+      "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 142, "textureY": 82, "tint": "A98BD4"}
     }
   ]
 }

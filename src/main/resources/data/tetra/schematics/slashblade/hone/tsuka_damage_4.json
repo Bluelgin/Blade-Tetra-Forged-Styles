@@ -6,7 +6,7 @@
   "hone": true,
   "rarity": "hone",
   "displayType": "major",
-  "glyph": { "textureX": 32, "textureY": 240 },
+  "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 102, "textureY": 22},
   "requirement": {
     "type": "tetra:improvement",
     "improvement": "hilt_hone/damage",

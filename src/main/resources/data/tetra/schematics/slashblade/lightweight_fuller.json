@@ -3,7 +3,7 @@
   "slots": [ "slashblade/fuller" ],
   "materialSlotCount": 1,
   "displayType": "minor",
-  "glyph": { "textureX": 72, "textureY": 112 },
+  "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 162, "textureY": 42},
   "translation": {
     "secondaryAttributes": { "generic.attack_speed": 4 },
     "durability": -4,

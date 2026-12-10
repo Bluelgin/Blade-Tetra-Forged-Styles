@@ -4,7 +4,7 @@
   "materialSlotCount": 1,
   "displayType": "improvement",
   "preview": "applicable",
-  "glyph": { "textureX": 240, "textureY": 48, "tint": "D8C9A6" },
+  "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 202, "textureY": 22, "tint": "D8C9A6"},
   "translation": { "integrity": -1 },
   "requirement": {
     "type": "tetra:and",
