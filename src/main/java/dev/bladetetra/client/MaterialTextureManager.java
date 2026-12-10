@@ -204,6 +204,12 @@ public final class MaterialTextureManager {
                 }
             }
         }
+        if (!nativeLuminous && "sheath".equals(target) && polishedModel && ordinary
+                && !namedParts.present() && namedBlade == null && !appearance.physicalComponentsMatch("potato")
+                && LegacyMaterialSurface.useOrdinary(theme, appearance.foxLegacy())
+                && !dev.bladetetra.compat.revelation.RevelationForging.hasActiveAeglos(event.getStack())) {
+            SayaCordRender.draw(event, appearance);
+        }
         if (emissive == null || nativeLuminous) {
             event.setTexture(texture);
             return;
@@ -966,6 +972,7 @@ public final class MaterialTextureManager {
     private static synchronized void clearCache() {
         MaterialTextureCache.clear();
         AeglosBladeRenderer.clear();
+        SayaCordRender.clear();
         LegacyModelPartRenderer.clear();
         InventoryBladeModel.clear();
         AwakeningBladeGeometry.clear();
