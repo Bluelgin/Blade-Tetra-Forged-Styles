@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_paper_and_feather": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["minecraft:paper"] }, { "items": ["minecraft:feather"] }] }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipe": "blade_tetra:flying_swallow_scroll" }
+    }
+  },
+  "requirements": [["has_paper_and_feather", "has_the_recipe"]],
+  "rewards": { "recipes": ["blade_tetra:flying_swallow_scroll"] }
+}
