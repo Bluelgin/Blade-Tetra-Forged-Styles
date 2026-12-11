@@ -73,7 +73,7 @@ public final class MaterialTextureManager {
                     BladeTetra.MOD_ID, "model/util/durability_filled.obj");
     private static final int LOGICAL_ATLAS_SIZE = 128;
     private static final int GENERATED_ATLAS_SIZE = 256;
-    private static final String ART_REVISION = "blade-art-3-v2-rope-and-inlay";
+    private static final String ART_REVISION = "blade-art-4-v2-material-surfaces";
     private static final ThreadLocal<Boolean> RENDERING_INTERNAL_PASS =
             ThreadLocal.withInitial(() -> false);
     static final Palette RAYSKIN_PALETTE =
@@ -170,7 +170,8 @@ public final class MaterialTextureManager {
             event.setEnableEffect(false);
         }
         ResourceLocation texture = ensureTexture(
-                appearance, glowState, textureLayout, polishedModel);
+                appearance, glowState, textureLayout, polishedModel,
+                !fishAssembly && !namedParts.present() && namedBlade == null);
         if (texture == null) {
             event.setModel(InventoryBladeModel.withNativeTexture(event.getModel(), event.getTarget()));
             return;
@@ -274,7 +275,7 @@ public final class MaterialTextureManager {
             MaterialTextureCache.recordEmissionAttempt();
             NativeImage image = MaterialTextureCache.copyAtlas(
                     minecraft.getResourceManager());
-            paintBaseAtlas(image, appearance, glowState, textureLayout, minecraft.getResourceManager(), polishedModel);
+            paintBaseAtlas(image, appearance, glowState, textureLayout, minecraft.getResourceManager(), polishedModel, false);
             boolean visible = applyEmissionMask(
                     image,
                     appearance,
@@ -570,13 +571,13 @@ public final class MaterialTextureManager {
     private static synchronized ResourceLocation ensureTexture(
             MaterialAppearance appearance,
             GlowState glowState,
-            TextureLayout textureLayout, boolean polishedModel) {
+            TextureLayout textureLayout, boolean polishedModel, boolean surfaceV2) {
         long materialRevision = TetraMaterialVisualResolver.revision();
         String signature = appearance.signature()
                 + "|tetra-material-revision="
                 + materialRevision
                 + "|" + ART_REVISION
-                + "|polish=" + polishedModel + "|" + textureLayout.serializedName
+                + "|polish=" + polishedModel + "|art-v2=" + surfaceV2 + "|" + textureLayout.serializedName
                 + "|" + glowState.signature();
         ResourceLocation cached = MaterialTextureCache.material(signature);
         if (cached != null) {
@@ -589,7 +590,7 @@ public final class MaterialTextureManager {
             NativeImage image = MaterialTextureCache.copyAtlas(
                     minecraft.getResourceManager());
 
-            paintBaseAtlas(image, appearance, glowState, textureLayout, minecraft.getResourceManager(), polishedModel);
+            paintBaseAtlas(image, appearance, glowState, textureLayout, minecraft.getResourceManager(), polishedModel, surfaceV2);
             DynamicTexture dynamicTexture = new DynamicTexture(image);
             ResourceLocation location = ResourceLocation.fromNamespaceAndPath(
                     BladeTetra.MOD_ID,
@@ -633,11 +634,13 @@ public final class MaterialTextureManager {
             ResourceManager resources, boolean polishedModel) throws IOException {
         var appearance = MaterialAppearance.fromStack(blade);
         var glow = GlowState.fromStack(blade);
+        boolean surfaceV2 = !dev.bladetetra.forging.NamedLegacyParts.fromStack(blade).present()
+                && dev.bladetetra.forging.NamedLegacyParts.bladeFromStack(blade) == null;
         try (NativeImage world = MaterialTextureCache.readAtlas(resources);
                 NativeImage item = MaterialTextureCache.readAtlas(resources);
                 NativeImage combined = new NativeImage(world.getWidth(), world.getHeight() * 2, false)) {
-            paintBaseAtlas(world, appearance, glow, TextureLayout.WORLD, resources, polishedModel);
-            paintBaseAtlas(item, appearance, glow, TextureLayout.ITEM, resources, polishedModel);
+            paintBaseAtlas(world, appearance, glow, TextureLayout.WORLD, resources, polishedModel, surfaceV2);
+            paintBaseAtlas(item, appearance, glow, TextureLayout.ITEM, resources, polishedModel, surfaceV2);
             for (int y = 0; y < world.getHeight(); y++) {
                 for (int x = 0; x < world.getWidth(); x++) {
                     combined.setPixelRGBA(x, y, world.getPixelRGBA(x, y));
@@ -649,19 +652,19 @@ public final class MaterialTextureManager {
     }
 
     private static void paintBaseAtlas(NativeImage image, MaterialAppearance appearance,
-            GlowState glow, TextureLayout layout, ResourceManager resources, boolean polishedModel) {
+            GlowState glow, TextureLayout layout, ResourceManager resources, boolean polishedModel, boolean surfaceV2) {
         boolean polishedTemplate = RaisedCordAtlas.supportsTemplate(image);
         var theme = AwakenedWeaponArt.fromName(glow.soul().name());
         prepareItemBladeTemplate(image, layout);
         ForgedGuardPainter.prepareTexture(image);
         MaterialTextureCompositor.recolor(image, appearance, resources, layout,
-                theme, polishedModel && polishedTemplate);
+                theme, polishedModel && polishedTemplate, surfaceV2);
         applyLegacyBaseArt(image, glow, layout);
         if (glow.soul() == SoulGlow.AKATSUKI) {
             AkatsukiArtPainter.apply(image, appearance, layout, glow.broken());
         }
         AwakenedWeaponArt.apply(image, appearance, layout, glow.broken(), theme);
-        RaisedCordAtlas.finish(image, appearance, theme, resources, polishedModel, polishedTemplate);
+        RaisedCordAtlas.finish(image, appearance, theme, resources, polishedModel, polishedTemplate, surfaceV2);
     }
 
     private static String stableTextureHash(String signature) {
