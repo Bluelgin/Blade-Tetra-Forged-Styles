@@ -16,8 +16,8 @@
   },
   "outcomes": [
     {
-      "material": { "items": [ "minecraft:phantom_membrane" ] },
-      "requiredTools": { "hammer_dig": "minecraft:iron" },
+      "material": { "items": [ "minecraft:feather", "minecraft:phantom_membrane" ] },
+      "requiredTools": { "hammer_dig": "minecraft:wood" },
       "improvements": { "blade_tetra/technique/flying_swallow": 1 }
     }
   ]
