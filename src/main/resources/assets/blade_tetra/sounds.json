@@ -1,0 +1,10 @@
+{
+  "quiet_draw.inward": {
+    "subtitle": "subtitles.blade_tetra.quiet_draw.inward",
+    "sounds": ["blade_tetra:quiet_draw/inward"]
+  },
+  "quiet_draw.fold": {
+    "subtitle": "subtitles.blade_tetra.quiet_draw.fold",
+    "sounds": ["blade_tetra:quiet_draw/fold"]
+  }
+}
