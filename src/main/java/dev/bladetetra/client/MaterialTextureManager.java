@@ -73,7 +73,7 @@ public final class MaterialTextureManager {
                     BladeTetra.MOD_ID, "model/util/durability_filled.obj");
     private static final int LOGICAL_ATLAS_SIZE = 128;
     private static final int GENERATED_ATLAS_SIZE = 256;
-    private static final String ART_REVISION = "blade-art-4-v2-material-surfaces";
+    private static final String ART_REVISION = "blade-art-5-clean-gem-blades";
     private static final ThreadLocal<Boolean> RENDERING_INTERNAL_PASS =
             ThreadLocal.withInitial(() -> false);
     static final Palette RAYSKIN_PALETTE =
@@ -172,16 +172,16 @@ public final class MaterialTextureManager {
             // purple foil layer. Enchantments and ItemStack.hasFoil are untouched.
             event.setEnableEffect(false);
         }
+        boolean ordinaryModel = !fishAssembly && !namedParts.present() && namedBlade == null;
         ResourceLocation texture = ensureTexture(
-                appearance, glowState, textureLayout, polishedModel,
-                !fishAssembly && !namedParts.present() && namedBlade == null);
+                appearance, glowState, textureLayout, polishedModel, ordinaryModel);
         if (texture == null) {
             event.setModel(InventoryBladeModel.withNativeTexture(event.getModel(), event.getTarget()));
             return;
         }
 
         ResourceLocation emissive = ensureEmissiveTexture(
-                event.getStack(), appearance, textureLayout, polishedModel);
+                event.getStack(), appearance, textureLayout, polishedModel, ordinaryModel);
         if (fishAssembly) {
             RENDERING_INTERNAL_PASS.set(true);
             try {
@@ -249,7 +249,7 @@ public final class MaterialTextureManager {
     private static synchronized ResourceLocation ensureEmissiveTexture(
             net.minecraft.world.item.ItemStack stack,
             MaterialAppearance appearance,
-            TextureLayout textureLayout, boolean polishedModel) {
+            TextureLayout textureLayout, boolean polishedModel, boolean ordinaryModel) {
         if (!ClientVisualConfig.ENABLE_EMISSIVE_TEXTURES.get()) {
             return null;
         }
@@ -262,7 +262,11 @@ public final class MaterialTextureManager {
             return null;
         }
 
+        boolean cleanGemBlade = OrdinaryMaterialFinish.usesCleanGemBlade(
+                ordinaryModel && LegacyMaterialSurface.useOrdinary(AwakenedWeaponArt.fromName(glowState.soul().name()),
+                        appearance.foxLegacy()), appearance.blade(), appearance.materialIds().blade());
         String signature = appearance.signature()
+                + "|clean-gem=" + cleanGemBlade
                 + "|tetra-material-revision="
                 + TetraMaterialVisualResolver.revision()
                 + "|" + ART_REVISION
@@ -291,7 +295,7 @@ public final class MaterialTextureManager {
                     glowState,
                     (float) materialIntensity,
                     (float) soulIntensity,
-                    textureLayout);
+                    textureLayout, cleanGemBlade);
             if (!visible) {
                 image.close();
                 MaterialTextureCache.markNoEmissive(signature);
@@ -323,7 +327,8 @@ public final class MaterialTextureManager {
             GlowState glowState,
             float materialIntensity,
             float soulIntensity,
-            TextureLayout textureLayout) {
+            TextureLayout textureLayout,
+            boolean cleanGemBlade) {
         boolean visible = false;
         float dormantScale = glowState.broken() ? 0.24F : 1.0F;
         for (int y = 0; y < image.getHeight(); y++) {
@@ -352,7 +357,8 @@ public final class MaterialTextureManager {
                         : atlasY;
                 MaterialStyle style = emissionStyleAt(
                         appearance, atlasX, atlasY);
-                int materialAlpha = style == null
+                // In stock crystals the emissive blade mask traces the same two facet seams.
+                int materialAlpha = style == null || cleanGemBlade && bladeCoordinates.valid()
                         ? 0
                         : Math.round(style.emissionAlpha(
                                 x, y, effectX, effectY,

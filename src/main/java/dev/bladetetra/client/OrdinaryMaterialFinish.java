@@ -53,6 +53,19 @@ final class OrdinaryMaterialFinish {
         return new OrdinaryMaterialFinish(sheet,tile,colors,mix);
     }
 
+    /** Smooth just the stock gemstone blade face; attachments and compatibility materials keep their art. */
+    static boolean usesCleanGemBlade(boolean ordinaryModel, String key, String identity) {
+        if (!ordinaryModel || identity == null) return false;
+        int namespace = identity.indexOf(':');
+        if (namespace >= 0 && !identity.startsWith("tetra:") && !identity.startsWith("blade_tetra:")) {
+            return false;
+        }
+        return switch (key) {
+            case "diamond", "emerald", "amethyst", "pristine_amethyst" -> true;
+            default -> false;
+        };
+    }
+
     static Tile family(SurfacePattern pattern, String key) {
         return switch (pattern) {
             case FORGED_METAL, POLISHED_METAL, PATINA_METAL, PATTERN_WELDED, KNIGHTMETAL -> Tile.BRUSHED;

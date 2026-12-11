@@ -32,6 +32,8 @@ final class MaterialTextureCompositor {
         boolean newArt = ordinary && !completePotato && polished && surfaceV2;
         var authored = newArt ? OrdinarySurfaceArtV2.get(resourceManager) : OrdinarySurfaceArtV2.EMPTY;
         var ids = appearance.materialIds();
+        boolean cleanGemBlade = OrdinaryMaterialFinish.usesCleanGemBlade(ordinary && surfaceV2,
+                appearance.blade(), ids.blade());
         var bladeArt = authored.forMaterial(appearance.blade(), ids.blade());
         var sayaArt = authored.forMaterial(appearance.saya(), ids.saya());
         var gripArt = authored.forMaterial(appearance.tsuka(), ids.tsuka());
@@ -117,17 +119,19 @@ final class MaterialTextureCompositor {
                         tone = normalize(luminance, 60, 235);
                         tone = cleanBladeTone(
                                 luminance, bladeX, bladeY);
-                        int bladeColor = blade.sampleBlade(
-                                tone, bladeX, bladeY);
+                        int bladeColor = cleanGemBlade ? blade.palette().sample(tone)
+                                : blade.sampleBlade(tone, bladeX, bladeY);
                         int structuredColor = applyMasterBladePlanes(
                                 bladeColor,
                                 blade.palette(),
                                 bladeX,
                                 bladeY);
-                        structuredColor = bladeFinish.blade(structuredColor, bladeX, bladeY);
-                        // The cutting edge and thin highlight remain the blade-profile artist's work.
-                        if (bladeY < 26.3f) structuredColor = bladeArt.shade(structuredColor, Part.BLADE,
-                                (bladeX - 1f) / 62f, (bladeY - 1f) / 30f);
+                        if (!cleanGemBlade) {
+                            structuredColor = bladeFinish.blade(structuredColor, bladeX, bladeY);
+                            // The cutting edge and thin highlight remain the blade-profile artist's work.
+                            if (bladeY < 26.3f) structuredColor = bladeArt.shade(structuredColor, Part.BLADE,
+                                    (bladeX - 1f) / 62f, (bladeY - 1f) / 30f);
+                        }
                         structuredColor = applyBladeFormComposition(
                                 structuredColor,
                                 blade.palette(),
