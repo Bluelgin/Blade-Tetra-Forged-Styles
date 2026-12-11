@@ -1,0 +1,53 @@
+{
+  "replace": true,
+  "slots": [
+    "slashblade/blade"
+  ],
+  "materialSlotCount": 1,
+  "displayType": "improvement",
+  "preview": "applicable",
+  "glyph": {
+    "textureLocation": "blade_tetra:textures/gui/workbench_parts.png",
+    "textureX": 62,
+    "textureY": 102,
+    "tint": "64A69F"
+  },
+  "translation": {
+    "integrity": -1
+  },
+  "requirement": {
+    "type": "tetra:and",
+    "requirements": [
+      {
+        "type": "tetra:locked",
+        "key": "tetra:slashblade/technique/rising_ward"
+      },
+      {
+        "type": "tetra:not",
+        "requirement": {
+          "type": "tetra:improvement",
+          "improvement": "blade_tetra/technique/rising_ward"
+        }
+      },
+      {
+        "type": "tetra:accepts_improvement",
+        "improvement": "blade_tetra/technique/rising_ward"
+      }
+    ]
+  },
+  "outcomes": [
+    {
+      "material": {
+        "items": [
+          "minecraft:iron_nugget"
+        ]
+      },
+      "requiredTools": {
+        "hammer_dig": "minecraft:wood"
+      },
+      "improvements": {
+        "blade_tetra/technique/rising_ward": 1
+      }
+    }
+  ]
+}

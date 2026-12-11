@@ -12,6 +12,12 @@
     "integrity": -1
   },
   {
+    "key": "blade_tetra/technique/rising_ward",
+    "group": "blade_tetra/blade_technique",
+    "level": 1,
+    "integrity": -1
+  },
+  {
     "key": "blade_tetra/technique/full_moon",
     "group": "blade_tetra/blade_technique",
     "level": 1,

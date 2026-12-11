@@ -1,6 +1,7 @@
 package dev.bladetetra.kyouka;
 
 import dev.bladetetra.combat.InheritedCombatDamage;
+import dev.bladetetra.combat.RisingWard;
 import dev.bladetetra.easteregg.SoulLegacyDamageGuard;
 import mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState;
 import mods.flammpfeil.slashblade.entity.EntitySlashEffect;
@@ -25,8 +26,12 @@ public final class NativeBladeActionObserver {
         Window(LivingEntity target) { this.target = target; health = target.getHealth(); }
     }
     public static void committed(LivingEntity user, ISlashBladeState state) {
-        if (user instanceof ServerPlayer p && KyoukaMirrorSessions.eligible(p.getMainHandItem()))
-            KyoukaMirrorSessions.committed(p, state);
+        if (user instanceof ServerPlayer p) {
+            if (KyoukaMirrorSessions.eligible(p.getMainHandItem())) {
+                KyoukaMirrorSessions.committed(p, state);
+            }
+            RisingWard.committed(p, state);
+        }
     }
     public static Consumer<Entity> observe(Consumer<Entity> nativeAttack) {
         if (KyoukaMirrorSessions.STATES.isEmpty()) return nativeAttack;
