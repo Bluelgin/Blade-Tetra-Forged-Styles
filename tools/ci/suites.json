@@ -21,6 +21,7 @@
     ],
     "compat": [
       "revelation",
+      "revelation_art",
       "addon_ingots",
       "addon_art",
       "export_package",
@@ -54,6 +55,18 @@
       "directory": "revelation-combat-absent",
       "markers": ["REVELATION_COMBAT_ABSENT_PASS", "REVELATION_WORKBENCH_ABSENT_PASS"],
       "flags": []
+    },
+    "revelation_art": {
+      "kind": "client",
+      "property": "aeglosArtReview",
+      "directory": "aeglos-art-present",
+      "markers": [
+        "REVELATION_WORKBENCH_PRESENT_PASS",
+        "AEGLOS_ART_SAMPLE: LONGINUS",
+        "AEGLOS_ART_SAMPLE: AEGLOS",
+        "AEGLOS_ART_REVIEW_PASS: provider=true atlases=2 reloaded=true"
+      ],
+      "flags": ["revelationTest", "longinusCompare"]
     },
     "revelation": {
       "kind": "server",
@@ -306,6 +319,16 @@
     "art-previews/**"
   ],
   "rules": [
+    {
+      "paths": [
+        "src/main/java/dev/bladetetra/client/Aeglos*",
+        "src/main/resources/assets/blade_tetra/model/revelation/**",
+        "src/integrationTest/java/dev/bladetetra/client/AeglosArtReview.java",
+        "tools/art/longinus/**"
+      ],
+      "suites": ["revelation_base", "revelation", "revelation_art"],
+      "reason": "Both modular katana stages select distinct live meshes and recover after resource reload"
+    },
     {
       "paths": [
         "src/main/java/dev/bladetetra/compat/revelation/**",

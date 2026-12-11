@@ -57,14 +57,18 @@ public final class RevelationWorkbenchSmoke {
         var aeglos = SchematicRegistry.getSchematic(AEGLOS_RECIPE);
         if (!expectProvider) {
             check(longinus == null && aeglos == null, "optional data not offered without Revelation");
-            var saved = blade.copy();
-            saved.getOrCreateTag().putInt(SLOT + ":" + RevelationBladeState.AEGLOS, 0);
-            saved = roundTrip(saved);
-            check("aeglos".equals(RevelationBladeState.installedStage(saved)), "uninstalled provider leaves recorded level zero");
-            check(module.getImprovement(saved, RevelationBladeState.AEGLOS) == null,
-                    "uninstalled provider leaves no active improvement data");
-            module.removeModule(saved);
-            check(!RevelationBladeState.hasRecordedImprovement(saved), "removing blade clears inactive legacy record");
+            for (String stage : new String[]{"longinus", "aeglos"}) {
+                var saved = blade.copy();
+                String key = stage.equals("longinus") ? RevelationBladeState.LONGINUS : RevelationBladeState.AEGLOS;
+                saved.getOrCreateTag().putInt(SLOT + ":" + key, 0);
+                saved = roundTrip(saved);
+                check(stage.equals(RevelationBladeState.installedStage(saved)), "uninstalled provider leaves recorded " + stage);
+                check(module.getImprovement(saved, key) == null
+                                && !RevelationForging.hasActiveLonginus(saved) && !RevelationForging.hasActiveAeglos(saved),
+                        "uninstalled provider leaves no active stats or art for " + stage);
+                module.removeModule(saved);
+                check(!RevelationBladeState.hasRecordedImprovement(saved), "removing blade clears inactive " + stage);
+            }
             check(!RevelationBladeState.hasRecordedImprovement(blade), "separate original stack unchanged");
             LogUtils.getLogger().info("REVELATION_WORKBENCH_ABSENT_PASS: absent schematics, inactive record, blade removal");
             return null;
@@ -90,11 +94,15 @@ public final class RevelationWorkbenchSmoke {
         var originalMaterial = blade.getOrCreateTag().getString(MODULE + "_material");
         var first = craft(longinus, nativeLonginus, player, blade, "the_needle", longinusKey);
         check("longinus".equals(RevelationBladeState.installedStage(first)), "Longinus installed as level zero");
+        check(RevelationForging.hasActiveLonginus(first) && !RevelationForging.hasActiveAeglos(first),
+                "only Longinus art is selected after the first refinement");
         check(!longinus.matchesRequirements(context(player, first, longinusKey)), "cannot apply first stage twice");
         check(!aeglos.matchesRequirements(context(player, first, longinusKey)), "Aeglos requires its own scroll");
         check(MODULE.equals(first.getOrCreateTag().getString(SLOT)), "Longinus kept the module");
         var second = craft(aeglos, nativeAeglos, player, first, "the_tip_of_the_aeglos", longinusKey, aeglosKey);
         check("aeglos".equals(RevelationBladeState.installedStage(second)), "Aeglos installed as level zero");
+        check(RevelationForging.hasActiveAeglos(second) && !RevelationForging.hasActiveLonginus(second),
+                "only Aeglos art is selected after the second refinement");
         check(!second.getOrCreateTag().contains(SLOT + ":" + RevelationBladeState.LONGINUS),
                 "Aeglos upgrade removed the prior same-group stage");
         check(!longinus.matchesRequirements(context(player, second, longinusKey, aeglosKey)), "no downgrade path");
