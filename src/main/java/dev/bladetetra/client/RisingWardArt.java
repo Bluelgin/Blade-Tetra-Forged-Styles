@@ -7,228 +7,242 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import mods.flammpfeil.slashblade.client.renderer.model.BladeModelManager;
 import mods.flammpfeil.slashblade.client.renderer.model.obj.Face;
+import mods.flammpfeil.slashblade.client.renderer.model.obj.WavefrontObject;
 import mods.flammpfeil.slashblade.client.renderer.util.BladeRenderState;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
+import org.joml.Vector4f;
+
+import java.util.function.BiFunction;
 
 import static dev.bladetetra.client.RisingWardVfx.*;
 import static dev.bladetetra.client.RisingWardWeave.*;
-import static dev.bladetetra.combat.RisingWardGeometry.HEIGHT;
+import static dev.bladetetra.combat.RisingWardGeometry.*;
 
-/** The uppercut is the original Resharped crescent; its two brush trails become pressure membranes. */
+/** One Resharped Drive writes a cut into the ground. Nothing draws the height of the volume. */
 final class RisingWardArt {
-    private static final ResourceLocation SLASH=new ResourceLocation("slashblade","model/util/slash.obj");
+    static final int PASSES=5;
+    // The actual 1.20.1 DriveRenderer uses this base group + luminous texture. Never spawn EntityDrive:
+    // duplicating its attack would give the inscription a second projectile hit.
+    private static final ResourceLocation DRIVE=new ResourceLocation("slashblade","model/util/drive.obj");
+    private static final ResourceLocation DRIVE_TEXTURE=new ResourceLocation("slashblade","model/util/ss.png");
     private static final ResourceLocation BRUSH=new ResourceLocation("slashblade","model/util/slash.png");
+
     private static final class Layers extends RenderType {
-        static final RenderType INK=pane("rising_ward_ink",false), LIGHT=pane("rising_ward_light",true);
-        static RenderType pane(String name,boolean glow) {
-            return create(name,DefaultVertexFormat.POSITION_COLOR,VertexFormat.Mode.QUADS,8192,false,!glow,
+        static final RenderType INK=plain("rising_ward_cut",false), LIGHT=plain("rising_ward_glints",true);
+        static final RenderType WAKE=create("rising_ward_brush",DefaultVertexFormat.POSITION_COLOR_TEX,
+                VertexFormat.Mode.QUADS,8192,false,false,CompositeState.builder()
+                        .setShaderState(POSITION_COLOR_TEX_SHADER).setCullState(NO_CULL)
+                        .setTextureState(new TextureStateShard(BRUSH,false,false))
+                        .setTransparencyState(LIGHTNING_TRANSPARENCY).setWriteMaskState(COLOR_WRITE)
+                        .createCompositeState(false));
+        static RenderType plain(String n,boolean glow) {
+            return create(n,DefaultVertexFormat.POSITION_COLOR,VertexFormat.Mode.QUADS,8192,false,false,
                     CompositeState.builder().setShaderState(POSITION_COLOR_SHADER).setCullState(NO_CULL)
                             .setTransparencyState(glow?LIGHTNING_TRANSPARENCY:TRANSLUCENT_TRANSPARENCY)
                             .setWriteMaskState(COLOR_WRITE).createCompositeState(false));
         }
-        private Layers() {super("ward",DefaultVertexFormat.POSITION_COLOR,VertexFormat.Mode.QUADS,256,false,false,()->{},()->{});}
+        private Layers(){super("ward",DefaultVertexFormat.POSITION_COLOR,VertexFormat.Mode.QUADS,256,false,false,()->{},()->{});}
     }
     static RenderType layer(int pass) {
-        return switch(pass) {
+        return switch(pass){
             case 0->Layers.INK;
-            case 1->Layers.LIGHT;
-            case 2->BladeRenderState.getSlashBladeBlendColorWrite(BRUSH);
-            default->BladeRenderState.getSlashBladeBlendLuminous(BRUSH);
+            case 1->Layers.WAKE;
+            case 2->Layers.LIGHT;
+            case 3->BladeRenderState.getSlashBladeBlendColorWrite(DRIVE_TEXTURE);
+            default->BladeRenderState.getSlashBladeBlendLuminous(DRIVE_TEXTURE);
         };
     }
-    static void draw(int pass,PoseStack pose,VertexConsumer out,Ward w,double time,double strength,int quality,boolean high) {
-        // Keep dark blades dark in the underpainting, but give even black ink a readable rim.
-        int hue=w.rgb, ink=mix(0x0b1326,hue,.29), light=mix(hue,0xc6ddff,.25), hot=mix(light,0xfff7e4,high?.78:.48);
-        if(pass>=2) { nativeInk(pass,pose,out,w,time,strength,light,hot); return; }
-        var mesh=new Surface(out,pose.last().pose(),w,time,strength,ink,light,hot);
-        for(Wall wall:WALLS) {
-            int n=(wall.side?12:5)+(wall.side?4:2)*quality;
-            if(pass==0)mesh.veil(wall,n);
-            mesh.track(wall,n,pass==1);
-            if(pass==1) {
-                mesh.brush(wall,n,false);
-                if(wall.side && quality>0)mesh.brush(wall,n,true);
-                for(Impact hit:w.hits) if(hit.face()==wall)mesh.contact(hit,quality);
-            }
-        }
+
+    static void draw(int pass,PoseStack pose,VertexConsumer out,Ward w,double t,double opacity,int quality,boolean high) {
+        int ink=mix(0x0b1321,w.rgb,.32), light=mix(w.rgb,0xcadfff,.25);
+        int hot=mix(light,0xfff4de,high?.72:.45);
+        if(pass>=3){drive(pass,pose,out,w,t,opacity,ink,light,hot,quality,high);return;}
+        new Cut(out,pose.last().pose(),w,t,opacity,ink,light,hot).draw(pass,quality);
     }
-    /** All vertices in this helper are local to the server's exact yaw-aligned corridor. */
-    private static final class Surface {
-        final VertexConsumer out; final Matrix4f matrix; final Ward ward;
-        final double time,fade; final int ink,light,hot;
-        Surface(VertexConsumer out,Matrix4f matrix,Ward w,double t,double fade,int ink,int light,int hot) {
-            this.out=out;this.matrix=matrix;ward=w;time=t;this.fade=fade;this.ink=ink;this.light=light;this.hot=hot;
+
+    private static final class Cut {
+        final VertexConsumer out;final Matrix4f matrix;final Ward ward;final double t,opacity;
+        final int ink,light,hot;
+        Cut(VertexConsumer out,Matrix4f matrix,Ward ward,double t,double opacity,int ink,int light,int hot){
+            this.out=out;this.matrix=matrix;this.ward=ward;this.t=t;this.opacity=opacity;
+            this.ink=ink;this.light=light;this.hot=hot;
         }
-        void p(Wall face,double u,double y,double outward,int color,double alpha) {
-            out.vertex(matrix,(float)face.x(u,outward),(float)y,(float)face.z(u,outward))
-                    .color(color>>16&255,color>>8&255,color&255,(int)Math.round(255*sat(fade*alpha))).endVertex();
+        void point(double x,double y,double z,int c,double a) {
+            out.vertex(matrix,(float)x,(float)y,(float)z).color(c>>16&255,c>>8&255,c&255,alpha(a)).endVertex();
         }
-        void veil(Wall f,int n) {
-            // Wide translucent ink near the cut, clear above, no opaque box between the viewer and the mob.
-            for(int i=0;i<n;i++) for(int row=0;row<4;row++) {
-                double a=f.length()*i/n,b=f.length()*(i+1)/n, low=row*.25,high=(row+1)*.25;
-                film(f,a,low);film(f,b,low);film(f,b,high);film(f,a,high);
+        int alpha(double a){return (int)Math.round(255*sat(opacity*a));}
+        void ground(double x,double z,int c,double a){
+            point(x,ward.floor(x,z),z,c,a);
+        }
+        void paint(double x,double z,int c,double a,double u,double v){
+            out.vertex(matrix,(float)x,(float)ward.floor(x,z)+.003f,(float)z)
+                    .color(c>>16&255,c>>8&255,c&255,alpha(a)).uv((float)u,(float)v).endVertex();
+        }
+        void draw(int pass,int quality) {
+            double back=openedRear(t),front=bladeFront(t);
+            if(front>back){
+                // Clip the last segment at the actual tip even at low quality: no glowing empty space ahead.
+                int slices=Math.max(2,(int)Math.ceil((front-back)*(quality>0?3.8:2.3)));
+                for(int k=0;k<slices;k++){
+                    double a=back+(front-back)*k/slices,b=back+(front-back)*(k+1)/slices;
+                    if(pass!=1 && t<OPEN_TICKS)centre(pass,a,b);
+                    for(int sign=-1;sign<=1;sign+=2) {
+                        bank(pass,a,b,sign);
+                    }
+                }
+                if(pass==2){endMark(REAR);endMark(FRONT);}
+            }
+            if(pass==2) for(Impact h:ward.hits) {
+                double age=t-h.tick();if(age>=0&&age<CONTACT_TICKS)contact(h,age,quality);
             }
         }
-        void film(Wall f,double u,double v) {
-            double z=f.z(u,0), raise=reveal(time,z), base=ward.foot(f,u);
-            double y=base+(HEIGHT-base)*v, pinch=0, gap=0;
-            for(Impact hit:ward.hits) if(hit.face()==f) {
-                double age=time-hit.tick(),du=u-hit.u(),dv=y-hit.v();
-                if(hit.blocked())pinch+=press(Math.sqrt(du*du+dv*dv),age);
-                else gap=Math.max(gap,tear(du,dv,age));
+        void centre(int pass,double a,double b) {
+            if(scar(a,t)+scar(b,t)<.006)return;
+            double wa=.016+.038*scar(a,t),wb=.016+.038*scar(b,t);
+            double aa=scar(a,t),ab=scar(b,t);
+            if(pass==0){wa*=1.85;wb*=1.85;}
+            int c=pass==0?ink:hot;double alpha=pass==0?.73:.93;
+            ground(-wa,a,c,alpha*aa);ground(-wb,b,c,alpha*ab);
+            ground(wb,b,c,alpha*ab);ground(wa,a,c,alpha*aa);
+        }
+        void bank(int pass,double a,double b,int sign) {
+            double fa=split(a,t),fb=split(b,t);
+            if(fa+fb<.004)return;
+            bankPoint(pass,a,sign,fa,false);bankPoint(pass,b,sign,fb,false);
+            bankPoint(pass,b,sign,fb,true);bankPoint(pass,a,sign,fa,true);
+        }
+        void bankPoint(int pass,double z,int side,double f,boolean outer) {
+            double u=sat((z-REAR)/(FRONT-REAR)), x=side*f*HALF_WIDTH;
+            double wet=fresh(f), visible=edgeAlpha(f);
+            double taper=.32+.68*Math.sin(Math.PI*u);
+            // An uneven brush on either bank, not two identical neon rails.
+            double grain=.56+.27*Math.sin(3.21*z+side*1.7)+.17*Math.sin(7.1*z-side*2.4);
+            double breath=.92+.08*Math.sin(t*.106-z*1.27+side*.7);
+            double press=0,breach=0;
+            for(Impact hit:ward.hits) if(hit.face().side && hit.face().sign==side) {
+                double dt=t-hit.tick();
+                if(hit.blocked())press=Math.max(press,RisingWardWeave.press(Math.abs(z-hit.z()),dt));
+                else breach=Math.max(breach,tear(z-hit.z(),0,dt));
             }
-            double dye=.46+.45*Math.sin(u*1.7-time*.10+v*5.4+f.ordinal()), side=f.side?1:.78;
-            double wet=.065+.27*(1-v)*(1-v)+.075*dye*Math.sin(v*Math.PI);
-            double displaced=-Math.min(.24,pinch)*Math.sin(v*Math.PI);
-            p(f,u,y,displaced,mix(ink,light,.12+.29*v+.18*dye),raise*side*wet*(1-.85*gap));
+            if(pass==0){
+                double spread=(.07+.07*grain+.13*wet)*taper;
+                ground(x+side*(outer?spread*.54:-spread),z,ink,visible*(outer?.29:.64));return;
+            }
+            if(pass==1){
+                double spread=(.21+.16*grain+.53*wet)*taper;
+                // Native slash.png supplies the actual ink fibres. During the split they trail INWARD.
+                double dx=outer?(.055+.12*wet)*taper:-spread;
+                double texU=side<0?.04+.93*u:.965-.91*u;
+                paint(x+side*(dx-press*.16),z,light,visible*breath*(.85+.45*wet)*(1-breach*.69),
+                        texU,outer?.16:.89);return;
+            }
+            double glint=.42+.38*grain+.36*wet+press;
+            // Thin core stays at the live boundary; contact can briefly pinch or tear its outward fringe.
+            double dx=(outer?1:-1)*(.014+.018*grain+.027*wet)*taper;
+            ground(x+side*dx,z,outer?light:hot,
+                    visible*glint*breath*(outer?.22:.82)*(1-.82*breach));
         }
-        void track(Wall f,int n,boolean glow) {
-            for(int i=0;i<n;i++) {
-                double a=f.length()*i/n,b=f.length()*(i+1)/n;
-                if(!glow) {footBand(f,a,b,-.15,.11,ink,.32,.24);continue;}
-                // Feather both sides of the foot cut, without displacing its exact collision seam.
-                footBand(f,a,b,-.18,-.02,light,0,.44);
-                footBand(f,a,b,-.024,.024,hot,.91,.91);
-                footBand(f,a,b,.024,.105,light,.46,0);
-                double za=f.z(a,0),zb=f.z(b,0);
-                // A thin, broken crest marks the true height from every direction, including the endcaps.
-                double ma=crest(a,f),mb=crest(b,f);
-                p(f,a,HEIGHT-.055,0,light,ma*.12*reveal(time,za));
-                p(f,b,HEIGHT-.055,0,light,mb*.12*reveal(time,zb));
-                p(f,b,HEIGHT,0,hot,mb*.64*reveal(time,zb));
-                p(f,a,HEIGHT,0,hot,ma*.64*reveal(time,za));
+        void endMark(double z) {
+            double f=split(z,t);if(f<=.12)return;
+            double w=f*HALF_WIDTH, drift=(z==FRONT?-1:1)*.16;
+            // Open calligraphic corners, not a closed rectangular magic circle.
+            for(int sign=-1;sign<=1;sign+=2){
+                ground(sign*w,z+drift,light,.10*f);ground(sign*(w-.018*f),z,hot,.57*f);
+                ground(sign*w*.51,z,light,0);ground(sign*(w-.043*f),z+.031*Math.signum(drift),light,.24*f);
             }
         }
-        double crest(double u,Wall f) {
-            double t=u/f.length(),corner=Math.pow(Math.abs(2*t-1),5);
-            return .19+.63*corner+.17*(.5+.5*Math.sin(u*4.8+time*.12+f.ordinal()));
-        }
-        void footBand(Wall f,double a,double b,double n0,double n1,int c,double a0,double a1) {
-            double ya=ward.foot(f,a)+.009,yb=ward.foot(f,b)+.009,ra=reveal(time,f.z(a,0)),rb=reveal(time,f.z(b,0));
-            p(f,a,ya,n0,c,ra*a0);p(f,b,yb,n0,c,rb*a0);p(f,b,yb,n1,c,rb*a1);p(f,a,ya,n1,c,ra*a1);
-        }
-        void brush(Wall f,int n,boolean echo) {
-            // The two wakes lean with the same cut, not evenly spaced lines or fence posts.
-            for(int i=0;i<n;i++) {
-                double a=(double)i/n,b=(double)(i+1)/n;
-                brushTip(f,a,false,echo);brushTip(f,b,false,echo);brushTip(f,b,true,echo);brushTip(f,a,true,echo);
-            }
-        }
-        void brushTip(Wall f,double t,boolean upper,boolean echo) {
-            double u=t*f.length(), base=ward.foot(f,u), rev=reveal(time,f.z(u,0));
-            double lobe=Math.pow(Math.max(0,Math.sin(Math.PI*t)),.88);
-            double drift=.055*Math.sin(time*.14+t*5+f.ordinal())*lobe;
-            double h=echo?.16+.26*t*t+.07*Math.sin(7*t):.13+.62*t*t+.04*Math.sin(5*t);
-            if(!f.side)h=.20+.29*t+.10*Math.sin(3.5*t+f.sign);
-            double y=base+(HEIGHT-base)*(h+drift)*(.3+.7*rev),width=(echo?.06:.13)*lobe;
-            p(f,u,y+(upper?1:-1)*width,.006,upper?hot:light,lobe*(echo?.28:.5)*(upper?.98:.05)*rev);
-        }
-        void contact(Impact hit,int quality) {
-            double age=time-hit.tick();
-            if(age<0||age>=CONTACT_TICKS)return;
-            double life=1-age/CONTACT_TICKS;
-            if(hit.blocked()) {
-                ring(hit,age,life,quality,false);
-                if(quality>0&&age>2.4)ring(hit,age-2.4,life*.59,quality,true);
+        void contact(Impact h,double age,int quality) {
+            double life=1-smooth(age/CONTACT_TICKS);
+            if(h.blocked()){
+                brokenRing(h,age,life,quality);
+                if(quality>0&&age>2.3)brokenRing(h,age-2.3,.42*life,quality);
             } else {
-                // The two tapered lips visibly open and recoil along a diagonal rather than making another ring.
-                int count=14;
-                for(int side:new int[]{-1,1}) for(int i=0;i<count;i++) {
-                    double a=-1+2d*i/count,b=-1+2d*(i+1)/count;
-                    lip(hit,a,side,false,age,life);lip(hit,b,side,false,age,life);
-                    lip(hit,b,side,true,age,life);lip(hit,a,side,true,age,life);
+                for(int side=-1;side<=1;side+=2) for(int j=0;j<10;j++){
+                    double a=-1+2*j/10d,b=-1+2*(j+1)/10d;
+                    lip(h,a,side,false,age,life);lip(h,b,side,false,age,life);
+                    lip(h,b,side,true,age,life);lip(h,a,side,true,age,life);
                 }
             }
         }
-        void ring(Impact hit,double age,double life,int q,boolean echo) {
-            double r=.16+age*.123; int n=q>0?32:20;
-            for(int i=0;i<n;i++) {
-                double a=2*Math.PI*i/n,b=2*Math.PI*(i+1)/n;
-                ringPoint(hit,a,r,life,false,echo);ringPoint(hit,b,r,life,false,echo);
-                ringPoint(hit,b,r,life,true,echo);ringPoint(hit,a,r,life,true,echo);
+        void local(Impact h,double du,double dy,double n,int c,double a){
+            Wall wall=h.face();
+            double x=h.x()+(wall.side?n*wall.sign:du),z=h.z()+(wall.side?du:n*wall.sign);
+            double y=h.y()+dy,base=ward.floor(x,z)+.014;
+            point(x,Math.max(base,y),z,c,a*sat(1-6*Math.max(0,base-y)));
+        }
+        void brokenRing(Impact h,double age,double life,int q){
+            // Two imperfect arcs bow INTO the contact like a brief pressure print. No hit: no vertical geometry.
+            int count=q>0?14:9;
+            for(int lobe=0;lobe<2;lobe++) for(int j=0;j<count;j++){
+                double a=j/(double)count,b=(j+1)/(double)count;
+                ring(h,lobe,a,false,age,life);ring(h,lobe,b,false,age,life);
+                ring(h,lobe,b,true,age,life);ring(h,lobe,a,true,age,life);
             }
         }
-        void ringPoint(Impact hit,double a,double r,double life,boolean outer,boolean echo) {
-            Wall f=hit.face();
-            double asymmetric=.48+.52*Math.abs(Math.sin(a*.5+.62));
-            double rad=r+(outer?1:-1)*(.025+.045*life)*asymmetric;
-            double raw=hit.u()+Math.cos(a)*rad*1.09,u=bound(raw,0,f.length());
-            double rawY=hit.v()+Math.sin(a)*rad*.82,y=bound(rawY,ward.foot(f,u)+.035,HEIGHT-.025);
-            double clip=sat(1-8*(Math.abs(raw-u)+Math.abs(rawY-y)));
-            p(f,u,y,.013-.115*life*Math.sin((y/HEIGHT)*Math.PI),outer?light:hot,
-                    life*asymmetric*clip*(outer?.22:.96)*(echo?.65:1));
+        void ring(Impact h,int lobe,double u,boolean out,double age,double life) {
+            double a=(lobe==0?-.62:2.66)+u*(lobe==0?2.98:2.52);
+            double weight=Math.sin(Math.PI*u), radius=.115+.77*(1-Math.exp(-age*.22));
+            double r=radius+(out?1:-1)*(.018+.037*life)*weight;
+            local(h,Math.cos(a)*r,Math.sin(a)*r*.71,-.115*life*weight+(out?.03:0),
+                    out?light:hot,life*weight*(out?.19:.98));
         }
-        void lip(Impact hit,double t,int sign,boolean outer,double age,double life) {
-            Wall f=hit.face(); double shape=Math.max(0,1-t*t);
-            double widen=.024+Math.sin((1-life)*Math.PI)*.25;
-            double along=t*(.65+.49*smooth(age/3.1)),cross=sign*(widen+ (outer?.105:0))*shape;
-            double raw=hit.u()+.46*along+.89*cross,u=bound(raw,0,f.length());
-            double y=bound(hit.v()+.89*along-.46*cross,ward.foot(f,u)+.025,HEIGHT-.025);
-            p(f,u,y,.03+shape*life*(outer?.055:.13),outer?light:hot,shape*life*(outer?.22:1));
+        void lip(Impact h,double u,int side,boolean outer,double age,double life){
+            double tip=Math.max(0,1-u*u), along=u*(.31+.47*smooth(age/2.7));
+            double cross=side*(.019+.16*Math.sin(Math.PI*sat(age/CONTACT_TICKS))+(outer?.09:0))*tip;
+            local(h,.48*along+.88*cross,.88*along-.48*cross,-.10*life-.07*tip,
+                    outer?light:hot,life*tip*(outer?.15:1));
         }
+    }
+
+    // Fade the two tips and let the native crest carry the most light. The stock drive.obj's positive
+    // local Z is its leading edge; neither the yaw convention nor the native mesh is mirrored.
+    private static final BiFunction<Vector4f,Integer,Integer> RIDGE=(pos,a)->
+            (int)Math.round(a*(.21+.79*smooth((pos.z()-28)/89)));
+    private static void drive(int pass,PoseStack p,VertexConsumer out,Ward w,double t,double opacity,
+                              int ink,int light,int hot,int quality,boolean high){
+        double visible=driveAlpha(t)*opacity;if(visible<.008)return;
+        WavefrontObject mesh=BladeModelManager.getInstance().getModel(DRIVE);
+        if(mesh==null)return;
+        var previousAlpha=Face.alphaOverride;var previousUv=Face.uvOperator;
+        try{
+            Face.resetAlphaOverride();Face.setUvOperator(1,1,0,0);
+            int body=pass==3?mix(ink,w.rgb,.54):light;
+            if(pass==4&&quality>0&&t>1.15&&t<TRAVEL_TICKS+1){
+                // A single short, low-energy exposure follows it; never summon another damaging entity.
+                drivePose(p,out,mesh,w,t-.62,body,visible*.15,.88);
+            }
+            if(pass==4)Face.setAlphaOverride(RIDGE);
+            drivePose(p,out,mesh,w,t,body,visible*(pass==3?.66:.94),1);
+            if(pass==4&&high&&quality>0)
+                drivePose(p,out,mesh,w,t,hot,visible*.68,.86);
+        }finally{Face.setAlphaOverride(previousAlpha);Face.uvOperator=previousUv;}
+    }
+    private static void drivePose(PoseStack p,VertexConsumer out,WavefrontObject mesh,Ward w,
+                                  double t,int c,double a,double inner){
+        double birth=smooth(t/2.25),z=bladeFront(t),rise=sat(t/TRAVEL_TICKS);
+        double sx=(.0053+.0058*birth)*inner,sz=(.0064+.0042*birth)*inner;
+        double roll=-35-36*birth-8*rise; // the cut stands up as it leaves the native upper slash
+        double x=.29*(1-birth),base=w.floor(0,z);
+        // The lowest crescent horn skims the ground while its point lays the centre cut.
+        double y=base+.045+Math.abs(97*sx*Math.sin(Math.toRadians(roll)));
+        p.pushPose();
+        try{
+            p.translate(x,y,z);
+            // Cant the plane slightly toward the caster's viewpoint: edge-on a vertical Drive
+            // otherwise collapses to a stick in first person. Pivot at the same leading tip.
+            p.mulPose(Axis.YP.rotationDegrees((float)(-25+7*birth)));
+            p.mulPose(Axis.ZP.rotationDegrees((float)roll));
+            p.scale((float)sx,(float)(.012*inner),(float)sz);
+            p.translate(0,0,-130);
+            mesh.tessellatePart(out,p,LightTexture.FULL_BRIGHT,c&0xffffff|(int)Math.round(255*sat(a))<<24,"base");
+        }finally{p.popPose();}
     }
     private static int mix(int a,int b,double t) {
         return (int)(((a>>16)&255)*(1-t)+((b>>16)&255)*t)<<16 |
                 (int)(((a>>8)&255)*(1-t)+((b>>8)&255)*t)<<8 | (int)((a&255)*(1-t)+(b&255)*t);
     }
-
-    private static void nativeInk(int pass,PoseStack p,VertexConsumer out,Ward w,double age,double fade,int light,int hot) {
-        var mesh=BladeModelManager.getInstance().getModel(SLASH);
-        if(mesh==null)return;
-        var previousAlpha=Face.alphaOverride; var previousUv=Face.uvOperator;
-        try {
-            Face.setAlphaOverride(Face.alphaOverrideYZZ);
-            float travel=(float)(age<7?age/7:.62+.18*Math.sin(age*.14));
-            Face.setUvOperator(1,1,0,-.35F-.15F*travel);
-            int color=pass==2?mix(w.rgb,0x16142e,.22):light;
-            // One native upswing in the caster's near field. It hands off to the long side strokes.
-            if(age<8) {
-                double t=smooth(age/6.4);
-                p.pushPose();
-                try {
-                    p.translate(.41-.39*t,.32+.91*t,.32+.72*t);
-                    p.mulPose(Axis.YP.rotationDegrees(-65));
-                    p.mulPose(Axis.ZP.rotationDegrees((float)(-48+113*t)));
-                    stroke(p,out,mesh,color,fade*(1-smooth((age-3)/5)),.011+.009*t,.016);
-                } finally {p.popPose();}
-            }
-            for(Wall f:WALLS) if(f.side) {
-                double t=smooth((age-.6)/6), u=f.length()*(.30+.23*t), y=.47+1.15*t;
-                p.pushPose();
-                try {
-                    p.translate(f.x(u,.018),y,f.z(u,.018));
-                    p.mulPose(Axis.YP.rotationDegrees(-90));
-                    p.mulPose(Axis.ZP.rotationDegrees((float)(13+2.4*Math.sin(age*.11+f.sign))));
-                    // Elongate the authentic crescent across the *face*, not across the travel lane.
-                    stroke(p,out,mesh,color,fade*(.13+.78*t),.008+.021*t,.006+.003*t);
-                } finally {p.popPose();}
-            }
-            // A strong entrant carries a brief second brush cut through the wall, inward toward the lane.
-            for(Impact hit:w.hits) if(!hit.blocked()) {
-                double t=age-hit.tick(),life=1-t/9;
-                if(life<=0||t<0)continue;
-                Wall f=hit.face(); double depth=-.04-.68*smooth(t/7);
-                p.pushPose();
-                try {
-                    p.translate(f.x(hit.u(),depth),hit.v(),f.z(hit.u(),depth));
-                    if(f.side)p.mulPose(Axis.YP.rotationDegrees(-90));
-                    p.mulPose(Axis.ZP.rotationDegrees(61));p.mulPose(Axis.YP.rotationDegrees(24*f.sign));
-                    stroke(p,out,mesh,pass==2?color:hot,fade*life,.009,.004);
-                } finally {p.popPose();}
-            }
-        } finally {Face.setAlphaOverride(previousAlpha);Face.uvOperator=previousUv;}
-    }
-    private static void stroke(PoseStack pose,VertexConsumer out,
-            mods.flammpfeil.slashblade.client.renderer.model.obj.WavefrontObject mesh,
-            int color,double alpha,double length,double curvature) {
-        if(alpha<.012)return;
-        pose.mulPose(Axis.XP.rotationDegrees(-90)); pose.scale((float)length,.005F,(float)curvature);
-        pose.translate(0,0,65);
-        mesh.tessellatePart(out,pose,LightTexture.FULL_BRIGHT,color&0xffffff|(int)Math.round(255*sat(alpha))<<24,"base");
-    }
-    private RisingWardArt() {}
+    private RisingWardArt(){}
 }
