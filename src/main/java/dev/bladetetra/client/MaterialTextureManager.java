@@ -73,7 +73,7 @@ public final class MaterialTextureManager {
                     BladeTetra.MOD_ID, "model/util/durability_filled.obj");
     private static final int LOGICAL_ATLAS_SIZE = 128;
     private static final int GENERATED_ATLAS_SIZE = 256;
-    private static final String ART_REVISION = "blade-art-4-v2-material-surfaces";
+    private static final String ART_REVISION = "blade-art-7-polished-ingot-and-gem-faces";
     private static final ThreadLocal<Boolean> RENDERING_INTERNAL_PASS =
             ThreadLocal.withInitial(() -> false);
     static final Palette RAYSKIN_PALETTE =
@@ -169,16 +169,21 @@ public final class MaterialTextureManager {
             // purple foil layer. Enchantments and ItemStack.hasFoil are untouched.
             event.setEnableEffect(false);
         }
+        boolean ordinaryModel = ordinary && !namedParts.present() && namedBlade == null
+                && !dev.bladetetra.compat.revelation.RevelationForging.hasActiveAeglos(event.getStack());
+        if (TorchCastTip.pass(nativeTarget, polishedModel, ordinaryModel,
+                LegacyMaterialSurface.useOrdinary(theme, appearance.foxLegacy()))) {
+            TorchCastTip.draw(event);
+        }
         ResourceLocation texture = ensureTexture(
-                appearance, glowState, textureLayout, polishedModel,
-                !fishAssembly && !namedParts.present() && namedBlade == null);
+                appearance, glowState, textureLayout, polishedModel, ordinaryModel);
         if (texture == null) {
             event.setModel(InventoryBladeModel.withNativeTexture(event.getModel(), event.getTarget()));
             return;
         }
 
         ResourceLocation emissive = ensureEmissiveTexture(
-                event.getStack(), appearance, textureLayout, polishedModel);
+                event.getStack(), appearance, textureLayout, polishedModel, ordinaryModel);
         if (fishAssembly) {
             RENDERING_INTERNAL_PASS.set(true);
             try {
@@ -246,20 +251,26 @@ public final class MaterialTextureManager {
     private static synchronized ResourceLocation ensureEmissiveTexture(
             net.minecraft.world.item.ItemStack stack,
             MaterialAppearance appearance,
-            TextureLayout textureLayout, boolean polishedModel) {
+            TextureLayout textureLayout, boolean polishedModel, boolean ordinaryModel) {
         if (!ClientVisualConfig.ENABLE_EMISSIVE_TEXTURES.get()) {
             return null;
         }
 
         GlowState glowState = GlowState.fromStack(stack);
-        double materialIntensity = ClientVisualConfig.EMISSIVE_INTENSITY.get();
+        // V2 material art is pigment only; the old material mask does not belong on it.
+        double materialIntensity = usesAuthoredMaterialOnly(ordinaryModel, appearance, glowState)
+                ? 0.0D : ClientVisualConfig.EMISSIVE_INTENSITY.get();
         double soulIntensity = ClientVisualConfig.SOUL_GLOW_INTENSITY.get();
         if (materialIntensity <= 0.0D
                 && (glowState.soul() == SoulGlow.NONE || soulIntensity <= 0.0D)) {
             return null;
         }
 
+        boolean cleanGemBlade = OrdinaryMaterialFinish.usesCleanGemBlade(
+                ordinaryModel && LegacyMaterialSurface.useOrdinary(AwakenedWeaponArt.fromName(glowState.soul().name()),
+                        appearance.foxLegacy()), appearance.blade(), appearance.materialIds().blade());
         String signature = appearance.signature()
+                + "|clean-gem=" + cleanGemBlade
                 + "|tetra-material-revision="
                 + TetraMaterialVisualResolver.revision()
                 + "|" + ART_REVISION
@@ -288,7 +299,7 @@ public final class MaterialTextureManager {
                     glowState,
                     (float) materialIntensity,
                     (float) soulIntensity,
-                    textureLayout);
+                    textureLayout, cleanGemBlade);
             if (!visible) {
                 image.close();
                 MaterialTextureCache.markNoEmissive(signature);
@@ -320,7 +331,8 @@ public final class MaterialTextureManager {
             GlowState glowState,
             float materialIntensity,
             float soulIntensity,
-            TextureLayout textureLayout) {
+            TextureLayout textureLayout,
+            boolean cleanGemBlade) {
         boolean visible = false;
         float dormantScale = glowState.broken() ? 0.24F : 1.0F;
         for (int y = 0; y < image.getHeight(); y++) {
@@ -349,7 +361,8 @@ public final class MaterialTextureManager {
                         : atlasY;
                 MaterialStyle style = emissionStyleAt(
                         appearance, atlasX, atlasY);
-                int materialAlpha = style == null
+                // In stock crystals the emissive blade mask traces the same two facet seams.
+                int materialAlpha = style == null || cleanGemBlade && bladeCoordinates.valid()
                         ? 0
                         : Math.round(style.emissionAlpha(
                                 x, y, effectX, effectY,
@@ -641,7 +654,10 @@ public final class MaterialTextureManager {
         var appearance = MaterialAppearance.fromStack(blade);
         var glow = GlowState.fromStack(blade);
         boolean surfaceV2 = !dev.bladetetra.forging.NamedLegacyParts.fromStack(blade).present()
-                && dev.bladetetra.forging.NamedLegacyParts.bladeFromStack(blade) == null;
+                && dev.bladetetra.forging.NamedLegacyParts.bladeFromStack(blade) == null
+                && SaltyFishParts.blade(blade) == null && SaltyFishParts.saya(blade) == null
+                && SaltyFishParts.salvagedGuard(blade) == null
+                && !dev.bladetetra.compat.revelation.RevelationForging.hasActiveAeglos(blade);
         try (NativeImage world = MaterialTextureCache.readAtlas(resources);
                 NativeImage item = MaterialTextureCache.readAtlas(resources);
                 NativeImage combined = new NativeImage(world.getWidth(), world.getHeight() * 2, false)) {
@@ -657,6 +673,11 @@ public final class MaterialTextureManager {
         }
     }
 
+    private static boolean usesAuthoredMaterialOnly(boolean ordinaryModel, MaterialAppearance appearance, GlowState glow) {
+        return OrdinaryMaterialFinish.usesAuthoredMaterialOnly(ordinaryModel, glow.soul() != SoulGlow.NONE,
+                appearance.foxLegacy().present(), appearance.physicalComponentsMatch("potato"));
+    }
+
     private static void paintBaseAtlas(NativeImage image, MaterialAppearance appearance,
             GlowState glow, TextureLayout layout, ResourceManager resources, boolean polishedModel, boolean surfaceV2) {
         boolean polishedTemplate = RaisedCordAtlas.supportsTemplate(image);
@@ -664,7 +685,8 @@ public final class MaterialTextureManager {
         prepareItemBladeTemplate(image, layout);
         ForgedGuardPainter.prepareTexture(image);
         MaterialTextureCompositor.recolor(image, appearance, resources, layout,
-                theme, polishedModel && polishedTemplate, surfaceV2);
+                theme, polishedModel && polishedTemplate, surfaceV2,
+                usesAuthoredMaterialOnly(surfaceV2, appearance, glow));
         applyLegacyBaseArt(image, glow, layout);
         if (glow.soul() == SoulGlow.AKATSUKI) {
             AkatsukiArtPainter.apply(image, appearance, layout, glow.broken());
@@ -969,6 +991,7 @@ public final class MaterialTextureManager {
     private static synchronized void clearCache() {
         MaterialTextureCache.clear();
         SayaCordRender.clear();
+        TorchCastTip.clear();
         LegacyModelPartRenderer.clear();
         InventoryBladeModel.clear();
         AwakeningBladeGeometry.clear();

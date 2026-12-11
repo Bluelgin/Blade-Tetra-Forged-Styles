@@ -395,6 +395,7 @@ public final class BladeTechniqueHandler {
         WIND_CUT("wind_cut", ForgingImprovements.TECHNIQUE_WIND_CUT),
         FLYING_SWALLOW("flying_swallow", ForgingImprovements.TECHNIQUE_FLYING_SWALLOW),
         RISING_WARD("rising_ward", ForgingImprovements.TECHNIQUE_RISING_WARD),
+        TORCH_CAST("torch_cast", ForgingImprovements.TECHNIQUE_TORCH_CAST),
         FULL_MOON("full_moon", ForgingImprovements.TECHNIQUE_FULL_MOON),
         ZANSHIN("zanshin", ForgingImprovements.TECHNIQUE_ZANSHIN);
 

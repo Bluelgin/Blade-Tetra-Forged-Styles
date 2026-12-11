@@ -43,6 +43,48 @@ class OrdinaryMaterialFinishTest {
         }
     }
 
+    @Test void cleanGemFinishIsOnlyForStockOrdinaryGemBladeFaces() {
+        for (String gem : new String[] {"diamond", "emerald", "amethyst", "pristine_amethyst"}) {
+            assertTrue(OrdinaryMaterialFinish.usesCleanGemBlade(true, gem, gem));
+            assertTrue(OrdinaryMaterialFinish.usesCleanGemBlade(true, gem, "tetra:gem/" + gem));
+            assertFalse(OrdinaryMaterialFinish.usesCleanGemBlade(false, gem, "tetra:gem/" + gem));
+            assertFalse(OrdinaryMaterialFinish.usesCleanGemBlade(true, gem, "addon:gem/" + gem));
+        }
+        for (String other : new String[] {"iron", "refined_obsidian", "dragonsteel_ice", "infinity"}) {
+            assertFalse(OrdinaryMaterialFinish.usesCleanGemBlade(true, other, other));
+        }
+    }
+
+    @Test void authoredOnlyScopeExplicitlyProtectsNamedSoulFoxAndPotatoArt() {
+        assertTrue(OrdinaryMaterialFinish.usesAuthoredMaterialOnly(true, false, false, false));
+        assertFalse(OrdinaryMaterialFinish.usesAuthoredMaterialOnly(false, false, false, false));
+        assertFalse(OrdinaryMaterialFinish.usesAuthoredMaterialOnly(true, true, false, false));
+        assertFalse(OrdinaryMaterialFinish.usesAuthoredMaterialOnly(true, false, true, false));
+        assertFalse(OrdinaryMaterialFinish.usesAuthoredMaterialOnly(true, false, false, true));
+    }
+
+    @Test void removingLegacyTextureRetainsPaletteWithoutCracksOrTheirLight() {
+        for (String material : new String[] {"dragonsteel_fire", "dragonsteel_ice", "dragonsteel_lightning", "infinity"}) {
+            var legacy = MaterialStyleCatalog.styleFor(material);
+            var authored = legacy.withoutLegacyTexture();
+            assertEquals(legacy.palette(), authored.palette());
+            assertEquals(legacy.pattern(), authored.pattern());
+            assertSame(authored, authored.withoutLegacyTexture());
+            int base = legacy.palette().sample(.56f);
+            int oldVisible = 0, oldGlow = 0;
+            for (int y = 1; y < 31; y++) for (int x = 1; x < 63; x++) {
+                if (legacy.sampleBlade(.56f, x, y) != base) oldVisible++;
+                if (legacy.emissionAlpha(x, y, x, y, true) > 0) oldGlow++;
+                assertEquals(base, authored.sampleBlade(.56f, x, y));
+                assertEquals(base, authored.sample(.56f, x, y));
+                assertEquals(0, authored.emissionAlpha(x, y, x, y, true));
+                assertEquals(0, authored.emissionAlpha(x, y, x, y, false));
+            }
+            assertTrue(oldVisible > 0, material);
+            assertTrue(oldGlow > 0, material);
+        }
+    }
+
     @Test void invalidOrTransparentOverridesPreserveExactLegacyPixel() {
         assertSame(OrdinaryFinishSheet.EMPTY,OrdinaryFinishSheet.decode(128,1,(x,y)->0));
         var transparent=OrdinaryFinishSheet.decode(128,32*OrdinaryFinishSheet.Tile.values().length,(x,y)->0x00222222);

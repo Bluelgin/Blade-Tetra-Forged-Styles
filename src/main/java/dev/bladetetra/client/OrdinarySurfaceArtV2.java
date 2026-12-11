@@ -139,6 +139,15 @@ final class OrdinarySurfaceArtV2 {
 
         int referenceColor(int fallback) { return mid < 0 ? fallback : mid; }
 
+        /** Use the authored alloy's pigment without borrowing its old texture motif. */
+        Palette polishPigment(Palette foundation) {
+            if (dark < 0 && mid < 0 && light < 0) return foundation;
+            return new Palette(
+                    dark < 0 ? foundation.shadow() : Palette.lerp(foundation.shadow(), dark, .57f),
+                    mid < 0 ? foundation.mid() : Palette.lerp(foundation.mid(), mid, .73f),
+                    light < 0 ? foundation.highlight() : Palette.lerp(foundation.highlight(), light, .62f));
+        }
+
         int shade(int original, Part part, float u, float v) {
             if (pattern == null) return original;
             float grain = sample(part, u, v);
