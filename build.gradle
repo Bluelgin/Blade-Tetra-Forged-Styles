@@ -33,7 +33,7 @@ configurations {
     }
 }
 def developmentProfiles = [
-    'devTools', 'manualArtReview', 'namedIngotArtReview', 'bladeStorageSmoke', 'starterBladeReview',
+    'devTools', 'manualArtReview', 'namedIngotArtReview', 'aeglosArtReview', 'bladeStorageSmoke', 'starterBladeReview',
     'soulGuideReview', 'sakuraCombatSmoke', 'raikiriCombatSmoke', 'swordAuraHitSmoke',
     'lifengSmoke', 'customStyleInputReview', 'mirrorRitualReview', 'bloodBladeReview',
     'bloodThreadReview', 'artPreview', 'providerEffectSmoke', 'revelationCombatSmoke', 'deadThoughtRemovalSmoke',
@@ -56,6 +56,12 @@ minecraft {
                 property 'blade_tetra.saltyFishReview', 'true'
             }
             if (project.hasProperty('manualArtReview')) property 'blade_tetra.manualArtReview', 'true'
+            if (project.hasProperty('aeglosArtReview')) {
+                boolean withRevelation = project.hasProperty('revelationTest')
+                workingDirectory project.file(withRevelation ? 'build/aeglos-art-present' : 'build/aeglos-art-absent')
+                property 'blade_tetra.aeglosArtReview', 'true'
+                property 'blade_tetra.aeglosReviewProvider', withRevelation.toString()
+            }
             if (project.hasProperty('namedIngotArtReview')) {
                 workingDirectory project.file('build/named-ingot-art-review')
                 property 'blade_tetra.namedIngotArtReview', 'true'
@@ -221,7 +227,7 @@ minecraft {
             if (project.hasProperty('starterBladeReview') || project.hasProperty('saltyFishReview')) {
                 args '--width', '1440', '--height', '900'
             }
-            if (project.hasProperty('namedIngotArtReview')) {
+            if (project.hasProperty('namedIngotArtReview') || project.hasProperty('aeglosArtReview')) {
                 args '--width', '1600', '--height', '1000'
             }
             if (project.hasProperty('bloodBladeReview')) {
