@@ -35,7 +35,7 @@ REQUIRED_MARKERS = (
     "BLADE_EXPORT_CAPABILITY_CONTRACT_PASS",
     "BLADE_EXPORT_SPIRIT_ISOLATION_PASS",
 )
-CURSE_IDS = {"1.9.63": "8018222", "1.9.65": "8090912"}
+CURSE_IDS = {"1.9.63": "8018222", "1.9.65": "8090912", "1.9.67": "9864144"}
 # Pinned against the official Forge 1.20.1 download index; never trust a mirror's own digest.
 FORGE_INSTALLER_SHA1 = {"1.20.1-47.4.0": "b73203963ea70aee0c38dc58de1f6d16a766605b"}
 

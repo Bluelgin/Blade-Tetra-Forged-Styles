@@ -14,6 +14,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Guards the actual locked dependency contract, without booting a Minecraft world. */
 class SlashBladeLifecycleContractTest {
+    private static final String STATE = "mods/flammpfeil/slashblade/capability/slashblade/ISlashBladeState.class";
+
     private static Set<String> calls(String resource, String method) throws Exception {
         Set<String> calls = new HashSet<>();
         try (InputStream bytes = SlashBladeLifecycleContractTest.class.getClassLoader().getResourceAsStream(resource)) {
@@ -35,16 +37,19 @@ class SlashBladeLifecycleContractTest {
     }
 
     @Test void updateComboReallyCommitsClockAndClickAndHonorsCancellation() throws Exception {
-        var calls = calls("mods/flammpfeil/slashblade/capability/slashblade/ISlashBladeState.class", "updateComboSeq");
-        assertTrue(calls.containsAll(Set.of("post", "isCanceled", "setComboSeq", "setLastActionTime", "clickAction")));
+        var update = calls(STATE, "updateComboSeq");
+        assertTrue(update.contains("clickAction"));
+        var commit = update.contains("applyComboSeq") ? calls(STATE, "applyComboSeq") : update;
+        assertTrue(commit.containsAll(Set.of("post", "isCanceled", "setComboSeq", "setLastActionTime")));
     }
 
     @Test void inventoryOwnsTicksAndTimeoutResolutionOwnsFurtherCommits() throws Exception {
         // The inventory lambda has an obfuscated/generated name; scan the class, not a guessed name.
         assertTrue(calls("mods/flammpfeil/slashblade/item/ItemSlashBlade.class", null)
                 .containsAll(Set.of("resolvCurrentComboState", "tickAction")));
-        assertTrue(calls("mods/flammpfeil/slashblade/capability/slashblade/ISlashBladeState.class",
-                "resolvCurrentComboStateTicks")
-                .containsAll(Set.of("getTimeoutMS", "getNextOfTimeout", "updateComboSeq")));
+        var entry = calls(STATE, "resolvCurrentComboStateTicks");
+        var timeout = entry.contains("resolveCurrentComboStateTicks")
+                ? calls(STATE, "resolveCurrentComboStateTicks") : entry;
+        assertTrue(timeout.containsAll(Set.of("getTimeoutMS", "getNextOfTimeout", "updateComboSeq")));
     }
 }
