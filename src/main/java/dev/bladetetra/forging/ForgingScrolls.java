@@ -18,6 +18,7 @@ public final class ForgingScrolls {
         FLYING_SWALLOW,
         RISING_WARD,
         TORCH_CAST,
+        QUIET_DRAW,
         FULL_MOON,
         ZANSHIN,
         BLACK_FOX,
@@ -90,6 +91,9 @@ public final class ForgingScrolls {
                     0x447D77,
                     List.of(3, 9, 7, 12),
                     "slashblade/technique/rising_ward");
+            case QUIET_DRAW -> scroll(
+                    "blade_tetra.quiet_draw", 0xD6E4DA, 0x38706D,
+                    List.of(4, 8, 6, 1), "slashblade/technique/quiet_draw");
             case TORCH_CAST -> scroll(
                     "blade_tetra.torch_cast",
                     0xE9DAA8,

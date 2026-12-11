@@ -123,6 +123,7 @@ public final class ModItems {
                         output.accept(ForgingScrolls.create(ForgingScrolls.Kind.FLYING_SWALLOW));
                         output.accept(ForgingScrolls.create(ForgingScrolls.Kind.RISING_WARD));
                         output.accept(ForgingScrolls.create(ForgingScrolls.Kind.TORCH_CAST));
+                        output.accept(ForgingScrolls.create(ForgingScrolls.Kind.QUIET_DRAW));
                         SmithingLore.CLUES.forEach(clue ->
                                 output.accept(SmithingClueItem.create(clue)));
                         output.accept(SAYA_PATTERN_BLACK_GOLD.get());

@@ -33,6 +33,7 @@ public final class NativeBladeActionObserver {
             }
             RisingWard.committed(p, state);
             TorchCast.committed(p, state);
+            dev.bladetetra.combat.QuietDraw.committed(p, state);
         }
     }
     public static Consumer<Entity> observe(Consumer<Entity> nativeAttack) {

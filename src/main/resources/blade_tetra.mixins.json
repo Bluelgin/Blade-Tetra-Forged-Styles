@@ -26,6 +26,7 @@
     "SpeedEfficiencySummonedSwordMixin",
     "PhantomTorchSpawnMixin",
     "PhantomTorchImpactMixin",
+    "QuietDrawVibrationMixin",
     "SpeedEfficiencySuperSaMixin",
     "HeavyRainSwordSafetyMixin",
     "FusionComboTickMixin",
