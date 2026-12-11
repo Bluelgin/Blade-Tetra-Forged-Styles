@@ -6,12 +6,7 @@
   "materialSlotCount": 1,
   "displayType": "improvement",
   "preview": "applicable",
-  "glyph": {
-    "textureLocation": "blade_tetra:textures/gui/workbench_parts.png",
-    "textureX": 62,
-    "textureY": 102,
-    "tint": "64A69F"
-  },
+  "glyph": {"textureLocation": "blade_tetra:textures/gui/technique_glyphs.png", "textureX": 22, "textureY": 2},
   "translation": {
     "integrity": -1
   },
