@@ -33,6 +33,8 @@ final class MaterialTextureCompositor {
         boolean newArt = ordinary && !completePotato && polished && surfaceV2;
         var authored = newArt ? OrdinarySurfaceArtV2.get(resourceManager) : OrdinarySurfaceArtV2.EMPTY;
         var ids = appearance.materialIds();
+        var polish = PolishedBladeSurface.finish(authoredMaterialOnly && newArt,
+                appearance.blade(), ids.blade());
         boolean cleanGemBlade = OrdinaryMaterialFinish.usesCleanGemBlade(ordinary && surfaceV2,
                 appearance.blade(), ids.blade());
         var bladeArt = authored.forMaterial(appearance.blade(), ids.blade());
@@ -90,6 +92,8 @@ final class MaterialTextureCompositor {
         // v1 flats, stable's structural rings and incomplete pack overrides still need their painted wrap.
         DyeColor flatWrapDye = RaisedCordAtlas.physicalCord(polished && ordinary && !completePotato,
                 appearance.tsukaProfile(), finishes) ? null : tsukaWrapColor;
+        var ingotPigment = polish == PolishedBladeSurface.Finish.INGOT
+                ? bladeArt.polishPigment(blade.palette()) : blade.palette();
         var bladeFinish = OrdinaryMaterialFinish.forPart(finishes, appearance.blade(), blade, fox.blade() == FoxLegacyParts.Color.NONE);
         var sayaFinish = OrdinaryMaterialFinish.forPart(finishes, appearance.saya(), saya, fox.saya() == FoxLegacyParts.Color.NONE);
         var guardFinish = OrdinaryMaterialFinish.forPart(finishes, appearance.tsuba(), tsuba, fox.tsuba() == FoxLegacyParts.Color.NONE);
@@ -135,12 +139,17 @@ final class MaterialTextureCompositor {
                                 blade.palette(),
                                 bladeX,
                                 bladeY);
-                        if (!cleanGemBlade) {
+                        if (!cleanGemBlade && polish == PolishedBladeSurface.Finish.UNCHANGED) {
                             if (!authoredMaterialOnly) structuredColor = bladeFinish.blade(structuredColor, bladeX, bladeY);
                             // The cutting edge and thin highlight remain the blade-profile artist's work.
                             if (bladeY < 26.3f) structuredColor = bladeArt.shade(structuredColor, Part.BLADE,
                                     (bladeX - 1f) / 62f, (bladeY - 1f) / 30f);
                         }
+                        structuredColor = switch (polish) {
+                            case INGOT -> PolishedBladeSurface.ingot(structuredColor, ingotPigment, bladeX, bladeY);
+                            case GEM -> GemBladePolish.shade(structuredColor, blade, tone, bladeX, bladeY, appearance.blade());
+                            case UNCHANGED -> structuredColor;
+                        };
                         structuredColor = applyBladeFormComposition(
                                 structuredColor,
                                 blade.palette(),

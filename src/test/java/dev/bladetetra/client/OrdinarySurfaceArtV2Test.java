@@ -52,6 +52,18 @@ class OrdinarySurfaceArtV2Test {
         assertNotEquals(oak.sample(Part.BLADE, .19f, .43f), oak.sample(Part.SAYA, .19f, .43f));
     }
 
+    @Test void authoredPigmentsKeepLookalikeIngotsDistinguishableWithoutTheirGrain() throws Exception {
+        var forms = catalogue();
+        for (String[] pair : new String[][]{{"bronze", "constantan"}, {"invar", "nickel"},
+                {"lumium", "refined_glowstone"}, {"silver", "tin"}}) {
+            var a = forms.get(pair[0]).polishPigment(MaterialStyleCatalog.styleFor(pair[0]).palette());
+            var b = forms.get(pair[1]).polishPigment(MaterialStyleCatalog.styleFor(pair[1]).palette());
+            assertNotEquals(a.mid(), b.mid(), String.join(" / ", pair));
+            assertNotEquals(PolishedBladeSurface.ingot(0x7f7f7f, a, 32, 15),
+                    PolishedBladeSurface.ingot(0x7f7f7f, b, 32, 15), String.join(" / ", pair));
+        }
+    }
+
     @Test void malformedResourceEntriesCannotPoisonAWholeAtlas() {
         var bad = JsonParser.parseString("{\"motif\":\"BOGUS\",\"scale\":1,\"relief\":0.2,\"bias\":0}").getAsJsonObject();
         assertThrows(IllegalArgumentException.class, () -> OrdinarySurfaceArtV2.readSurface("iron", bad));
