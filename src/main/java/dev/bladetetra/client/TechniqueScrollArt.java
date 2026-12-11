@@ -20,7 +20,9 @@ import net.minecraftforge.fml.common.Mod;
 import se.mickelus.tetra.blocks.scroll.ScrollItem;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 /** Visual-only routing for native Tetra scroll stacks, including already-saved copies. */
 @Mod.EventBusSubscriber(modid = BladeTetra.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
@@ -30,7 +32,12 @@ public final class TechniqueScrollArt {
             "blade_tetra.flying_swallow", "flying_swallow",
             "blade_tetra.rising_ward", "rising_ward",
             "blade_tetra.torch_cast", "torch_cast",
-            "blade_tetra.quiet_draw", "quiet_draw");
+            "blade_tetra.quiet_draw", "quiet_draw",
+            "blade_tetra.salty_fish", "salty_fish");
+    private static final Set<String> SALTY_FISH_SCHEMATICS = Set.of(
+            "tetra:slashblade/fish_blade_standard", "tetra:slashblade/fish_blade_iaido",
+            "tetra:slashblade/fish_blade_short", "tetra:slashblade/fish_blade_long",
+            "tetra:slashblade/fish_saya");
 
     @SubscribeEvent
     public static void register(ModelEvent.RegisterAdditional event) {
@@ -60,6 +67,13 @@ public final class TechniqueScrollArt {
         String slug = SLUGS.get(entry.getString("key"));
         if (slug == null) return null;
         var unlocks = entry.getList("schematics", Tag.TAG_STRING);
+        // This single scroll unlocks several forging parts, unlike a single-technique scroll.
+        if ("salty_fish".equals(slug)) {
+            if (unlocks.size() != SALTY_FISH_SCHEMATICS.size()) return null;
+            var found = new HashSet<String>();
+            for (int i = 0; i < unlocks.size(); i++) found.add(unlocks.getString(i));
+            return SALTY_FISH_SCHEMATICS.equals(found) ? slug : null;
+        }
         return unlocks.size() == 1 && ("tetra:slashblade/technique/" + slug).equals(unlocks.getString(0))
                 ? slug : null;
     }

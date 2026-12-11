@@ -1,4 +1,4 @@
-"""Four original 16x16 *transparent* accessory layers for Tetra's native scroll model.
+"""Original 16x16 *transparent* accessory layers for Tetra's native scroll model.
 No Tetra image is copied to the distributable assets. To render an optional PRIVATE
 comparison (not an asset), pass --reference /path/to/tetra.jar.
 """
@@ -52,9 +52,20 @@ ART = {
          "m...djb.",
          ".....bjb",
          "......ds")),
+    # A dried silver fish tied under the existing sash. Brassy eye and rigid forked tail.
+    "salty_fish": (
+        (4,5),{"k":"315460","s":"527781","m":"789C9E","l":"A7C5BE","h":"D6DCCC","e":"E6C581","b":"997D50","r":"D4AE73"},
+        (".....r......",
+         ".....b......",
+         ".....r....k.",
+         "..kllmb..ks.",
+         ".khelmmksm..",
+         "khsllmsskk..",
+         "..smsskk.ks.",
+         "...skk.....k")),
 }
-TITLES=("飞燕","断潮","投灯","敛声")
-RIBBONS=("496C8E","447D77","AD6729","38706D")
+TITLES=("飞燕","断潮","投灯","敛声","咸鱼")
+RIBBONS=("496C8E","447D77","AD6729","38706D","487B82")
 
 def hx(s):
     return tuple(bytes.fromhex(s))
@@ -85,23 +96,23 @@ def reference(o,png,jar):
         im=material[m].copy();im.alpha_composite(b);return im
     fnt="/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"
     font=lambda n:ImageFont.truetype(fnt,n,index=2)
-    proof=Image.new("RGB",(956,642),"#192124")
+    proof=Image.new("RGB",(1186,642),"#192124")
     draw=ImageDraw.Draw(proof)
     def label(x,y,s,size,color,anchor="lm"):
         draw.text((x,y),s,anchor=anchor,font=font(size),fill=color)
     def icon(x,y,mul,im):
         im=im.resize((16*mul,16*mul),Image.Resampling.NEAREST)
         proof.paste(im,(x,y),im)
-    label(32,40,"把剑诀系回 Tetra 的卷轴",35,"#E7E5D8")
+    label(32,40,"把饰件系回 Tetra 的卷轴",35,"#E7E5D8")
     label(33,84,"真纹理离线合成   /   相同纸色、相同绑带，左为原卷，右为加上小饰件。",16,"#ADBABB")
-    draw.line((32,107,924,107),fill="#425058")
+    draw.line((32,107,1154,107),fill="#425058")
     for i,(k,im) in enumerate(png.items()):
         x=32+i*230
         label(x+101,142,TITLES[i],28,"#E2D2A5","mm")
         draw.rounded_rectangle((x,173,x+210,337),radius=12,fill="#283236")
         orig=tex(2,i); styled=orig.copy();styled.alpha_composite(im)
         icon(x+6,192,6,orig);icon(x+110,192,6,styled)
-        label(x+53,315,"原卷",13,"#A5B4B6","mm");label(x+160,315,"剑诀",13,"#DDD7B9","mm")
+        label(x+53,315,"原卷",13,"#A5B4B6","mm");label(x+160,315,"新外观",13,"#DDD7B9","mm")
         # Same layer must cover both built-in paper types as well, without redrawing either.
         for m in (0,1):
             cx=x+(m*89)+22
@@ -114,7 +125,7 @@ def reference(o,png,jar):
             icon(cx+8,521,1,orig);icon(cx+44,521,1,styled)
     label(32,363,"以原黄纸、蓝纸再验一次",14,"#A4B6B2")
     label(32,485,"原生 16 px　 /　深、浅物品格",14,"#A4B6B2")
-    draw.line((32,576,924,576),fill="#425058")
+    draw.line((32,576,1154,576),fill="#425058")
     label(32,608,"发布的材质只含原创饰件。纸卷和绑带由游戏加载 Tetra / 当前资源包提供的原图。",15,"#BAC5BC")
     proof.save(o/"technique-native-overlays-proof.png")
     base=material[2]

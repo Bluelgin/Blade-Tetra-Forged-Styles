@@ -20,7 +20,7 @@ class TechniqueScrollArtTest {
     void coversKeepEachNativeMaterialAndBindingAndAddOnlyASmallDecal() throws Exception {
         var assets = Path.of("src/main/resources/assets/blade_tetra");
         var silhouettes = new HashSet<String>();
-        for (String slug : SLUGS) {
+        for (String slug : new String[]{"flying_swallow", "rising_ward", "torch_cast", "quiet_draw", "salty_fish"}) {
             for (String suffix : new String[]{"", "_blue", "_dark"}) {
                 var model = JsonParser.parseString(Files.readString(
                         assets.resolve("models/item/technique_scroll/" + slug + suffix + ".json"))).getAsJsonObject();
@@ -70,6 +70,22 @@ class TechniqueScrollArtTest {
             assertEquals(slug, TechniqueScrollArt.select(stackData));
             assertEquals(original, stackData);
         }
+    }
+
+    @Test
+    void fishScrollUsesItsExistingFivePartUnlockWithoutChangingIt() throws Exception {
+        String fish = """
+                {BlockEntityTag:{data:[{key:"blade_tetra.salty_fish",ribbon:"487b82",material:14475463,
+                schematics:["tetra:slashblade/fish_blade_standard","tetra:slashblade/fish_blade_iaido",
+                "tetra:slashblade/fish_blade_short","tetra:slashblade/fish_blade_long","tetra:slashblade/fish_saya"]}]}}
+                """;
+        var original = TagParser.parseTag(fish);
+        var saved = original.copy();
+        assertEquals("salty_fish", TechniqueScrollArt.select(original));
+        assertEquals(saved, original);
+        assertNull(TechniqueScrollArt.select(TagParser.parseTag(fish.replace("fish_blade_long", "fish_blade_short"))));
+        assertNull(TechniqueScrollArt.select(TagParser.parseTag(fish.replace("tetra:slashblade/fish_saya", "other:fish_saya"))));
+        assertNull(TechniqueScrollArt.select(TagParser.parseTag(fish.replace("blade_tetra.salty_fish", "other.salty_fish"))));
     }
 
     @Test
