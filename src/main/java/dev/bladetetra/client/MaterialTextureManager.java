@@ -169,8 +169,7 @@ public final class MaterialTextureManager {
             // purple foil layer. Enchantments and ItemStack.hasFoil are untouched.
             event.setEnableEffect(false);
         }
-        boolean ordinaryModel = ordinary && !namedParts.present() && namedBlade == null
-                && !dev.bladetetra.compat.revelation.RevelationForging.hasActiveAeglos(event.getStack());
+        boolean ordinaryModel = ordinary && !namedParts.present() && namedBlade == null;
         if (TorchCastTip.pass(nativeTarget, polishedModel, ordinaryModel,
                 LegacyMaterialSurface.useOrdinary(theme, appearance.foxLegacy()))) {
             TorchCastTip.draw(event);
@@ -208,8 +207,7 @@ public final class MaterialTextureManager {
         }
         if (!nativeLuminous && "sheath".equals(target) && polishedModel && ordinary
                 && !namedParts.present() && namedBlade == null && !appearance.physicalComponentsMatch("potato")
-                && LegacyMaterialSurface.useOrdinary(theme, appearance.foxLegacy())
-                && !dev.bladetetra.compat.revelation.RevelationForging.hasActiveAeglos(event.getStack())) {
+                && LegacyMaterialSurface.useOrdinary(theme, appearance.foxLegacy())) {
             SayaCordRender.draw(event, appearance);
         }
         if (emissive == null || nativeLuminous) {
@@ -656,8 +654,7 @@ public final class MaterialTextureManager {
         boolean surfaceV2 = !dev.bladetetra.forging.NamedLegacyParts.fromStack(blade).present()
                 && dev.bladetetra.forging.NamedLegacyParts.bladeFromStack(blade) == null
                 && SaltyFishParts.blade(blade) == null && SaltyFishParts.saya(blade) == null
-                && SaltyFishParts.salvagedGuard(blade) == null
-                && !dev.bladetetra.compat.revelation.RevelationForging.hasActiveAeglos(blade);
+                && SaltyFishParts.salvagedGuard(blade) == null;
         try (NativeImage world = MaterialTextureCache.readAtlas(resources);
                 NativeImage item = MaterialTextureCache.readAtlas(resources);
                 NativeImage combined = new NativeImage(world.getWidth(), world.getHeight() * 2, false)) {
