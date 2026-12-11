@@ -19,3 +19,19 @@ Use --only katana_basic_simple_wrapped to regenerate one of the 108 IDs. Use --o
 ## Baseline verification
 
 The first ordinary-v1 matrix was regenerated from these profiles and from the pre-upgrade assets independently: all 108 resulting OBJ files were byte-identical. A separate quantized readback confirmed no degenerate triangles, congruent world break caps, seven disconnected blade pieces per damaged inventory icon, and native no-sheath and sheath-only passes in all 108. Runtime/screenshot verification is a separate step.
+
+## Saya cords
+
+`python3 tools/art/ordinary_v1/build_saya_cords.py --check --check-native` reproduces
+12 separate shared cord overlays and checks them against the world sheath groups of
+all 108 ordinary Alpha9 models. It does not change their original OBJ geometry.
+The base, quickdraw and spirit variants respectively use a short, tight and long
+knot; only the loose loop and ends carry motion weights. The band, knot and
+crossed cord at the tip have zero motion weight.
+
+In game the overlay draws in the ordinary world sheath pass, including the
+ordinary sheath preview. The normal flat inventory icon is unchanged. Local
+held sheaths respond to view yaw; other players and static displays keep the
+authored pose. Slot changes and discontinuous views reset motion. Cloth tint
+uses the sheath material's color, with a darker thread on pale surfaces.
+Named, awakened, fish, legacy and Aeglos assemblies keep their own renderers.

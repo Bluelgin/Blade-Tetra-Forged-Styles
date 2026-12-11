@@ -137,6 +137,8 @@ final class OrdinarySurfaceArtV2 {
             this.bias = bias;
         }
 
+        int referenceColor(int fallback) { return mid < 0 ? fallback : mid; }
+
         int shade(int original, Part part, float u, float v) {
             if (pattern == null) return original;
             float grain = sample(part, u, v);
