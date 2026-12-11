@@ -22,10 +22,17 @@ class WorkbenchGlyphResourcesTest {
     private static final Path DATA = ROOT.resolve("data/tetra");
     private static final String OWN = "blade_tetra:textures/gui/workbench_parts.png";
 
+    private static final String TECHNIQUE_ART = "blade_tetra:textures/gui/technique_glyphs.png";
+    private static final List<String> TECHNIQUES = List.of("flying_swallow", "rising_ward", "torch_cast", "quiet_draw");
+
     @Test void ordinaryAndAdvancedSchematicsHaveVisiblePackedGlyphs() throws IOException {
         var sheet = ImageIO.read(ROOT.resolve("assets").resolve(OWN.replace(':', '/')).toFile());
         assertEquals(256, sheet.getWidth());
         assertEquals(256, sheet.getHeight());
+        var techniques = ImageIO.read(ROOT.resolve("assets").resolve(TECHNIQUE_ART.replace(':', '/')).toFile());
+        assertEquals(256, techniques.getWidth());
+        assertEquals(256, techniques.getHeight());
+        var techniqueTiles = new HashSet<Integer>();
         int changed = 0;
         try (var paths = Files.walk(DATA.resolve("schematics/slashblade"))) {
             for (Path path : paths.filter(f -> f.toString().endsWith(".json")).toList()) {
@@ -35,6 +42,14 @@ class WorkbenchGlyphResourcesTest {
                 if (glyph.get("textureLocation").getAsString().equals(OWN)) {
                     checkCrop(sheet, glyph, recipe.get("displayType").getAsString().equals("minor") ? 8 : 16, path);
                     changed++;
+                } else if (TECHNIQUE_ART.equals(glyph.get("textureLocation").getAsString())) {
+                    var name = path.getFileName().toString().replace(".json", "");
+                    assertTrue(TECHNIQUES.contains(name), path.toString());
+                    assertEquals("improvement", recipe.get("displayType").getAsString(), path.toString());
+                    checkCrop(techniques, glyph, 16, path);
+                    assertFalse(glyph.has("tint"), path.toString());
+                    assertTrue(techniqueTiles.add(glyph.get("textureX").getAsInt()), path.toString());
+                    changed++;
                 } else {
                     String name = path.getFileName().toString();
                     assertTrue(name.startsWith("fish_") || name.startsWith("custom_style_"), path.toString());
@@ -43,6 +58,7 @@ class WorkbenchGlyphResourcesTest {
             }
         }
         assertTrue(changed >= 99);
+        assertEquals(TECHNIQUES.size(), techniqueTiles.size());
     }
 
     @Test void installedGlyphsAreVisibleAndOrdinaryPartsDoNotShareSilhouettes() throws IOException {
