@@ -636,15 +636,12 @@ public final class MaterialTextureManager {
         }
     }
 
-
-
     /**
      * Resamples the authored 512px source atlas into the 256px runtime atlas.
      * UVs remain unchanged because all models use normalized texture
      * coordinates; the smaller runtime image therefore changes memory cost,
      * not model compatibility.
      */
-
 
     /** Bakes the world and GUI atlases without uploading a GPU texture. */
     static byte[] bakeCombinedAtlas(net.minecraft.world.item.ItemStack blade,
@@ -767,7 +764,6 @@ public final class MaterialTextureManager {
         }
     }
 
-
     static NativeImage loadPresetSaya(
             ResourceManager resourceManager,
             SayaPresetSkin preset) {
@@ -838,21 +834,7 @@ public final class MaterialTextureManager {
      * restrained, lengthwise trace of the underlying material character.
      */
 
-
     /** Applies the shared urushi depth and the profile-specific clean sheen. */
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     /**
      * Restores the value hierarchy authored into standard_256 after material
@@ -861,32 +843,17 @@ public final class MaterialTextureManager {
      * still readable in ordinary daylight.
      */
 
-
     /**
      * Keeps the shared model UV-compatible while giving each blade family a
      * different visual rhythm. The modulation is intentionally broad so the
      * material's own surface motif remains readable at normal play distance.
      */
 
-
-
-
-
-
-
-
-
-
-
-
-
-
     /**
      * Replaces the template's fine forged noise with a master-smith finish.
      * The broad face is reconstructed from its authored geometry while the
      * lower cutting edge and hamon retain their intentional tonal separation.
      */
-
 
     static float logicalCoordinate(int coordinate, int dimension) {
         return (coordinate + 0.5F)
@@ -944,46 +911,11 @@ public final class MaterialTextureManager {
         return Math.max(0.0F, Math.min(1.0F, value));
     }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     /**
      * Hand-tuned profiles for recognizable adventure-pack progression
      * materials. Matching normalized Tetra material keys keeps these profiles
      * optional: the source mods are never linked or required at runtime.
      */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     private static synchronized void clearCache() {
         MaterialTextureCache.clear();
@@ -1035,8 +967,6 @@ public final class MaterialTextureManager {
         return alpha << 24 | blue << 16 | green << 8 | red;
     }
 
-
-
     static record TsubaPixel(int color, int alpha) {
     }
 
@@ -1086,8 +1016,6 @@ public final class MaterialTextureManager {
             mask.close();
         }
     }
-
-
 
     private record GlowState(SoulGlow soul, boolean broken) {
         private static GlowState fromStack(
@@ -1166,16 +1094,6 @@ public final class MaterialTextureManager {
             };
         }
     }
-
-
-
-
-
-
-
-
-
-
 
     enum TextureLayout {
         WORLD("world"),
