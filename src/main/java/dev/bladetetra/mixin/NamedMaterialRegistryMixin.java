@@ -1,6 +1,8 @@
 package dev.bladetetra.mixin;
 
+import dev.bladetetra.compat.revelation.RevelationForging;
 import dev.bladetetra.forging.NamedBladeMaterial;
+import net.minecraft.resources.ResourceLocation;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -17,7 +19,8 @@ import java.util.stream.Stream;
 @Mixin(value = ModuleRegistry.class, remap = false)
 public abstract class NamedMaterialRegistryMixin {
     @ModifyVariable(method = "setupModule", at = @At("HEAD"), argsOnly = true)
-    private ModuleData bladeTetra$preserveTemplates(ModuleData data) {
+    private ModuleData bladeTetra$preserveTemplates(ModuleData data, ResourceLocation key) {
+        data = RevelationForging.attach(key, data);
         // Registry expansion must not erase extraction rules from the data synced to clients.
         for (VariantData variant : data.variants) {
             if (variant instanceof MaterialVariantData material)

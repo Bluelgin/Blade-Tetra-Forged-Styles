@@ -33,6 +33,7 @@
     "SwordTypeMixin",
     "NamedMaterialVariantMixin",
     "NativeRemoveSchematicMixin",
+    "RevelationBladeRemovalMixin",
     "NamedMaterialSchematicMixin",
     "ForgingBleedingChanceMixin",
     "ForgingMaterialOutcomeMixin",
