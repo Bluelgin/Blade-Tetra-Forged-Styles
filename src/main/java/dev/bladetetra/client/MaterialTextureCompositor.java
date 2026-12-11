@@ -19,7 +19,7 @@ final class MaterialTextureCompositor {
             NativeImage image,
             MaterialAppearance appearance,
             ResourceManager resourceManager,
-            TextureLayout textureLayout) {
+            TextureLayout textureLayout, AwakenedWeaponArt.Theme theme) {
         boolean completePotato = appearance.physicalComponentsMatch("potato");
         int potatoYellow = 0xD9AD4F;
         MaterialStyle blade = componentStyle(appearance.blade(), potatoYellow);
@@ -50,6 +50,14 @@ final class MaterialTextureCompositor {
         NativeImage presetSaya = loadPresetSaya(
                 resourceManager,
                 appearance.sayaPreset());
+        boolean ordinary = LegacyMaterialSurface.useOrdinary(theme, fox);
+        boolean paintedSaya = ordinary && (presetSaya != null || appearance.sayaSkin().present());
+
+        var finishes = ordinary ? OrdinaryFinishSheet.get(resourceManager) : OrdinaryFinishSheet.EMPTY;
+        var bladeFinish = OrdinaryMaterialFinish.forPart(finishes, appearance.blade(), blade, fox.blade() == FoxLegacyParts.Color.NONE);
+        var sayaFinish = OrdinaryMaterialFinish.forPart(finishes, appearance.saya(), saya, fox.saya() == FoxLegacyParts.Color.NONE);
+        var guardFinish = OrdinaryMaterialFinish.forPart(finishes, appearance.tsuba(), tsuba, fox.tsuba() == FoxLegacyParts.Color.NONE);
+        var braidFinish = OrdinaryMaterialFinish.forPart(finishes, appearance.tsuka(), tsuka, fox.tsuka() == FoxLegacyParts.Color.NONE);
 
         try {
             for (int y = 0; y < image.getHeight(); y++) {
@@ -91,6 +99,7 @@ final class MaterialTextureCompositor {
                                 blade.palette(),
                                 bladeX,
                                 bladeY);
+                        structuredColor = bladeFinish.blade(structuredColor, bladeX, bladeY);
                         structuredColor = applyBladeFormComposition(
                                 structuredColor,
                                 blade.palette(),
@@ -103,13 +112,14 @@ final class MaterialTextureCompositor {
                                 appearance.forgingProfile(),
                                 bladeX,
                                 bladeY);
-                        int finishedColor = applyFuller(
+                        int finishedColor = ordinary ? applyFuller(
                                 structuredColor,
                                 blade,
                                 fuller,
                                 appearance.fullerProfile(),
                                 bladeX,
-                                bladeY);
+                                bladeY) : LegacyMaterialSurface.fuller(structuredColor, blade.palette(),
+                                    fuller.palette(), appearance.fullerProfile(), bladeX, bladeY);
                         finishedColor = applyEdgeFinish(
                                 finishedColor,
                                 blade.palette(),
@@ -123,7 +133,7 @@ final class MaterialTextureCompositor {
                         image.setPixelRGBA(x, y, abgr(alpha, finishedColor));
                         continue;
                     } else if (inside(atlasX, atlasY, 1, 35, 63, 55)) {
-                        boolean fittingBand = red > 90 && green > 70;
+                        boolean fittingBand = SmallFittingFinish.sayaBand(red, green);
                         if (completePotato && !fittingBand) {
                             image.setPixelRGBA(x, y, abgr(0, 0));
                             continue;
@@ -141,9 +151,12 @@ final class MaterialTextureCompositor {
                                         atlasY,
                                         appearance.sayaProfile());
                         if (fittingBand) {
-                            sayaColor = ComponentDetailPainter.fitting(sayaColor, habaki.palette(),
-                                    clamp01((atlasX-1)/62), clamp01((atlasY-35)/20));
+                            sayaColor = ordinary ? SmallFittingFinish.band(sayaColor, habaki.palette().shadow(),
+                                    habaki.palette().highlight(), appearance.fittingProfiles().habaki(), atlasX, atlasY)
+                                    : ComponentDetailPainter.fitting(sayaColor, habaki.palette(),
+                                            clamp01((atlasX-1)/62), clamp01((atlasY-35)/20));
                         }
+                        if (!fittingBand) sayaColor = sayaFinish.saya(sayaColor, atlasX, atlasY);
                         if (!fittingBand && presetSaya != null) {
                             sayaColor = applyPresetSaya(
                                     sayaColor,
@@ -162,16 +175,25 @@ final class MaterialTextureCompositor {
                                     bannerLayers);
                         }
                         if (!fittingBand) {
+                            int painted = sayaColor;
                             sayaColor = applySayaLacquer(
                                     sayaColor,
                                     saya.palette(),
                                     appearance.sayaProfile(),
                                     atlasX,
                                     atlasY);
+                            if (paintedSaya) {
+                                // Shape the lacquer without repainting a player's banner or the authored illustration.
+                                sayaColor = ComponentDetailPainter.saya(sayaColor, saya.palette(),
+                                        atlasX, atlasY, appearance.sayaProfile());
+                                sayaColor = SmallFittingFinish.protectInk(painted, sayaColor);
+                            }
                             sayaColor = applyFoxAccent(
                                     sayaColor, fox.saya(), atlasX, atlasY, 1);
-                            sayaColor = ComponentDetailPainter.saya(sayaColor, saya.palette(),
-                                    atlasX, atlasY, appearance.sayaProfile());
+                            if (!paintedSaya) {
+                                sayaColor = ComponentDetailPainter.saya(sayaColor, saya.palette(),
+                                        atlasX, atlasY, appearance.sayaProfile());
+                            }
                         }
                         image.setPixelRGBA(
                                 x,
@@ -191,7 +213,11 @@ final class MaterialTextureCompositor {
                                         x,
                                         y,
                                         appearance.tsukaProfile(),
-                                        tsukaWrapColor);
+                                        tsukaWrapColor, braidFinish);
+                        if (ordinary && !completePotato) {
+                            tsukaColor = SmallFittingFinish.kashira(tsukaColor, kashira.palette().shadow(),
+                                    kashira.palette().highlight(), appearance.fittingProfiles().kashira(), atlasX, atlasY);
+                        }
                         tsukaColor = applyFoxAccent(
                                 tsukaColor, fox.tsuka(), atlasX, atlasY, 2);
                         tsukaColor = ComponentDetailPainter.wrap(tsukaColor, tsuka,
@@ -209,7 +235,8 @@ final class MaterialTextureCompositor {
                             continue;
                         }
                         tone = .56F; // New face finish, not the old block-shaped template shading.
-                        TsubaPixel tsubaPixel = applyTsubaProfile(tsuba.sample(tone,x,y),alpha,
+                        int base = guardFinish.guard(tsuba.sample(tone,x,y),atlasX,atlasY);
+                        TsubaPixel tsubaPixel = applyTsubaProfile(base,alpha,
                                 atlasX,atlasY,appearance.tsubaProfile(),tsuba.palette());
                         int foxTsubaColor = applyFoxAccent(
                                 tsubaPixel.color(), fox.tsuba(), atlasX, atlasY, 3);
@@ -226,8 +253,10 @@ final class MaterialTextureCompositor {
                     if (style != null) {
                         int color = style.sample(tone, x, y);
                         if (inside(atlasX, atlasY, 80, 58, 96, 82)) {
-                            color = ComponentDetailPainter.fitting(color, style.palette(),
-                                    clamp01((atlasX-80)/16), clamp01((atlasY-58)/24));
+                            float u = clamp01((atlasX-80)/16), v = clamp01((atlasY-58)/24);
+                            color = ordinary ? SmallFittingFinish.collar(color, style.palette().shadow(),
+                                    style.palette().highlight(), appearance.fittingProfiles().habaki(), u, v)
+                                    : ComponentDetailPainter.fitting(color, style.palette(), u, v);
                         }
                         image.setPixelRGBA(
                                 x,

@@ -26,6 +26,7 @@ public record MaterialAppearance(
         String habaki,
         String kashira,
         String fuller,
+        FittingProfiles fittingProfiles,
         BladeFormProfile bladeFormProfile,
         ForgingProfile forgingProfile,
         FullerProfile fullerProfile,
@@ -38,6 +39,18 @@ public record MaterialAppearance(
         SayaPresetSkin sayaPreset,
         FoxLegacyParts foxLegacy,
         BladeAttachmentAppearance attachments) {
+
+    /** Preserves the previous public constructor for ordinary saved previews and external callers. */
+    public MaterialAppearance(String blade, String tsuka, String tsuba, String saya,
+            String habaki, String kashira, String fuller, BladeFormProfile bladeFormProfile,
+            ForgingProfile forgingProfile, FullerProfile fullerProfile, EdgeFinishProfile edgeFinishProfile,
+            TsukaProfile tsukaProfile, String tsukaWrapColor, TsubaProfile tsubaProfile,
+            SayaProfile sayaProfile, SayaBannerSkin sayaSkin, SayaPresetSkin sayaPreset,
+            FoxLegacyParts foxLegacy, BladeAttachmentAppearance attachments) {
+        this(blade, tsuka, tsuba, saya, habaki, kashira, fuller, FittingProfiles.DEFAULT, bladeFormProfile,
+                forgingProfile, fullerProfile, edgeFinishProfile, tsukaProfile, tsukaWrapColor,
+                tsubaProfile, sayaProfile, sayaSkin, sayaPreset, foxLegacy, attachments);
+    }
 
     public static MaterialAppearance fromStack(ItemStack stack) {
         String blade = materialInSlot(
@@ -54,6 +67,10 @@ public record MaterialAppearance(
                 stack, ModularSlashBladeItem.KASHIRA_SLOT, tsuka);
         String fuller = materialInSlot(
                 stack, ModularSlashBladeItem.FULLER_SLOT, blade);
+        CompoundTag tag = stack.getTag();
+        FittingProfiles fittingProfiles = FittingProfiles.fromModules(
+                tag == null ? "" : tag.getString(ModularSlashBladeItem.HABAKI_SLOT),
+                tag == null ? "" : tag.getString(ModularSlashBladeItem.KASHIRA_SLOT));
         BladeFormProfile bladeFormProfile = bladeFormProfile(stack);
         ForgingProfile forgingProfile = forgingProfile(stack);
         FullerProfile fullerProfile = fullerProfile(stack);
@@ -72,6 +89,7 @@ public record MaterialAppearance(
                 habaki,
                 kashira,
                 fuller,
+                fittingProfiles,
                 bladeFormProfile,
                 forgingProfile,
                 fullerProfile,
@@ -97,6 +115,7 @@ public record MaterialAppearance(
                 habaki,
                 kashira,
                 fuller,
+                fittingProfiles.key(),
                 bladeFormProfile.serializedName,
                 forgingProfile.serializedName,
                 fullerProfile.serializedName,
