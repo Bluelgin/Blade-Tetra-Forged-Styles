@@ -12,8 +12,13 @@ import java.util.Map;
 
 /** Immutable icon UV view; shared hand/world models are never mutated. */
 final class InventoryBladeModel {
-    private static final LegacyMeshCache<WavefrontObject, WavefrontObject> CACHE =
+    private record Key(WavefrontObject source, String group, boolean authoredGuard) {}
+    private static final LegacyMeshCache<Key, WavefrontObject> CACHE =
             new LegacyMeshCache<>(128, 160_000, LegacyRenderSources::triangleCount);
+    // Only populated if the dynamic atlas cannot be created. Do not evict healthy GUI draws.
+    private record NativeKey(WavefrontObject model, String target) {}
+    private static final LegacyMeshCache<NativeKey, WavefrontObject> NATIVE_TEXTURE_VIEWS =
+            new LegacyMeshCache<>(24, 32_000, LegacyRenderSources::triangleCount);
     private InventoryBladeModel() {}
 
     static boolean isIcon(String target) {
@@ -21,27 +26,76 @@ final class InventoryBladeModel {
                 || "item_bladens".equals(target);
     }
 
-    static synchronized WavefrontObject forTarget(WavefrontObject source, String target) {
-        if (!isIcon(target)) return source;
-        var view = CACHE.get(source, InventoryBladeModel::view);
-        return view == null ? source : view;
+    /** A normal item draw needs precisely one native group. Composite callers must opt in below. */
+    static WavefrontObject forTarget(WavefrontObject source, String target) {
+        return project(source, target, false, false);
     }
 
-    private static WavefrontObject view(WavefrontObject source) {
+    static synchronized WavefrontObject project(WavefrontObject source, String target,
+                                                 boolean authoredGuard, boolean composite) {
+        if (!isIcon(target)) return source;
+        var key = new Key(source, composite ? null : target, authoredGuard);
+        var projected = CACHE.get(key, InventoryBladeModel::view);
+        return projected == null ? source : projected;
+    }
+
+    private static WavefrontObject view(Key key) {
         Map<String, List<Face>> groups = new LinkedHashMap<>();
-        for (var group : source.groupObjects) {
-            if (group == null || group.faces == null || group.faces.isEmpty()) continue;
+        for (var group : key.source.groupObjects) {
+            if (group == null || group.faces == null || group.faces.isEmpty()
+                    || key.group != null && !key.group.equals(group.name)) continue;
             groups.computeIfAbsent(group.name, ignored -> new ArrayList<>()).addAll(group.faces);
         }
-        groups.replaceAll((name, faces) -> isIcon(name)
-                ? InventoryGuardGeometry.correct(remap(faces)) : faces);
+        if (groups.isEmpty()) return null;
+        boolean cordLayout = RaisedCordAtlas.supportsModel(key.source);
+        groups.replaceAll((name, faces) -> {
+            if (!isIcon(name)) return faces;
+            var remapped = remap(faces, cordLayout);
+            if (key.authoredGuard) {
+                var world = LegacyModelPartRenderer.faces(key.source,
+                        name.equals("item_damaged") ? "blade_damaged" : "blade");
+                return InventoryGuardGeometry.present(remapped, world);
+            }
+            return InventoryGuardGeometry.correct(remapped, cordLayout);
+        });
         try {
             return RuntimeWavefrontViewFactory.create(groups);
         } catch (ModelFormatException | IllegalArgumentException unavailable) {
             return null;
         }
     }
-    static synchronized void clear() { CACHE.clear(); }
+    /** An old pack's native atlas may not contain the new cord island. */
+    static synchronized WavefrontObject withNativeTexture(WavefrontObject view, String target) {
+        if (!OrdinaryBladeModelView.usesCordLayout(view) || target == null) return view;
+        var fallback = NATIVE_TEXTURE_VIEWS.get(new NativeKey(view, target), key -> {
+            var source = LegacyModelPartRenderer.faces(key.model, key.target);
+            if (source.stream().noneMatch(InventoryGuardGeometry::isCord)) return null;
+            var faces = new ArrayList<Face>(source.size());
+            for (var f : source) {
+                if (!InventoryGuardGeometry.isCord(f)) { faces.add(f); continue; }
+                var copy = new Face();
+                copy.vertices = f.vertices;
+                copy.vertexNormals = f.vertexNormals;
+                copy.faceNormal = f.faceNormal;
+                copy.textureCoordinates = new TextureCoordinate[f.textureCoordinates.length];
+                for (int i = 0; i < copy.textureCoordinates.length; i++) {
+                    var uv = f.textureCoordinates[i];
+                    copy.textureCoordinates[i] = new TextureCoordinate(uv.u, uv.v - RaisedCordAtlas.V_OFFSET / 128);
+                }
+                faces.add(copy);
+            }
+            try {
+                return RuntimeWavefrontViewFactory.create(key.target, faces);
+            } catch (ModelFormatException | IllegalArgumentException unsupported) {
+                return null;
+            }
+        });
+        return fallback == null ? view : fallback;
+    }
+    static synchronized void clear() {
+        CACHE.clear();
+        NATIVE_TEXTURE_VIEWS.clear();
+    }
 
     private enum Region {
         BLADE(1, 1, 63, 31), SAYA(1, 35, 63, 55), TSUKA(1, 59, 47, 81);
@@ -49,7 +103,8 @@ final class InventoryBladeModel {
         Region(float x0, float y0, float x1, float y1) {
             this.x0 = x0; this.y0 = y0; this.x1 = x1; this.y1 = y1;
         }
-        static Region of(Face face) {
+        static Region of(Face face, boolean cordLayout) {
+            if (cordLayout && InventoryGuardGeometry.isCord(face)) return TSUKA;
             if (face.textureCoordinates == null || face.textureCoordinates.length == 0) return null;
             for (Region r : values()) {
                 boolean inside = true;
@@ -66,16 +121,22 @@ final class InventoryBladeModel {
     }
 
     static List<Face> remap(List<Face> faces) {
+        return remap(faces, false);
+    }
+
+    private static List<Face> remap(List<Face> faces, boolean cordLayout) {
         Map<Region, Projection> projections = new LinkedHashMap<>();
         for (Region r : Region.values()) {
-            List<Face> selected = faces.stream().filter(f -> Region.of(f) == r).toList();
-            if (!selected.isEmpty()) projections.put(r, new Projection(selected));
+            List<Face> selected = faces.stream().filter(f -> Region.of(f, cordLayout) == r).toList();
+            if (!selected.isEmpty()) projections.put(r, new Projection(selected, cordLayout && r == Region.TSUKA));
         }
         List<Face> result = new ArrayList<>(faces.size());
         for (Face source : faces) {
-            Region r = Region.of(source);
+            Region r = Region.of(source, cordLayout);
             if (r == null) { result.add(source); continue; }
             Projection p = projections.get(r);
+            float vOffset = cordLayout && r == Region.TSUKA && InventoryGuardGeometry.isCord(source)
+                    ? RaisedCordAtlas.V_OFFSET : 0;
             Face copy = new Face();
             copy.vertices = source.vertices;
             copy.vertexNormals = source.vertexNormals;
@@ -85,7 +146,7 @@ final class InventoryBladeModel {
                 Vertex v = source.vertices[i];
                 copy.textureCoordinates[i] = new TextureCoordinate(
                         (r.x0 + .5F + p.along(v) * (r.x1 - r.x0 - 1)) / 128,
-                        (r.y0 + .5F + p.across(v) * (r.y1 - r.y0 - 1)) / 128);
+                        (vOffset + r.y0 + .5F + p.across(v) * (r.y1 - r.y0 - 1)) / 128);
             }
             result.add(copy);
         }
@@ -95,12 +156,15 @@ final class InventoryBladeModel {
     /** Fit length and perpendicular width, rather than the rotated XY bounds. */
     private static final class Projection {
         double ax, ay, bx, by, minA, maxA, minB, maxB;
-        Projection(List<Face> faces) {
+        Projection(List<Face> faces, boolean cordLayout) {
             Map<String, Sample> samples = new LinkedHashMap<>();
-            for (Face f : faces) for (int i = 0; i < f.vertices.length; i++) {
-                Vertex v = f.vertices[i];
-                samples.putIfAbsent(v.x + ":" + v.y + ":" + v.z,
-                        new Sample(v, f.textureCoordinates[i]));
+            for (Face f : faces) {
+                float dv = cordLayout && InventoryGuardGeometry.isCord(f) ? RaisedCordAtlas.V_OFFSET / 128 : 0;
+                for (int i = 0; i < f.vertices.length; i++) {
+                    Vertex v = f.vertices[i];
+                    var uv = f.textureCoordinates[i];
+                    samples.putIfAbsent(v.x + ":" + v.y + ":" + v.z, new Sample(v, uv.u, uv.v - dv));
+                }
             }
             double mx = 0, my = 0;
             for (Sample s : samples.values()) { mx += s.v.x; my += s.v.y; }
@@ -114,8 +178,8 @@ final class InventoryBladeModel {
             ax = Math.cos(angle); ay = Math.sin(angle); bx = -ay; by = ax;
             double signA = 0, signB = 0;
             for (Sample s : samples.values()) {
-                signA += ((s.v.x - mx) * ax + (s.v.y - my) * ay) * s.uv.u;
-                signB += ((s.v.x - mx) * bx + (s.v.y - my) * by) * s.uv.v;
+                signA += ((s.v.x - mx) * ax + (s.v.y - my) * ay) * s.u;
+                signB += ((s.v.x - mx) * bx + (s.v.y - my) * by) * s.textureV;
             }
             if (signA < 0) { ax = -ax; ay = -ay; }
             if (signB < 0) { bx = -bx; by = -by; }
@@ -132,6 +196,6 @@ final class InventoryBladeModel {
         static float unit(double value, double min, double max) {
             return max - min < 1e-6 ? .5F : (float) Math.max(0, Math.min(1, (value - min) / (max - min)));
         }
-        private record Sample(Vertex v, TextureCoordinate uv) {}
+        private record Sample(Vertex v, float u, float textureV) {}
     }
 }

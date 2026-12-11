@@ -19,7 +19,7 @@ final class MaterialTextureCompositor {
             NativeImage image,
             MaterialAppearance appearance,
             ResourceManager resourceManager,
-            TextureLayout textureLayout, AwakenedWeaponArt.Theme theme) {
+            TextureLayout textureLayout, AwakenedWeaponArt.Theme theme, boolean polished) {
         boolean completePotato = appearance.physicalComponentsMatch("potato");
         int potatoYellow = 0xD9AD4F;
         MaterialStyle blade = componentStyle(appearance.blade(), potatoYellow);
@@ -47,13 +47,15 @@ final class MaterialTextureCompositor {
         List<BannerLayer> bannerLayers = loadBannerLayers(
                 resourceManager,
                 appearance.sayaSkin());
-        NativeImage presetSaya = loadPresetSaya(
-                resourceManager,
-                appearance.sayaPreset());
         boolean ordinary = LegacyMaterialSurface.useOrdinary(theme, fox);
+        NativeImage presetSaya = OrdinarySayaArtwork.load(resourceManager, appearance.sayaPreset(), ordinary && polished);
         boolean paintedSaya = ordinary && (presetSaya != null || appearance.sayaSkin().present());
 
         var finishes = ordinary ? OrdinaryFinishSheet.get(resourceManager) : OrdinaryFinishSheet.EMPTY;
+        // On an authored physical cord dye colors the thread, not the underlying grip.
+        // v1 flats, stable's structural rings and incomplete pack overrides still need their painted wrap.
+        DyeColor flatWrapDye = RaisedCordAtlas.physicalCord(polished && ordinary && !completePotato,
+                appearance.tsukaProfile(), finishes) ? null : tsukaWrapColor;
         var bladeFinish = OrdinaryMaterialFinish.forPart(finishes, appearance.blade(), blade, fox.blade() == FoxLegacyParts.Color.NONE);
         var sayaFinish = OrdinaryMaterialFinish.forPart(finishes, appearance.saya(), saya, fox.saya() == FoxLegacyParts.Color.NONE);
         var guardFinish = OrdinaryMaterialFinish.forPart(finishes, appearance.tsuba(), tsuba, fox.tsuba() == FoxLegacyParts.Color.NONE);
@@ -213,7 +215,7 @@ final class MaterialTextureCompositor {
                                         x,
                                         y,
                                         appearance.tsukaProfile(),
-                                        tsukaWrapColor, braidFinish);
+                                        flatWrapDye, braidFinish);
                         if (ordinary && !completePotato) {
                             tsukaColor = SmallFittingFinish.kashira(tsukaColor, kashira.palette().shadow(),
                                     kashira.palette().highlight(), appearance.fittingProfiles().kashira(), atlasX, atlasY);
@@ -235,9 +237,17 @@ final class MaterialTextureCompositor {
                             continue;
                         }
                         tone = .56F; // New face finish, not the old block-shaped template shading.
-                        int base = guardFinish.guard(tsuba.sample(tone,x,y),atlasX,atlasY);
-                        TsubaPixel tsubaPixel = applyTsubaProfile(base,alpha,
-                                atlasX,atlasY,appearance.tsubaProfile(),tsuba.palette());
+                        int rawMetal = tsuba.sample(tone, x, y);
+                        var profile = appearance.tsubaProfile();
+                        boolean engraved = polished && ordinary
+                                && (profile == MaterialAppearance.TsubaProfile.MOKKO
+                                    || profile == MaterialAppearance.TsubaProfile.KAKU)
+                                && guardFinish.hasGuardStudy(atlasX, atlasY);
+                        // Only MARU carries a turned ring. Wing and armoured faces replace that track, not overlay it.
+                        TsubaPixel tsubaPixel = engraved ? new TsubaPixel(OrdinaryGuardInlay.color(
+                                guardFinish.guardPlate(rawMetal), tsuba.palette(), atlasX, atlasY, profile), alpha)
+                                : applyTsubaProfile(guardFinish.guard(rawMetal,atlasX,atlasY),alpha,
+                                        atlasX,atlasY,profile,tsuba.palette());
                         int foxTsubaColor = applyFoxAccent(
                                 tsubaPixel.color(), fox.tsuba(), atlasX, atlasY, 3);
                         image.setPixelRGBA(

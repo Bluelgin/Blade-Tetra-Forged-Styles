@@ -20,8 +20,17 @@ final class OrdinaryFinishSheet {
     private static ResourceManager owner;
     private static OrdinaryFinishSheet current;
     private final byte[] grid;
+    private final boolean completeWeave;
 
-    private OrdinaryFinishSheet(byte[] grid) { this.grid = grid; }
+    private OrdinaryFinishSheet(byte[] grid) {
+        this.grid = grid;
+        int start = Tile.WEAVE.ordinal() * TILE_HEIGHT * WIDTH;
+        boolean complete = grid.length >= start + TILE_HEIGHT * WIDTH;
+        for (int i = start; complete && i < start + TILE_HEIGHT * WIDTH; i++) complete = grid[i] >= 0;
+        this.completeWeave = complete;
+    }
+
+    boolean hasCompleteWeave() { return completeWeave; }
 
     static synchronized OrdinaryFinishSheet get(ResourceManager resources) {
         if (resources == null) return EMPTY;

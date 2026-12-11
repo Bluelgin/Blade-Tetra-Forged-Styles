@@ -5,7 +5,7 @@ import numpy as np
 SLOTS=('blade','grip','guard','collar','saya','other')
 def slot(u,v):
  if u<64 and v<32: return 'blade'
- if u<48 and 57<v<83:return 'grip'
+ if (u<48 and 57<v<83) or (1<=u<47 and 87<=v<109):return 'grip'
  if 48<=u<78 and 56<v<83:return 'guard'
  if 78<=u<100 and 56<v<84:return 'collar'
  if u<64 and 32<v<56:return 'saya'
@@ -62,7 +62,10 @@ def write_obj(path,gg,marker=False):
   for i,(p,t) in enumerate(zip(pp.tolist(),uv.tolist())):
    if area2[i]<1e-8:deg+=1;continue
    ids=[f'{idx(vs,v)}/{idx(ts,w)}' for v,w in zip(p,t)];body.append('f '+' '.join(ids));counts[g]+=1
- if marker:body.append('g bt_ordinary_assembly_v1')
+ if marker:
+  # Preserve the V1 renderer contract; only masters rebuilt with the V2 layouts
+  # opt into the independent raised-braid/guard finish in newer clients.
+  body.extend(('g bt_ordinary_assembly_v1','g bt_ordinary_polish_v2'))
  with open(path,'w') as f:
   f.write('# Blade Tetra ordinary modular assembly v1\n')
   for h,tab in [('v',vs),('vt',ts)]:

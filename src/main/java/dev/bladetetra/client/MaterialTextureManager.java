@@ -73,7 +73,7 @@ public final class MaterialTextureManager {
                     BladeTetra.MOD_ID, "model/util/durability_filled.obj");
     private static final int LOGICAL_ATLAS_SIZE = 128;
     private static final int GENERATED_ATLAS_SIZE = 256;
-    private static final String ART_REVISION = "blade-art-3-v1-modular-surfaces";
+    private static final String ART_REVISION = "blade-art-3-v2-rope-and-inlay";
     private static final ThreadLocal<Boolean> RENDERING_INTERNAL_PASS =
             ThreadLocal.withInitial(() -> false);
     static final Palette RAYSKIN_PALETTE =
@@ -99,6 +99,7 @@ public final class MaterialTextureManager {
         // masks are already drawn by the matching base pass.
         if (nativeLuminous && !LegacyModelPartRenderer.hasFaces(event.getModel(), nativeTarget)) return;
 
+        boolean polishedModel = RaisedCordAtlas.supportsModel(event.getModel());
         MaterialAppearance appearance =
                 MaterialAppearance.fromStack(event.getStack());
         if (appearance.physicalComponentsMatch("potato")
@@ -153,23 +154,30 @@ public final class MaterialTextureManager {
         TextureLayout textureLayout = fishAssembly ? TextureLayout.WORLD
                 : TextureLayout.fromTarget(target);
         var theme = AwakenedWeaponArt.fromName(glowState.soul().name());
+        polishedModel &= !fishAssembly;
         // Fish assemblies use world UV even when drawn in the item slot.
-        event.setModel(OrdinaryBladeModelView.forTarget(event.getModel(),
-                textureLayout == TextureLayout.ITEM ? target : "blade", appearance.tsubaProfile(), theme,
-                fishBlade == null && fishSaya == null && salvagedGuard == null));
+        var namedParts = dev.bladetetra.forging.NamedLegacyParts.fromStack(event.getStack());
+        var namedBlade = dev.bladetetra.forging.NamedLegacyParts.bladeFromStack(event.getStack());
+        boolean composite = nativeLuminous || namedParts.present() || namedBlade != null;
+        String pose = textureLayout == TextureLayout.ITEM ? target : "blade";
+        boolean ordinary = fishBlade == null && fishSaya == null && salvagedGuard == null;
+        event.setModel(composite
+                ? OrdinaryBladeModelView.forAssembly(event.getModel(), pose, appearance.tsubaProfile(), theme, ordinary)
+                : OrdinaryBladeModelView.forTarget(event.getModel(), pose, appearance.tsubaProfile(), theme, ordinary));
         if (theme != AwakenedWeaponArt.Theme.NONE) {
             // Named finishes use localized soul glow instead of a full-surface
             // purple foil layer. Enchantments and ItemStack.hasFoil are untouched.
             event.setEnableEffect(false);
         }
         ResourceLocation texture = ensureTexture(
-                appearance, glowState, textureLayout);
+                appearance, glowState, textureLayout, polishedModel);
         if (texture == null) {
+            event.setModel(InventoryBladeModel.withNativeTexture(event.getModel(), event.getTarget()));
             return;
         }
 
         ResourceLocation emissive = ensureEmissiveTexture(
-                event.getStack(), appearance, textureLayout);
+                event.getStack(), appearance, textureLayout, polishedModel);
         if (fishAssembly) {
             RENDERING_INTERNAL_PASS.set(true);
             try {
@@ -181,8 +189,6 @@ public final class MaterialTextureManager {
             return;
         }
         if (LegacyModelPartRenderer.supports(target)) {
-            var namedParts = dev.bladetetra.forging.NamedLegacyParts.fromStack(event.getStack());
-            var namedBlade = dev.bladetetra.forging.NamedLegacyParts.bladeFromStack(event.getStack());
             if (namedParts.present() || namedBlade != null) {
                 RENDERING_INTERNAL_PASS.set(true);
                 try {
@@ -233,7 +239,7 @@ public final class MaterialTextureManager {
     private static synchronized ResourceLocation ensureEmissiveTexture(
             net.minecraft.world.item.ItemStack stack,
             MaterialAppearance appearance,
-            TextureLayout textureLayout) {
+            TextureLayout textureLayout, boolean polishedModel) {
         if (!ClientVisualConfig.ENABLE_EMISSIVE_TEXTURES.get()) {
             return null;
         }
@@ -250,7 +256,7 @@ public final class MaterialTextureManager {
                 + "|tetra-material-revision="
                 + TetraMaterialVisualResolver.revision()
                 + "|" + ART_REVISION
-                + "|emissive-v2|"
+                + "|polish=" + polishedModel + "|emissive-v2|"
                 + textureLayout.serializedName + "|"
                 + glowState.signature()
                 + "|" + Math.round(materialIntensity * 100.0D)
@@ -268,16 +274,7 @@ public final class MaterialTextureManager {
             MaterialTextureCache.recordEmissionAttempt();
             NativeImage image = MaterialTextureCache.copyAtlas(
                     minecraft.getResourceManager());
-            prepareItemBladeTemplate(image, textureLayout);
-            ForgedGuardPainter.prepareTexture(image);
-            MaterialTextureCompositor.recolor(
-                    image,
-                    appearance,
-                    minecraft.getResourceManager(),
-                    textureLayout, AwakenedWeaponArt.fromName(glowState.soul().name()));
-            applyLegacyBaseArt(image, glowState, textureLayout);
-            if (glowState.soul()==SoulGlow.AKATSUKI) AkatsukiArtPainter.apply(image,appearance,textureLayout,glowState.broken());
-            AwakenedWeaponArt.apply(image,appearance,textureLayout,glowState.broken(),AwakenedWeaponArt.fromName(glowState.soul().name()));
+            paintBaseAtlas(image, appearance, glowState, textureLayout, minecraft.getResourceManager(), polishedModel);
             boolean visible = applyEmissionMask(
                     image,
                     appearance,
@@ -291,6 +288,7 @@ public final class MaterialTextureManager {
                 return null;
             }
 
+            if (polishedModel) RaisedCordAtlas.copyLegacy(image); // Alias the final material/soul emission, not full-bright silk.
             DynamicTexture dynamicTexture = new DynamicTexture(image);
             ResourceLocation location = ResourceLocation.fromNamespaceAndPath(
                     BladeTetra.MOD_ID,
@@ -572,13 +570,13 @@ public final class MaterialTextureManager {
     private static synchronized ResourceLocation ensureTexture(
             MaterialAppearance appearance,
             GlowState glowState,
-            TextureLayout textureLayout) {
+            TextureLayout textureLayout, boolean polishedModel) {
         long materialRevision = TetraMaterialVisualResolver.revision();
         String signature = appearance.signature()
                 + "|tetra-material-revision="
                 + materialRevision
                 + "|" + ART_REVISION
-                + "|" + textureLayout.serializedName
+                + "|polish=" + polishedModel + "|" + textureLayout.serializedName
                 + "|" + glowState.signature();
         ResourceLocation cached = MaterialTextureCache.material(signature);
         if (cached != null) {
@@ -591,16 +589,7 @@ public final class MaterialTextureManager {
             NativeImage image = MaterialTextureCache.copyAtlas(
                     minecraft.getResourceManager());
 
-            prepareItemBladeTemplate(image, textureLayout);
-            ForgedGuardPainter.prepareTexture(image);
-            MaterialTextureCompositor.recolor(
-                    image,
-                    appearance,
-                    minecraft.getResourceManager(),
-                    textureLayout, AwakenedWeaponArt.fromName(glowState.soul().name()));
-            applyLegacyBaseArt(image, glowState, textureLayout);
-            if (glowState.soul()==SoulGlow.AKATSUKI) AkatsukiArtPainter.apply(image,appearance,textureLayout,glowState.broken());
-            AwakenedWeaponArt.apply(image,appearance,textureLayout,glowState.broken(),AwakenedWeaponArt.fromName(glowState.soul().name()));
+            paintBaseAtlas(image, appearance, glowState, textureLayout, minecraft.getResourceManager(), polishedModel);
             DynamicTexture dynamicTexture = new DynamicTexture(image);
             ResourceLocation location = ResourceLocation.fromNamespaceAndPath(
                     BladeTetra.MOD_ID,
@@ -641,14 +630,14 @@ public final class MaterialTextureManager {
 
     /** Bakes the world and GUI atlases without uploading a GPU texture. */
     static byte[] bakeCombinedAtlas(net.minecraft.world.item.ItemStack blade,
-            ResourceManager resources) throws IOException {
+            ResourceManager resources, boolean polishedModel) throws IOException {
         var appearance = MaterialAppearance.fromStack(blade);
         var glow = GlowState.fromStack(blade);
         try (NativeImage world = MaterialTextureCache.readAtlas(resources);
                 NativeImage item = MaterialTextureCache.readAtlas(resources);
                 NativeImage combined = new NativeImage(world.getWidth(), world.getHeight() * 2, false)) {
-            paintBaseAtlas(world, appearance, glow, TextureLayout.WORLD, resources);
-            paintBaseAtlas(item, appearance, glow, TextureLayout.ITEM, resources);
+            paintBaseAtlas(world, appearance, glow, TextureLayout.WORLD, resources, polishedModel);
+            paintBaseAtlas(item, appearance, glow, TextureLayout.ITEM, resources, polishedModel);
             for (int y = 0; y < world.getHeight(); y++) {
                 for (int x = 0; x < world.getWidth(); x++) {
                     combined.setPixelRGBA(x, y, world.getPixelRGBA(x, y));
@@ -660,17 +649,19 @@ public final class MaterialTextureManager {
     }
 
     private static void paintBaseAtlas(NativeImage image, MaterialAppearance appearance,
-            GlowState glow, TextureLayout layout, ResourceManager resources) {
+            GlowState glow, TextureLayout layout, ResourceManager resources, boolean polishedModel) {
+        boolean polishedTemplate = RaisedCordAtlas.supportsTemplate(image);
+        var theme = AwakenedWeaponArt.fromName(glow.soul().name());
         prepareItemBladeTemplate(image, layout);
         ForgedGuardPainter.prepareTexture(image);
         MaterialTextureCompositor.recolor(image, appearance, resources, layout,
-                AwakenedWeaponArt.fromName(glow.soul().name()));
+                theme, polishedModel && polishedTemplate);
         applyLegacyBaseArt(image, glow, layout);
         if (glow.soul() == SoulGlow.AKATSUKI) {
             AkatsukiArtPainter.apply(image, appearance, layout, glow.broken());
         }
-        AwakenedWeaponArt.apply(image, appearance, layout, glow.broken(),
-                AwakenedWeaponArt.fromName(glow.soul().name()));
+        AwakenedWeaponArt.apply(image, appearance, layout, glow.broken(), theme);
+        RaisedCordAtlas.finish(image, appearance, theme, resources, polishedModel, polishedTemplate);
     }
 
     private static String stableTextureHash(String signature) {

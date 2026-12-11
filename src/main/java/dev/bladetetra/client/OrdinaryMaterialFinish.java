@@ -84,6 +84,15 @@ final class OrdinaryMaterialFinish {
         return color(previous,Tile.GUARD,(x-52)/24,(y-58)/24,strength*.79F);
     }
 
+    boolean hasGuardStudy(float x,float y) {
+        return sheet.tone(Tile.GUARD,(x-52)/24,(y-58)/24)>=0;
+    }
+
+    int guardPlate(int metal) {
+        // Carry the existing material ramp onto an open face without the MARU ring in Tile.GUARD.
+        return Palette.lerp(metal,ramp[4],strength*.40F);
+    }
+
     int braid(int previous, float alongCell, float across) {
         // Multiplicative relief preserves any carpet's dye hue; never draws over samegawa, menuki or metal collars.
         int k = sheet.tone(Tile.WEAVE,alongCell,across);
