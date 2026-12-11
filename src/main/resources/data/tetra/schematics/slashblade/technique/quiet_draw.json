@@ -1,0 +1,48 @@
+{
+  "replace": true,
+  "slots": [
+    "slashblade/blade"
+  ],
+  "materialSlotCount": 1,
+  "displayType": "improvement",
+  "preview": "applicable",
+  "glyph": {"textureLocation": "blade_tetra:textures/gui/technique_glyphs.png", "textureX": 62, "textureY": 2},
+  "translation": {
+    "integrity": -1
+  },
+  "requirement": {
+    "type": "tetra:and",
+    "requirements": [
+      {
+        "type": "tetra:locked",
+        "key": "tetra:slashblade/technique/quiet_draw"
+      },
+      {
+        "type": "tetra:not",
+        "requirement": {
+          "type": "tetra:improvement",
+          "improvement": "blade_tetra/technique/quiet_draw"
+        }
+      },
+      {
+        "type": "tetra:accepts_improvement",
+        "improvement": "blade_tetra/technique/quiet_draw"
+      }
+    ]
+  },
+  "outcomes": [
+    {
+      "material": {
+        "items": [
+          "minecraft:white_wool"
+        ]
+      },
+      "requiredTools": {
+        "hammer_dig": "minecraft:wood"
+      },
+      "improvements": {
+        "blade_tetra/technique/quiet_draw": 1
+      }
+    }
+  ]
+}

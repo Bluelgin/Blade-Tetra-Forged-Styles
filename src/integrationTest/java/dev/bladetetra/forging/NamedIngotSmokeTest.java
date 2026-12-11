@@ -36,6 +36,7 @@ public final class NamedIngotSmokeTest {
         if (!Boolean.getBoolean("blade_tetra.namedIngotSmoke") && !Boolean.getBoolean("blade_tetra.legacySmoke")) return;
         try {
             var player = FakePlayerFactory.getMinecraft(event.getServer().overworld());
+            ForgedBeamFullerSmoke.verify(player);
             verifyExtraction(player);
             verifyAbilitySplit();
             ManualFusionSmoke.verify(player);

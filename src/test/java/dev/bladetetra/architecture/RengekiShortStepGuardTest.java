@@ -78,10 +78,11 @@ class RengekiShortStepGuardTest {
     @Test void airHeavyFinisherCannotAlsoTriggerGroundOnlyTechniques() throws Exception {
         String technique = source("BladeTechniqueHandler");
         String ground = technique.substring(technique.indexOf("private static boolean isGroundFinisher"),
-                technique.indexOf("private static boolean isAerialFinisher"));
+                technique.indexOf("private static double techniqueDamage("));
         assertTrue(ground.contains("Phase.D_HEAVY"));
         assertFalse(ground.contains("isDangakuCleave"));
         assertFalse(ground.contains("D_AIR_HEAVY"));
-        assertTrue(technique.contains("Phase.D_AIR_HEAVY"));
+        assertFalse(technique.contains("case FLYING_SWALLOW ->"), "Flight must not re-enter the legacy hit-triggered technique switch");
+        assertTrue(source("FlyingSwallowFlight").contains("|| player.onGround()"));
     }
 }

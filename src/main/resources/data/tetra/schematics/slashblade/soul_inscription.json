@@ -3,11 +3,7 @@
   "slots": [ "slashblade/inscription" ],
   "materialSlotCount": 1,
   "displayType": "minor",
-  "glyph": {
-    "textureX": 40,
-    "textureY": 112,
-    "tint": "C684F5"
-  },
+  "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 142, "textureY": 82, "tint": "C684F5"},
   "translation": {
     "durability": 1,
     "integrity": -1,

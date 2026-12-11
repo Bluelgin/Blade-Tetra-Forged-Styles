@@ -62,6 +62,12 @@ class ForgedGuardModelTest {
                 WavefrontObject source;try(var input=Files.newInputStream(path)){source=new WavefrontObject(path.getFileName().toString(),input);}
                 var view=ForgedGuardModel.forProfile(source,TsubaProfile.MARU);
                 for(var old:source.groupObjects) {
+                    if (old.faces.isEmpty()) {
+                        assertTrue(OrdinaryBladeModelView.AUTHORED_MARKER.equals(old.name)
+                                || RaisedCordAtlas.MARKER.equals(old.name), path + ":" + old.name);
+                        assertFalse(LegacyModelPartRenderer.hasFaces(view, old.name));
+                        continue;
+                    }
                     var updated=view.groupObjects.stream().filter(g->g.name.equals(old.name)).findFirst().orElseThrow();
                     var originalOther=old.faces.stream().filter(f->!InventoryGuardGeometry.isGuard(f)).toList();
                     var newOther=updated.faces.stream().filter(f->!InventoryGuardGeometry.isGuard(f)).toList();

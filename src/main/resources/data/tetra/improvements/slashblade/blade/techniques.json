@@ -6,7 +6,19 @@
     "integrity": -1
   },
   {
+    "key": "blade_tetra/technique/torch_cast",
+    "group": "blade_tetra/blade_technique",
+    "level": 1,
+    "integrity": -1
+  },
+  {
     "key": "blade_tetra/technique/flying_swallow",
+    "group": "blade_tetra/blade_technique",
+    "level": 1,
+    "integrity": -1
+  },
+  {
+    "key": "blade_tetra/technique/rising_ward",
     "group": "blade_tetra/blade_technique",
     "level": 1,
     "integrity": -1
@@ -19,6 +31,12 @@
   },
   {
     "key": "blade_tetra/technique/zanshin",
+    "group": "blade_tetra/blade_technique",
+    "level": 1,
+    "integrity": -1
+  },
+  {
+    "key": "blade_tetra/technique/quiet_draw",
     "group": "blade_tetra/blade_technique",
     "level": 1,
     "integrity": -1

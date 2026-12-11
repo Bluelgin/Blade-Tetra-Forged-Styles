@@ -16,6 +16,7 @@ public final class ClientVisualConfig {
     public static final ForgeConfigSpec.DoubleValue IAIDO_FLASH_INTENSITY;
     public static final ForgeConfigSpec.BooleanValue ENABLE_VOID_SCATTERING_SHADER;
     public static final ForgeConfigSpec.BooleanValue ENABLE_DEAD_THOUGHT_GRADING;
+    public static final ForgeConfigSpec.BooleanValue ENABLE_QUIET_DRAW_GRADING;
     public static final ForgeConfigSpec.DoubleValue VOID_SCATTERING_SHADER_INTENSITY;
     public static final ForgeConfigSpec.BooleanValue ENABLE_AKATSUKI_EXECUTION_TINT;
     public static final ForgeConfigSpec.DoubleValue AKATSUKI_EXECUTION_TINT_INTENSITY;
@@ -64,6 +65,9 @@ public final class ClientVisualConfig {
                 .comment("Brief, caster-only desaturation for Dead Thought. Off in low VFX quality.",
                         "Disable for shader-pack compatibility; all 3D effects remain available.")
                 .define("enableDeadThoughtGrading", true);
+        ENABLE_QUIET_DRAW_GRADING = builder.comment("Brief desaturation for the caster as Hush closes, without a flash or change to lighting.",
+                        "Disable if incompatible with your shader pack. Hush sounds, waves and mechanics are not affected.")
+                .define("enableQuietDrawGrading", true);
         ENABLE_EMISSIVE_TEXTURES = builder
                 .comment(
                         "Render a full-bright overlay for luminous materials and awakened soul inscriptions.",

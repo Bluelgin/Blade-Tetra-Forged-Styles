@@ -99,7 +99,7 @@ public final class LegacyModelPartRenderer {
             boolean hideGuard, Float coveredTo, ResourceLocation ordinary, ResourceLocation emissive) {
         WavefrontObject source = event.getModel();
         if (!hideBlade && !hideGuard && coveredTo == null) {
-            drawFishPass(event, source, group, ordinary, emissive);
+            drawFishPass(event, InventoryBladeModel.withNativeTexture(source, group), group, ordinary, emissive);
             return;
         }
         var key = new FishKey(source, group, hideBlade, hideGuard, coveredTo);
@@ -129,6 +129,8 @@ public final class LegacyModelPartRenderer {
 
     static List<Face> stockFishFaces(WavefrontObject source, String group, boolean hideBlade,
                                      boolean hideGuard, Float coveredTo) {
+        // The legacy fish atlas deliberately has no polished cord island. Same path for live and sealed stock grips.
+        source = InventoryBladeModel.withNativeTexture(source, group);
         if (!hideBlade && !hideGuard && coveredTo == null) return faces(source, group);
         List<Face> selected = new ArrayList<>();
         for (Face face : faces(source, group)) {
@@ -273,13 +275,14 @@ public final class LegacyModelPartRenderer {
         var mesh = faces(model, group);
         if (mesh.isEmpty() && "item_bladens".equals(group)) mesh = faces(model, "item_blade");
         boolean icon = group.startsWith("item_");
+        boolean cordLayout = (part == Part.TSUKA || part == Part.HILT) && OrdinaryBladeModelView.usesCordLayout(model);
         return switch (part) {
             case BLADE -> filter(mesh, face -> InventoryGuardGeometry.inside(face, 0, 0, 64, 32));
             case TSUBA -> filter(mesh, face -> InventoryGuardGeometry.isGuard(face)
                     || InventoryGuardGeometry.inside(face, 80, 58, 96, 82));
-            case TSUKA -> filter(mesh, face -> InventoryGuardGeometry.inside(face, 1, 59, 47, 81));
+            case TSUKA -> filter(mesh, face -> InventoryGuardGeometry.isGrip(face, cordLayout));
             case HILT -> filter(mesh, face -> InventoryGuardGeometry.isGuard(face)
-                    || InventoryGuardGeometry.inside(face, 1, 59, 47, 81)
+                    || InventoryGuardGeometry.isGrip(face, cordLayout)
                     || InventoryGuardGeometry.inside(face, 80, 58, 96, 82));
             case SAYA -> icon ? filter(mesh, face -> InventoryGuardGeometry.inside(face, 0, 32, 64, 56)) : mesh;
         };

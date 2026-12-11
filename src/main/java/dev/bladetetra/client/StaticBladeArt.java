@@ -25,9 +25,11 @@ public final class StaticBladeArt {
         try (var input = resources.getResourceOrThrow(modelId).open()) {
             base = new WavefrontObject(modelId.toString(), input);
         }
-        var world = ForgedGuardModel.forProfile(base, appearance.tsubaProfile());
-        var items = ForgedGuardModel.forProfile(InventoryBladeModel.forTarget(base, "item_blade"),
-                appearance.tsubaProfile());
+        boolean ordinary = AwakenedWeaponArt.fromStack(stack) == AwakenedWeaponArt.Theme.NONE;
+        var world = OrdinaryBladeModelView.forAssembly(base, "blade", appearance.tsubaProfile(),
+                AwakenedWeaponArt.Theme.NONE, ordinary);
+        var items = OrdinaryBladeModelView.forAssembly(base, "item_blade", appearance.tsubaProfile(),
+                AwakenedWeaponArt.Theme.NONE, ordinary);
         var groups = new LinkedHashMap<String, List<Face>>();
         for (var group : world.groupObjects) {
             if (!InventoryBladeModel.isIcon(group.name) && !group.faces.isEmpty()) {
@@ -43,7 +45,7 @@ public final class StaticBladeArt {
             throw new IOException("Blade model does not provide the required native render groups: " + modelId);
         }
         byte[] obj = RuntimeWavefrontViewFactory.serialize(groups).getBytes(StandardCharsets.UTF_8);
-        return new Bake(obj, MaterialTextureManager.bakeCombinedAtlas(stack, resources));
+        return new Bake(obj, MaterialTextureManager.bakeCombinedAtlas(stack, resources, RaisedCordAtlas.supportsModel(base)));
     }
 
     private static List<Face> half(List<Face> faces, float offset) {

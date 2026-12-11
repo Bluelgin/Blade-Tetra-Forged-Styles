@@ -30,7 +30,7 @@
         "durability": 0.2,
         "integrity": 0.5,
         "magicCapacity": 1,
-        "glyph": { "textureX": 16 }
+        "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 202, "textureY": 82}
       }
     }
   ]

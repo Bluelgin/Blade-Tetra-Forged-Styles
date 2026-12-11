@@ -10,7 +10,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.Optional;
 
 public final class ModNetwork {
-    private static final String PROTOCOL = "awakened2-blood-threads-18";
+    private static final String PROTOCOL = "quiet-draw-22";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BladeTetra.MOD_ID, "main"),
             () -> PROTOCOL,
@@ -19,6 +19,12 @@ public final class ModNetwork {
 
     // Retired wire IDs 1–7, 16, 22 and 23 stay reserved.
     public static void register() {
+        CHANNEL.registerMessage(36, QuietDrawPacket.class, QuietDrawPacket::encode,
+                QuietDrawPacket::decode, QuietDrawPacket::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(35, RisingWardPacket.class, RisingWardPacket::encode,
+                RisingWardPacket::decode, RisingWardPacket::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(34, FlyingSwallowPacket.class, FlyingSwallowPacket::encode,
+                FlyingSwallowPacket::decode, FlyingSwallowPacket::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(31, BladeSealPackets.Preview.class, BladeSealPackets.Preview::encode,
                 BladeSealPackets.Preview::decode, BladeSealPackets.Preview::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(32, BladeSealPackets.Confirm.class, BladeSealPackets.Confirm::encode,

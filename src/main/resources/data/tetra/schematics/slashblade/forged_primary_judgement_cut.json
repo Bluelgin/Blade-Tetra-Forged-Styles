@@ -3,6 +3,6 @@
   "slots": [ "slashblade/sa_primary" ],
   "materialSlotCount": 1,
   "displayType": "minor",
-  "glyph": { "textureX": 48, "textureY": 112, "tint": "7E74FF" },
+  "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 142, "textureY": 22, "tint": "7E74FF"},
   "outcomes": [ { "material": { "items": [ "slashblade:proudsoul_ingot" ] }, "requiredTools": { "hammer_dig": "minecraft:netherite" }, "moduleKey": "slashblade/sa_primary", "moduleVariant": "sa_primary/judgement_cut" } ]
 }

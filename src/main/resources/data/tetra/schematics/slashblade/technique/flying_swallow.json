@@ -4,7 +4,7 @@
   "materialSlotCount": 1,
   "displayType": "improvement",
   "preview": "applicable",
-  "glyph": { "textureX": 96, "textureY": 16, "tint": "6388AF" },
+  "glyph": {"textureLocation": "blade_tetra:textures/gui/technique_glyphs.png", "textureX": 2, "textureY": 2},
   "translation": { "integrity": -1 },
   "requirement": {
     "type": "tetra:and",
@@ -16,8 +16,8 @@
   },
   "outcomes": [
     {
-      "material": { "items": [ "minecraft:phantom_membrane" ] },
-      "requiredTools": { "hammer_dig": "minecraft:iron" },
+      "material": { "items": [ "minecraft:feather", "minecraft:phantom_membrane" ] },
+      "requiredTools": { "hammer_dig": "minecraft:wood" },
       "improvements": { "blade_tetra/technique/flying_swallow": 1 }
     }
   ]

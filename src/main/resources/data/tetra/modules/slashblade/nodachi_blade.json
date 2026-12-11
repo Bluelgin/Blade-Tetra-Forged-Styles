@@ -48,9 +48,7 @@
         "durability": 1.05,
         "integrity": -2,
         "magicCapacity": 1,
-        "glyph": {
-          "textureX": 0
-        }
+        "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 2, "textureY": 62}
       }
     },
     {
@@ -85,9 +83,7 @@
         "durability": 1.05,
         "integrity": -2,
         "magicCapacity": 1,
-        "glyph": {
-          "textureX": 0
-        }
+        "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 2, "textureY": 62}
       }
     }
   ]

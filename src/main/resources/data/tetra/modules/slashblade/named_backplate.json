@@ -5,7 +5,7 @@
   "variants": [
     {
       "key": "named_backplate/ingot",
-      "glyph": { "textureX": 56, "textureY": 112, "tint": "B796D1" }
+      "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 222, "textureY": 42, "tint": "B796D1"}
     }
   ]
 }
