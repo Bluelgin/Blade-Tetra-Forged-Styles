@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "item": "minecraft:paper"
+    },
+    {
+      "item": "minecraft:copper_ingot"
+    },
+    {
+      "item": "minecraft:iron_nugget"
+    },
+    {
+      "item": "minecraft:ink_sac"
+    }
+  ],
+  "result": {
+    "item": "tetra:scroll_rolled",
+    "count": 1,
+    "nbt": "{BlockEntityTag:{data:[{key:\"blade_tetra.rising_ward\",details:\"blade_tetra.rising_ward\",intricate:1b,material:15325864,ribbon:\"447d77\",glyphs:[I;3,9,7,12],schematics:[\"tetra:slashblade/technique/rising_ward\"]}]}}"
+  }
+}
