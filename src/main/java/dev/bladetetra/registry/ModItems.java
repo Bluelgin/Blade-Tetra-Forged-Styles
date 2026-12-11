@@ -120,10 +120,9 @@ public final class ModItems {
                         output.accept(ForgingScrolls.create(ForgingScrolls.Kind.EDGE));
                         output.accept(ForgingScrolls.create(ForgingScrolls.Kind.CONSTRUCTION));
                         output.accept(ForgingScrolls.create(ForgingScrolls.Kind.ASSEMBLY));
-                        output.accept(ForgingScrolls.create(ForgingScrolls.Kind.WIND_CUT));
                         output.accept(ForgingScrolls.create(ForgingScrolls.Kind.FLYING_SWALLOW));
-                        output.accept(ForgingScrolls.create(ForgingScrolls.Kind.FULL_MOON));
-                        output.accept(ForgingScrolls.create(ForgingScrolls.Kind.ZANSHIN));
+                        output.accept(ForgingScrolls.create(ForgingScrolls.Kind.RISING_WARD));
+                        output.accept(ForgingScrolls.create(ForgingScrolls.Kind.TORCH_CAST));
                         SmithingLore.CLUES.forEach(clue ->
                                 output.accept(SmithingClueItem.create(clue)));
                         output.accept(SAYA_PATTERN_BLACK_GOLD.get());
