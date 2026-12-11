@@ -73,7 +73,7 @@ public final class MaterialTextureManager {
                     BladeTetra.MOD_ID, "model/util/durability_filled.obj");
     private static final int LOGICAL_ATLAS_SIZE = 128;
     private static final int GENERATED_ATLAS_SIZE = 256;
-    private static final String ART_REVISION = "blade-art-5-clean-gem-blades";
+    private static final String ART_REVISION = "blade-art-6-authored-ordinary-surfaces";
     private static final ThreadLocal<Boolean> RENDERING_INTERNAL_PASS =
             ThreadLocal.withInitial(() -> false);
     static final Palette RAYSKIN_PALETTE =
@@ -172,7 +172,8 @@ public final class MaterialTextureManager {
             // purple foil layer. Enchantments and ItemStack.hasFoil are untouched.
             event.setEnableEffect(false);
         }
-        boolean ordinaryModel = !fishAssembly && !namedParts.present() && namedBlade == null;
+        boolean ordinaryModel = ordinary && !namedParts.present() && namedBlade == null
+                && !dev.bladetetra.compat.revelation.RevelationForging.hasActiveAeglos(event.getStack());
         ResourceLocation texture = ensureTexture(
                 appearance, glowState, textureLayout, polishedModel, ordinaryModel);
         if (texture == null) {
@@ -255,7 +256,9 @@ public final class MaterialTextureManager {
         }
 
         GlowState glowState = GlowState.fromStack(stack);
-        double materialIntensity = ClientVisualConfig.EMISSIVE_INTENSITY.get();
+        // V2 material art is pigment only; the old material mask does not belong on it.
+        double materialIntensity = usesAuthoredMaterialOnly(ordinaryModel, appearance, glowState)
+                ? 0.0D : ClientVisualConfig.EMISSIVE_INTENSITY.get();
         double soulIntensity = ClientVisualConfig.SOUL_GLOW_INTENSITY.get();
         if (materialIntensity <= 0.0D
                 && (glowState.soul() == SoulGlow.NONE || soulIntensity <= 0.0D)) {
@@ -650,7 +653,10 @@ public final class MaterialTextureManager {
         var appearance = MaterialAppearance.fromStack(blade);
         var glow = GlowState.fromStack(blade);
         boolean surfaceV2 = !dev.bladetetra.forging.NamedLegacyParts.fromStack(blade).present()
-                && dev.bladetetra.forging.NamedLegacyParts.bladeFromStack(blade) == null;
+                && dev.bladetetra.forging.NamedLegacyParts.bladeFromStack(blade) == null
+                && SaltyFishParts.blade(blade) == null && SaltyFishParts.saya(blade) == null
+                && SaltyFishParts.salvagedGuard(blade) == null
+                && !dev.bladetetra.compat.revelation.RevelationForging.hasActiveAeglos(blade);
         try (NativeImage world = MaterialTextureCache.readAtlas(resources);
                 NativeImage item = MaterialTextureCache.readAtlas(resources);
                 NativeImage combined = new NativeImage(world.getWidth(), world.getHeight() * 2, false)) {
@@ -666,6 +672,11 @@ public final class MaterialTextureManager {
         }
     }
 
+    private static boolean usesAuthoredMaterialOnly(boolean ordinaryModel, MaterialAppearance appearance, GlowState glow) {
+        return OrdinaryMaterialFinish.usesAuthoredMaterialOnly(ordinaryModel, glow.soul() != SoulGlow.NONE,
+                appearance.foxLegacy().present(), appearance.physicalComponentsMatch("potato"));
+    }
+
     private static void paintBaseAtlas(NativeImage image, MaterialAppearance appearance,
             GlowState glow, TextureLayout layout, ResourceManager resources, boolean polishedModel, boolean surfaceV2) {
         boolean polishedTemplate = RaisedCordAtlas.supportsTemplate(image);
@@ -673,7 +684,8 @@ public final class MaterialTextureManager {
         prepareItemBladeTemplate(image, layout);
         ForgedGuardPainter.prepareTexture(image);
         MaterialTextureCompositor.recolor(image, appearance, resources, layout,
-                theme, polishedModel && polishedTemplate, surfaceV2);
+                theme, polishedModel && polishedTemplate, surfaceV2,
+                usesAuthoredMaterialOnly(surfaceV2, appearance, glow));
         applyLegacyBaseArt(image, glow, layout);
         if (glow.soul() == SoulGlow.AKATSUKI) {
             AkatsukiArtPainter.apply(image, appearance, layout, glow.broken());

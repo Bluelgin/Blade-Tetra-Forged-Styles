@@ -80,8 +80,18 @@ final class MaterialTextureStyleEngine {
     static record MaterialStyle(
             Palette palette,
             SurfacePattern pattern,
-            int seed) {
+            int seed,
+            boolean legacyTexture) {
+        MaterialStyle(Palette palette, SurfacePattern pattern, int seed) {
+            this(palette, pattern, seed, true);
+        }
+
+        MaterialStyle withoutLegacyTexture() {
+            return legacyTexture ? new MaterialStyle(palette, pattern, seed, false) : this;
+        }
+
         int sample(float tone, int x, int y) {
+            if (!legacyTexture) return palette.sample(tone);
             return pattern.decorate(
                     palette.sample(tone),
                     palette,
@@ -94,6 +104,7 @@ final class MaterialTextureStyleEngine {
                 float tone,
                 float atlasX,
                 float atlasY) {
+            if (!legacyTexture) return palette.sample(tone);
             return pattern.decorateBlade(
                     palette.sample(tone),
                     palette,
@@ -108,6 +119,7 @@ final class MaterialTextureStyleEngine {
                 float atlasX,
                 float atlasY,
                 boolean bladePixel) {
+            if (!legacyTexture) return 0;
             if (bladePixel) {
                 return pattern.bladeEmissionAlpha(
                         atlasX, atlasY, seed);

@@ -21,11 +21,12 @@ final class MaterialTextureCompositor {
             MaterialAppearance appearance,
             ResourceManager resourceManager,
             TextureLayout textureLayout, AwakenedWeaponArt.Theme theme, boolean polished) {
-        recolor(image, appearance, resourceManager, textureLayout, theme, polished, polished);
+        recolor(image, appearance, resourceManager, textureLayout, theme, polished, polished, false);
     }
 
     static void recolor(NativeImage image, MaterialAppearance appearance, ResourceManager resourceManager,
-            TextureLayout textureLayout, AwakenedWeaponArt.Theme theme, boolean polished, boolean surfaceV2) {
+            TextureLayout textureLayout, AwakenedWeaponArt.Theme theme, boolean polished, boolean surfaceV2,
+            boolean authoredMaterialOnly) {
         boolean completePotato = appearance.physicalComponentsMatch("potato");
         FoxLegacyParts fox = appearance.foxLegacy();
         boolean ordinary = LegacyMaterialSurface.useOrdinary(theme, fox);
@@ -68,6 +69,14 @@ final class MaterialTextureCompositor {
         if (!wrapsPhysically) tsuka = AttachmentFinishPainter.wrapStyle(appearance.attachments(), tsuka);
         MaterialStyle socket = AttachmentFinishPainter.socketStyle(appearance.attachments());
         if (!appearance.attachments().socket().isBlank()) kashira = styleFor("iron");
+        if (authoredMaterialOnly) {
+            blade = blade.withoutLegacyTexture();
+            saya = saya.withoutLegacyTexture();
+            tsuka = tsuka.withoutLegacyTexture();
+            tsuba = tsuba.withoutLegacyTexture();
+            habaki = habaki.withoutLegacyTexture();
+            kashira = kashira.withoutLegacyTexture();
+        }
         int coatingColor = AttachmentFinishPainter.coatingColor(appearance.attachments());
         DyeColor tsukaWrapColor = TsukaWrapColor.dye(
                 appearance.tsukaWrapColor());
@@ -127,7 +136,7 @@ final class MaterialTextureCompositor {
                                 bladeX,
                                 bladeY);
                         if (!cleanGemBlade) {
-                            structuredColor = bladeFinish.blade(structuredColor, bladeX, bladeY);
+                            if (!authoredMaterialOnly) structuredColor = bladeFinish.blade(structuredColor, bladeX, bladeY);
                             // The cutting edge and thin highlight remain the blade-profile artist's work.
                             if (bladeY < 26.3f) structuredColor = bladeArt.shade(structuredColor, Part.BLADE,
                                     (bladeX - 1f) / 62f, (bladeY - 1f) / 30f);
@@ -195,7 +204,7 @@ final class MaterialTextureCompositor {
                                             clamp01((atlasX-1)/62), clamp01((atlasY-35)/20));
                         }
                         if (!fittingBand) {
-                            sayaColor = sayaFinish.saya(sayaColor, atlasX, atlasY);
+                            if (!authoredMaterialOnly) sayaColor = sayaFinish.saya(sayaColor, atlasX, atlasY);
                             if (!paintedSaya) sayaColor = sayaArt.shade(sayaColor, Part.SAYA,
                                     (atlasX - 1f) / 62f, (atlasY - 35f) / 20f);
                         }

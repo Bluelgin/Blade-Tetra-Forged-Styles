@@ -73,6 +73,7 @@ final class MaterialTextureComponentPainter {
                         + crown * 0.12F
                         - endShade * 0.08F);
         int color = material.palette().sample(cleanTone);
+        if (!material.legacyTexture()) return color;
         float phase = material.seed() * 0.00037F;
         float detailScale = switch (profile) {
             case SATIN -> 1.0F;

@@ -53,6 +53,12 @@ final class OrdinaryMaterialFinish {
         return new OrdinaryMaterialFinish(sheet,tile,colors,mix);
     }
 
+    /** Source palette and V2 art replace the old pigment pass on standard modular surfaces. */
+    static boolean usesAuthoredMaterialOnly(boolean ordinaryModel, boolean hasSoulArtwork,
+            boolean foxAppearance, boolean potato) {
+        return ordinaryModel && !hasSoulArtwork && !foxAppearance && !potato;
+    }
+
     /** Smooth just the stock gemstone blade face; attachments and compatibility materials keep their art. */
     static boolean usesCleanGemBlade(boolean ordinaryModel, String key, String identity) {
         if (!ordinaryModel || identity == null) return false;
