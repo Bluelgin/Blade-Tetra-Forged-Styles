@@ -1,0 +1,7 @@
+{
+  "targets": ["swap"],
+  "passes": [
+    {"name": "blade_tetra:quiet_draw", "intarget": "minecraft:main", "outtarget": "swap"},
+    {"name": "blit", "intarget": "swap", "outtarget": "minecraft:main"}
+  ]
+}

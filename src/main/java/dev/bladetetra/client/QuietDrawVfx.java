@@ -39,7 +39,7 @@ import java.util.WeakHashMap;
 public final class QuietDrawVfx {
     private QuietDrawVfx() {}
     private static final int OPEN=0, LAND=1, CHEST=2, END=3;
-    private static final int[] LENGTH={26,12,17};
+    private static final int[] LENGTH={30,12,17};
     private static final int[] HUES={0xbdecdf,0x99c5dd,0xc4c5e0,0xb3dfe8,0xe6c897,0x92c4c2};
     // Positions of separate source echoes in caster space. They are fixed at emission, not camera billboards.
     private static final double[][] SOURCES={
@@ -107,6 +107,14 @@ public final class QuietDrawVfx {
         HELD.entrySet().removeIf(entry->entry.getValue()<=tick||mc.level.getEntity(entry.getKey())==null);
         ANCHORS.values().removeIf(c->tick-c.tick()>3);
     }
+    static double localOpeningAge(Minecraft mc, float partial) {
+        if (mc.level == null || mc.level != world.get() || mc.player == null) return -1;
+        for (Pulse pulse : PULSES) {
+            if (pulse.phase == OPEN && pulse.actor == mc.player.getId()) return pulse.age + partial;
+        }
+        return -1;
+    }
+
     /** Local X points out of an ordinary modular sheath. Average only vertices on the terminal lip. */
     private static Vector3f mouth(WavefrontObject model){
         float hi=-Float.MAX_VALUE,lo=Float.MAX_VALUE,y0=Float.MAX_VALUE,y1=-Float.MAX_VALUE,z0=Float.MAX_VALUE,z1=-Float.MAX_VALUE;
