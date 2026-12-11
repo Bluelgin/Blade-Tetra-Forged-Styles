@@ -49,6 +49,7 @@ import java.util.concurrent.CompletableFuture;
 public final class AeglosArtReview {
     private static final boolean ENABLED = Boolean.getBoolean("blade_tetra.aeglosArtReview");
     private static final boolean EXPECT_PROVIDER = Boolean.getBoolean("blade_tetra.aeglosReviewProvider");
+    private static final boolean COMPARE_STAGES = Boolean.getBoolean("blade_tetra.longinusCompare");
     private static final String WORLD = "aeglos-material-review";
     private static final Map<ItemStack, Map<String, String>> OBSERVED = new IdentityHashMap<>();
     private static CompletableFuture<List<Sample>> crafted;
@@ -90,7 +91,10 @@ public final class AeglosArtReview {
         if (server == null) return;
         if (crafted == null) {
             crafted = server.submit(() -> {
-                RevelationWorkbenchSmoke.verify(new ServerStartedEvent(server), EXPECT_PROVIDER);
+                var stages = RevelationWorkbenchSmoke.verify(new ServerStartedEvent(server), EXPECT_PROVIDER);
+                if (EXPECT_PROVIDER && COMPARE_STAGES) return List.of(
+                        new Sample("LONGINUS", "First refinement", stages.longinus(), true),
+                        new Sample("AEGLOS", "Completed refinement", stages.aeglos(), true));
                 var source = ModItems.MODULAR_SLASHBLADE.get().createDefaultStack();
                 return EXPECT_PROVIDER ? List.of(
                         sample(server, source, "Baseline", "Iron / Birch", "iron", "birch", null, "iron", true),
@@ -142,9 +146,10 @@ public final class AeglosArtReview {
         String target = event.getOriginalTarget();
         if (map == null || !("blade".equals(target) || "sheath".equals(target) || target.startsWith("item_"))) return;
         String path = event.getTexture().getPath();
-        if (path.startsWith("generated/aeglos_")
-                && event.getModel() != BladeModelManager.getInstance().getModel(AeglosBladeRenderer.MODEL))
-            throw new IllegalStateException("Aeglos texture was applied to the wrong mesh");
+        var form = path.startsWith("generated/longinus_") ? AeglosBladeRenderer.Form.LONGINUS
+                : path.startsWith("generated/aeglos_") ? AeglosBladeRenderer.Form.AEGLOS : null;
+        if (form != null && event.getModel() != BladeModelManager.getInstance().getModel(form.model))
+            throw new IllegalStateException("Revelation texture was applied to the wrong mesh: " + path);
         map.put(target, path);
     }
 
@@ -157,7 +162,8 @@ public final class AeglosArtReview {
         @Override public boolean isPauseScreen() { return false; }
         @Override public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
             g.fill(0, 0, width, height, 0xFF10151D);
-            g.drawCenteredString(font, "AEGLOS  /  MATERIAL COMPARISON", width / 2, 14, 0xF0E4FF);
+            g.drawCenteredString(font, COMPARE_STAGES ? "LONGINUS  /  AEGLOS" : "AEGLOS  /  MATERIAL COMPARISON",
+                    width / 2, 14, 0xF0E4FF);
             g.drawCenteredString(font, "Forge client  |  live SlashBlade render passes", width / 2, 29, 0xA6B6CD);
             int cell = (width - 24) / samples.size(), top = 49, bottom = height - 22;
             Lighting.setupFor3DItems();
@@ -180,18 +186,21 @@ public final class AeglosArtReview {
                 var map = OBSERVED.get(sample.stack);
                 for (var target : List.of("blade","sheath","item_blade")) {
                     var tex = map.get(target);
-                    if (tex == null || tex.startsWith("generated/aeglos_") != sample.active)
+                    String stage = RevelationBladeState.installedStage(sample.stack);
+                    boolean nativeStageArt = tex != null && tex.startsWith("generated/" + stage + "_");
+                    if (tex == null || nativeStageArt != sample.active)
                         throw new IllegalStateException("Invalid/missing draw for " + sample.label + ": " + map);
                 }
                 used.add(map.get("blade"));
                 LogUtils.getLogger().info("AEGLOS_ART_SAMPLE: {} {}", sample.label, map);
             }
             if (EXPECT_PROVIDER && used.size() != samples.size())
-                throw new IllegalStateException("Aeglos material cache did not distinguish four samples");
-            if (!reloaded && EXPECT_PROVIDER) verifyPixels(minecraft);
+                throw new IllegalStateException("Revelation art cache did not distinguish all samples");
+            if (!reloaded && EXPECT_PROVIDER && !COMPARE_STAGES) verifyPixels(minecraft);
             try (var image = Screenshot.takeScreenshot(minecraft.getMainRenderTarget())) {
                 image.writeToFile(minecraft.gameDirectory.toPath().resolve(reloaded
-                        ? "aeglos-material-reloaded.png" : "aeglos-material-comparison.png"));
+                        ? (COMPARE_STAGES ? "longinus-aeglos-reloaded.png" : "aeglos-material-reloaded.png")
+                        : (COMPARE_STAGES ? "longinus-aeglos-comparison.png" : "aeglos-material-comparison.png")));
             } catch (IOException e) { throw new IllegalStateException("Aeglos screenshot failed",e); }
             if (!reloaded && EXPECT_PROVIDER) {
                 minecraft.setScreen(null); reload = minecraft.reloadResourcePacks(); return;

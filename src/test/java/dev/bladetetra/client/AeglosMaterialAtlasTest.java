@@ -20,6 +20,17 @@ class AeglosMaterialAtlasTest {
         return finishes.paint(ORIGINAL, mask, .61f, .48f, 18, 154);
     }
 
+    @Test void stagesUseSeparateModelResourcesAndMaterialCacheKeys() {
+        var surfaces = new AeglosMaterialAtlas.Surfaces("iron", "birch", "iron", "");
+        var aeglos = AeglosBladeRenderer.Form.AEGLOS;
+        var longinus = AeglosBladeRenderer.Form.LONGINUS;
+        assertEquals(surfaces.cacheKey(4), surfaces.cacheKey(aeglos, 4));
+        assertNotEquals(surfaces.cacheKey(aeglos, 4), surfaces.cacheKey(longinus, 4));
+        assertEquals("model/revelation/aeglos/aeglos.obj", aeglos.model.getPath());
+        assertEquals("model/revelation/longinus/longinus.obj", longinus.model.getPath());
+        assertEquals("model/revelation/longinus/longinus_mask.png", longinus.asset("_mask.png").getPath());
+    }
+
     @Test void eachMaterialTouchesOnlyItsOwnSurfaceAndLeavesUndyedCordAlone() {
         var base = finishes("iron", "birch", "iron");
         var swaps = List.of(finishes("netherite", "birch", "iron"),

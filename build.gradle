@@ -61,6 +61,7 @@ minecraft {
                 workingDirectory project.file(withRevelation ? 'build/aeglos-art-present' : 'build/aeglos-art-absent')
                 property 'blade_tetra.aeglosArtReview', 'true'
                 property 'blade_tetra.aeglosReviewProvider', withRevelation.toString()
+                if (project.hasProperty('longinusCompare')) property 'blade_tetra.longinusCompare', 'true'
             }
             if (project.hasProperty('namedIngotArtReview')) {
                 workingDirectory project.file('build/named-ingot-art-review')

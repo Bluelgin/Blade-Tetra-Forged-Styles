@@ -15,38 +15,64 @@ import net.minecraft.resources.ResourceLocation;
 import org.slf4j.Logger;
 
 import java.io.IOException;
+import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 
 /** Client-only, optional replacement of the seven native body passes. Never sets a model tag on the stack. */
 final class AeglosBladeRenderer {
     private static final Logger LOGGER = LogUtils.getLogger();
-    static final ResourceLocation MODEL = id("model/revelation/aeglos/aeglos.obj");
+    enum Form {
+        AEGLOS("aeglos"), LONGINUS("longinus");
+
+        final String name;
+        final ResourceLocation model;
+
+        Form(String name) {
+            this.name = name;
+            this.model = asset(".obj");
+        }
+
+        ResourceLocation asset(String suffix) {
+            return ResourceLocation.fromNamespaceAndPath(BladeTetra.MOD_ID, "model/revelation/" + name + "/" + name + suffix);
+        }
+    }
+
+    static final ResourceLocation MODEL = Form.AEGLOS.model;
     private static final List<String> REQUIRED_GROUPS = List.of("blade", "sheath", "blade_damaged",
             "blade_fragment", "item_blade", "item_bladens", "item_damaged");
-    private static WavefrontObject model;
+    private static final Map<Form, WavefrontObject> MODELS = new EnumMap<>(Form.class);
+    private static final EnumSet<Form> UNAVAILABLE = EnumSet.noneOf(Form.class);
     private static BladeModelManager modelOwner;
-    private static boolean unavailable;
 
     static boolean apply(RenderOverrideEvent event, String target, boolean luminous) {
-        if (unavailable || !LegacyModelPartRenderer.supports(target)
-                || DefaultResources.resourceDurabilityTexture.equals(event.getOriginalTexture())
-                || !RevelationForging.hasActiveAeglos(event.getStack())) return false;
+        if (!LegacyModelPartRenderer.supports(target)
+                || DefaultResources.resourceDurabilityTexture.equals(event.getOriginalTexture())) return false;
+        var stack = event.getStack();
+        Form form;
+        if (RevelationForging.hasActiveAeglos(stack)) form = Form.AEGLOS;
+        else if (RevelationForging.hasActiveLonginus(stack)) form = Form.LONGINUS;
+        else return false;
+        if (UNAVAILABLE.contains(form)) return false;
         var mc = Minecraft.getInstance();
         try {
+            WavefrontObject model = MODELS.get(form);
             if (model == null) {
                 modelOwner = BladeModelManager.getInstance();
-                var candidate = modelOwner.getModel(MODEL);
+                var candidate = modelOwner.getModel(form.model);
                 if (candidate == null || candidate == modelOwner.defaultModel
                         || REQUIRED_GROUPS.stream().anyMatch(name -> !LegacyModelPartRenderer.hasFaces(candidate, name))) {
-                    throw new IOException("Missing or incomplete native groups in " + MODEL);
+                    throw new IOException("Missing or incomplete native groups in " + form.model);
                 }
                 model = candidate;
+                MODELS.put(form, model);
             }
-            var surfaces = AeglosMaterialAtlas.Surfaces.from(MaterialAppearance.fromStack(event.getStack()));
-            String key = surfaces.cacheKey(TetraMaterialVisualResolver.revision());
+            var surfaces = AeglosMaterialAtlas.Surfaces.from(MaterialAppearance.fromStack(stack));
+            String key = surfaces.cacheKey(form, TetraMaterialVisualResolver.revision());
             var texture = MaterialTextureCache.material(key);
             if (texture == null) {
-                var atlas = AeglosMaterialAtlas.bake(surfaces, mc.getResourceManager());
+                var atlas = AeglosMaterialAtlas.bake(form, surfaces, mc.getResourceManager());
                 DynamicTexture generated;
                 try {
                     generated = new DynamicTexture(atlas);
@@ -54,7 +80,7 @@ final class AeglosBladeRenderer {
                     atlas.close();
                     throw failure;
                 }
-                texture = id("generated/aeglos_" + MaterialTextureManager.stableTextureHash(key));
+                texture = id("generated/" + form.name + "_" + MaterialTextureManager.stableTextureHash(key));
                 try {
                     mc.getTextureManager().register(texture, generated);
                 } catch (RuntimeException failure) {
@@ -73,8 +99,8 @@ final class AeglosBladeRenderer {
             return true;
         } catch (IOException | RuntimeException failure) {
             // Leave the event untouched so the ordinary modular renderer can take over until the next reload.
-            unavailable = true;
-            LOGGER.warn("Cannot use Aeglos art; retaining the modular appearance until the next resource reload", failure);
+            UNAVAILABLE.add(form);
+            LOGGER.warn("Cannot use {} art; retaining the modular appearance until the next resource reload", form.name, failure);
             return false;
         }
     }
@@ -82,10 +108,12 @@ final class AeglosBladeRenderer {
     static void clear() {
         // SlashBlade caches missing/unparseable OBJ as its default mesh too.
         // Invalidate just our key, including a previous negative lookup, when resource packs change.
-        if (modelOwner != null) modelOwner.cache.invalidate(MODEL);
+        if (modelOwner != null) {
+            for (Form form : Form.values()) modelOwner.cache.invalidate(form.model);
+        }
         modelOwner = null;
-        model = null;
-        unavailable = false;
+        MODELS.clear();
+        UNAVAILABLE.clear();
         AeglosMaterialAtlas.clear();
     }
 

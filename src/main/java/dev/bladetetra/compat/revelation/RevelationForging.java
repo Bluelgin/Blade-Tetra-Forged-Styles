@@ -33,11 +33,19 @@ public final class RevelationForging {
 
     /** A saved stage survives provider removal, but only a live, resolved stage can select its appearance. */
     public static boolean hasActiveAeglos(ItemStack stack) {
-        if (!"aeglos".equals(RevelationBladeState.installedStage(stack)) || !providerLoaded()) return false;
-        var item = (ModularSlashBladeItem) stack.getItem();
+        return hasActiveStage(stack, "aeglos", RevelationBladeState.AEGLOS);
+    }
+
+    public static boolean hasActiveLonginus(ItemStack stack) {
+        return hasActiveStage(stack, "longinus", RevelationBladeState.LONGINUS);
+    }
+
+    private static boolean hasActiveStage(ItemStack stack, String stage, String improvementId) {
+        if (!stage.equals(RevelationBladeState.installedStage(stack)) || !providerLoaded()
+                || !(stack.getItem() instanceof ModularSlashBladeItem item)) return false;
         if (!(item.getModuleFromSlot(stack, ModularSlashBladeItem.BLADE_SLOT) instanceof ItemModuleMajor module)
                 || !ModularSlashBladeItem.BLADE_MODULE.equals(module.getKey())) return false;
-        var improvement = module.getImprovement(stack, RevelationBladeState.AEGLOS);
+        var improvement = module.getImprovement(stack, improvementId);
         return improvement != null && improvement.level == 0 && STAGE_GROUP.equals(improvement.group);
     }
 
