@@ -6,9 +6,33 @@ public final class RisingWardGeometry {
     public static final double FRONT = 6.0D;
     public static final double HALF_WIDTH = 1.15D;
     public static final double HEIGHT = 2.6D;
+    public static final int TRAVEL_TICKS = 7;
+    public static final int OPEN_TICKS = TRAVEL_TICKS + 5;
+    public static final int ACTIVE_TICKS = 100;
+    public static final int TOTAL_TICKS = OPEN_TICKS + ACTIVE_TICKS;
+    private static final double REAR_TICKS = 2.0D;
     private static final double EPS = 1.0e-7D;
 
     private RisingWardGeometry() {}
+
+    public static double bladeFront(double age) {
+        return FRONT * clamp01(age / TRAVEL_TICKS);
+    }
+
+    public static double openedRear(double age) {
+        return REAR * clamp01(age / REAR_TICKS);
+    }
+
+    public static double widthAt(double z, double age) {
+        if (z < REAR || z > FRONT) return 0.0D;
+        double arrival = z < 0 ? REAR_TICKS * z / REAR : TRAVEL_TICKS * z / FRONT;
+        double t = clamp01((age - arrival) / (OPEN_TICKS - TRAVEL_TICKS));
+        return HALF_WIDTH * t * t * (3.0D - 2.0D * t);
+    }
+
+    private static double clamp01(double val) {
+        return Math.max(0.0D, Math.min(1.0D, val));
+    }
 
     record Point(double x, double y, double z) {
         Point lerp(Point to, double t) {
@@ -37,6 +61,19 @@ public final class RisingWardGeometry {
             return new Volume(-HALF_WIDTH - lateral, HALF_WIDTH + lateral, -bodyHeight, HEIGHT,
                     REAR - forward, FRONT + forward);
         }
+        /** Inscribed local slab: during the brief opener never repel beyond the painted edges. */
+        Volume openedVolume(double xHalf, double zHalf, double bodyHeight, double sampleZ, double age) {
+            if (age >= OPEN_TICKS) return volume(xHalf, zHalf, bodyHeight);
+            double lateral = Math.abs(cosYaw) * xHalf + Math.abs(sinYaw) * zHalf;
+            double forward = Math.abs(sinYaw) * xHalf + Math.abs(cosYaw) * zHalf;
+            double back = openedRear(age);
+            double front = bladeFront(age);
+            if (front - back < EPS || sampleZ < back - forward || sampleZ > front + forward) return null;
+            double width = widthAt(Math.max(back, Math.min(front, sampleZ)), age);
+            if (width < EPS) return null;
+            return new Volume(-width - lateral, width + lateral, -bodyHeight, HEIGHT, back - forward, front + forward);
+        }
+
     }
 
     enum Face {

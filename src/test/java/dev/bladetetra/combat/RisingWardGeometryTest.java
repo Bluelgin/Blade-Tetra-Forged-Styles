@@ -65,6 +65,35 @@ class RisingWardGeometryTest {
     }
 
     @Test
+    void bladeTravelsDownTheCenterAndOnlyItsWakeCanWiden() {
+        assertEquals(0, bladeFront(0), EPS);
+        assertEquals(FRONT / 2, bladeFront(3.5), EPS);
+        assertEquals(REAR / 2, openedRear(1), EPS);
+        assertEquals(REAR, openedRear(2), EPS);
+        assertEquals(0, widthAt(3, 3.5), EPS);
+        assertEquals(HALF_WIDTH / 2, widthAt(3, 6), EPS);
+        assertEquals(0, widthAt(FRONT, TRAVEL_TICKS), EPS);
+        assertEquals(HALF_WIDTH, widthAt(FRONT, OPEN_TICKS), EPS);
+        assertEquals(HALF_WIDTH, widthAt(REAR, OPEN_TICKS), EPS);
+        assertEquals(100, TOTAL_TICKS - OPEN_TICKS);
+    }
+
+    @Test
+    void noInvisibleEarlyRailAtTheFrontButTheNearLaneOpensFirst() {
+        Frame frame = Frame.ofDegrees(0);
+        assertNull(frame.openedVolume(.3, .3, 1.95, 0, 0));
+        assertNull(frame.openedVolume(.3, .3, 1.95, 5, 3));
+        var near = frame.openedVolume(.3, .3, 1.95, 0, 3);
+        assertNotNull(near);
+        assertNotNull(near.crossing(new Point(-2, 0, 0), new Point(0, 0, 0)));
+        assertFalse(near.contains(new Point(1.3, 0, 0)));
+        var full = frame.openedVolume(.3, .3, 1.95, 5, OPEN_TICKS);
+        assertEquals(ZOMBIE, full);
+        assertTrue(full.contains(new Point(1.3, 0, 5)));
+        assertFalse(full.contains(new Point(0, HEIGHT + .02, 5)));
+    }
+
+    @Test
     void rankCostRoundsUpFifteenPercentAndDoesNotOverflow() {
         assertEquals(270L, rankCost(1799));
         assertEquals(1L, rankCost(1));

@@ -814,7 +814,7 @@
   "item.tetra.scroll.blade_tetra.rising_ward.prefix": "剑诀卷轴",
   "item.tetra.scroll.blade_tetra.rising_ward.name": "断潮",
   "item.tetra.scroll.blade_tetra.rising_ward.description": "解锁剑诀“断潮”的刀身铭刻。",
-  "item.tetra.scroll.blade_tetra.rising_ward.details": "【断潮】\n\n站在地面时，使用拔刀剑原生上挑斩（潜行＋后退＋使用键），可消耗 Rank 沿正前方展开狭长力场。\n\n生命上限不高于你的普通敌怪无法通过。强敌可以硬闯，进入后会持续受伤，并被减速和削弱。",
+  "item.tetra.scroll.blade_tetra.rising_ward.details": "【断潮】\n\n站在地面时，使用拔刀剑原生上挑斩（潜行＋后退＋使用键），可消耗 Rank 斩出剑气。剑气划过的地面向两侧展开，力场完全展开后持续 5 秒。\n\n生命上限不高于你的普通敌怪无法通过。强敌可以硬闯，进入后会持续受伤，并被减速和削弱。",
   "tetra.improvement.blade_tetra/technique/rising_ward.name": "剑诀·断潮",
   "tetra.improvement.blade_tetra/technique/rising_ward.description": "原生上挑斩可消耗 Rank 开辟力场，短时间挡住弱敌并削弱闯入的强敌。",
   "tetra/schematic/slashblade/technique/rising_ward.name": "铭刻剑诀·断潮",

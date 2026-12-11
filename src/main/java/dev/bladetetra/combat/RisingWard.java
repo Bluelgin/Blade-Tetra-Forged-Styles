@@ -61,13 +61,12 @@ import static dev.bladetetra.combat.RisingWardGeometry.*;
 /** Observes the native upper slash; terrain, hostile-mob movement and Rank stay server-owned. */
 @Mod.EventBusSubscriber(modid = BladeTetra.MOD_ID)
 public final class RisingWard {
-    private static final int LIFETIME = 60;
     private static final double VIEW_DISTANCE_SQR = 64.0D * 64.0D;
     private static final double FACE_GAP = 0.025D;
     private static final int BLOCK_IMPACT_INTERVAL = 8;
-    private static final int CHIP_INTERVAL = 12;
+    // The longer ward is for breathing room, not more single-cast chip damage.
+    private static final int CHIP_INTERVAL = 20;
     private static final int MAX_CONTACTS_PER_TICK = 10;
-    private static final Volume CORE_VOLUME = new Volume(-HALF_WIDTH, HALF_WIDTH, 0.0D, HEIGHT, REAR, FRONT);
     private static final float CHIP_DAMAGE = 1.0F;
     private static final double[] LIFT = {0.0D, 0.125D, 0.25D, 0.5D, 0.875D};
     private static final double[] SHIFT = {0.0D, 0.4D, -0.4D, 0.8D, -0.8D};
@@ -157,15 +156,20 @@ public final class RisingWard {
                 continue;
             }
             Point inside = ward.local(defender.position().add(0.0D, defender.getBbHeight() * 0.52D, 0.0D));
-            if (!CORE_VOLUME.contains(inside)) continue;
+            double age = now - ward.createdAt;
+            Volume core = ward.frame.openedVolume(0.0D, 0.0D, 0.0D, inside.z(), age);
+            if (core == null || !core.contains(inside)) continue;
             Vec3 preMove = world.previous.getOrDefault(mob, mob.position());
             double attackHeight = mob.getBbHeight() * 0.56D;
             Point outside = ward.local(mob.position().add(0.0D, attackHeight, 0.0D));
-            if (CORE_VOLUME.contains(outside)) {
+            if (core.contains(outside)) {
                 outside = ward.local(preMove.add(0.0D, attackHeight, 0.0D));
             }
-            if (CORE_VOLUME.contains(outside)) continue; // Already inside, not reaching through an edge.
-            Crossing impact = CORE_VOLUME.crossing(outside, inside);
+            if (core.contains(outside)) continue; // Already inside, not reaching through an edge.
+            Crossing impact = core.crossing(outside, inside);
+            if (impact != null && Math.abs(impact.contact().x()) > widthAt(impact.contact().z(), age) + 1.0e-6D) {
+                continue;
+            }
             if (impact != null && impact.face() != null) {
                 event.setCanceled(true);
                 blockedImpact(ward, mob, ward.world(impact.contact()), now);
@@ -215,20 +219,30 @@ public final class RisingWard {
         Point start = ward.local(from);
         Point end = ward.local(mob.position());
         AABB box = mob.getBoundingBox();
-        Volume volume = ward.frame.volume(box.getXsize() * 0.5D, box.getZsize() * 0.5D, box.getYsize());
-        boolean inside = volume.contains(end);
+        double age = now - ward.createdAt;
+        double xHalf = box.getXsize() * 0.5D, zHalf = box.getZsize() * 0.5D;
+        Volume endVolume = ward.frame.openedVolume(xHalf, zHalf, box.getYsize(), end.z(), age);
+        boolean inside = endVolume != null && endVolume.contains(end);
         if (isStrong(ward, mob)) {
             if (inside) strongNow.putIfAbsent(mob, ward);
             return;
         }
         // A creature already inside may leave the protected volume freely.
-        if (!inside && volume.contains(start)) return;
-        Crossing contact = volume.crossing(start, end);
-        if (contact == null && !inside) return;
+        Volume startVolume = ward.frame.openedVolume(xHalf, zHalf, box.getYsize(), start.z(), age);
+        if (!inside && startVolume != null && startVolume.contains(start)) return;
+        // A lateral sweep intersects the common width of its two longitudinal endpoints.
+        // When the advancing line grows around a mob, resolve its actual end overlap instead.
+        double narrowerZ = widthAt(start.z(), age) < widthAt(end.z(), age) ? start.z() : end.z();
+        Volume volume = ward.frame.openedVolume(xHalf, zHalf, box.getYsize(), narrowerZ, age);
+        Crossing contact = volume == null ? null : volume.crossing(start, end);
+        if (contact == null) {
+            if (!inside) return;
+            volume = endVolume;
+        }
         Face entry = contact == null ? null : contact.face();
         Point origin = contact == null || entry == null ? end : contact.contact();
-        Face pushed = deflect(ward, mob, volume, entry, origin, from);
-        blockedImpact(ward, mob, ward.contact(origin, entry == null ? pushed : entry), now);
+        Face pushed = deflect(ward, mob, volume, entry, origin, from, age < OPEN_TICKS);
+        blockedImpact(ward, mob, ward.contact(origin, entry == null ? pushed : entry, age), now);
     }
 
     private static boolean isStrong(Ward ward, Mob mob) {
@@ -242,7 +256,7 @@ public final class RisingWard {
         }
     }
 
-    private static Face deflect(Ward ward, Mob mob, Volume volume, Face entry, Point contact, Vec3 from) {
+    private static Face deflect(Ward ward, Mob mob, Volume volume, Face entry, Point contact, Vec3 from, boolean opening) {
         if (entry != null) {
             Vec3 edge = ward.world(volume.justOutside(entry, contact, FACE_GAP));
             if (safe(ward.level, mob, edge)) {
@@ -258,15 +272,16 @@ public final class RisingWard {
             return entry;
         }
 
-        // Initially overlapping (e.g. when the ward opens around a mob): take the
-        // nearest accessible horizontal edge; never shunt through a solid wall.
+        // The opening stroke parts nearby mobs to the sides when there's room,
+        // instead of pushing a mob straight ahead into the escape route.
         List<Face> faces = new ArrayList<>(List.of(Face.LEFT, Face.RIGHT, Face.BACK, Face.FRONT));
-        faces.sort(Comparator.comparingDouble(face -> volume.distanceTo(face, contact)));
+        faces.sort(Comparator.<Face>comparingInt(face -> opening && !lateral(face) ? 1 : 0)
+                .thenComparingDouble(face -> volume.distanceTo(face, contact)));
         for (Face face : faces) {
             Point edge = volume.justOutside(face, contact, FACE_GAP);
             for (double rise : LIFT) {
                 for (double shift : SHIFT) {
-                    boolean lateral = face == Face.LEFT || face == Face.RIGHT;
+                    boolean lateral = lateral(face);
                     Vec3 target = ward.world(new Point(edge.x() + (lateral ? 0.0D : shift),
                             edge.y() + rise, edge.z() + (lateral ? shift : 0.0D)));
                     if (safe(ward.level, mob, target) && clearPath(ward.level, mob, target)) {
@@ -280,6 +295,10 @@ public final class RisingWard {
         // inside the terrain rather than clipping it; retry on the next tick.
         deflectVelocity(ward, mob, faces.get(0));
         return faces.get(0);
+    }
+
+    private static boolean lateral(Face face) {
+        return face == Face.LEFT || face == Face.RIGHT;
     }
 
     private static boolean safe(ServerLevel level, Mob mob, Vec3 target) {
@@ -470,7 +489,7 @@ public final class RisingWard {
                             world(new Point(-HALF_WIDTH, HEIGHT, FRONT))));
         }
 
-        long expiresAt() { return createdAt + LIFETIME; }
+        long expiresAt() { return createdAt + TOTAL_TICKS; }
         Point local(Vec3 world) {
             return frame.local(world.x - origin.x, world.y - origin.y, world.z - origin.z);
         }
@@ -478,15 +497,17 @@ public final class RisingWard {
             Point world = frame.world(point);
             return origin.add(world.x(), world.y(), world.z());
         }
-        Vec3 contact(Point center, Face face) {
-            double x = Mth.clamp(center.x(), -HALF_WIDTH, HALF_WIDTH);
+        Vec3 contact(Point center, Face face, double age) {
+            double back = openedRear(age), front = bladeFront(age);
+            double z = Mth.clamp(center.z(), back, front);
+            double width = widthAt(z, age);
+            double x = Mth.clamp(center.x(), -width, width);
             double y = Mth.clamp(center.y() + 0.9D, 0.3D, HEIGHT - 0.15D);
-            double z = Mth.clamp(center.z(), REAR, FRONT);
             return switch (face) {
-                case LEFT -> world(new Point(-HALF_WIDTH, y, z));
-                case RIGHT -> world(new Point(HALF_WIDTH, y, z));
-                case BACK -> world(new Point(x, y, REAR));
-                case FRONT -> world(new Point(x, y, FRONT));
+                case LEFT -> world(new Point(-width, y, z));
+                case RIGHT -> world(new Point(width, y, z));
+                case BACK -> world(new Point(x, y, back));
+                case FRONT -> world(new Point(x, y, front));
                 case TOP -> world(new Point(x, HEIGHT, z));
                 case BOTTOM -> world(new Point(x, 0.05D, z));
             };
@@ -499,7 +520,7 @@ public final class RisingWard {
                 if (viewer.position().distanceToSqr(origin) <= VIEW_DISTANCE_SQR) {
                     seen.add(uuid);
                     if (viewers.add(uuid)) {
-                        send(viewer, RisingWardPacket.open(id, origin, yaw, (int) (expiresAt() - now), color));
+                        send(viewer, RisingWardPacket.open(id, origin, yaw, (int) (expiresAt() - now), color, createdAt));
                     }
                 } else if (viewers.remove(uuid)) {
                     send(viewer, RisingWardPacket.close(id));
