@@ -5,10 +5,7 @@
   ],
   "materialSlotCount": 1,
   "displayType": "minor",
-  "glyph": {
-    "textureX": 24,
-    "textureY": 112
-  },
+  "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 142, "textureY": 62},
   "translation": {
     "secondaryAttributes": {
       "generic.attack_speed": 2

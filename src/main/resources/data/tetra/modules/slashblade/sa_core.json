@@ -9,9 +9,7 @@
       "extract": {
         "integrity": 0,
         "magicCapacity": 0,
-        "glyph": {
-          "textureX": 48
-        }
+        "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 162, "textureY": 2}
       }
     }
   ]

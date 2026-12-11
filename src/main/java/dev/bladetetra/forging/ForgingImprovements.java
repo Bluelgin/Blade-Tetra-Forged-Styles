@@ -32,6 +32,11 @@ public final class ForgingImprovements {
             "blade_tetra/technique/wind_cut";
     public static final String TECHNIQUE_FLYING_SWALLOW =
             "blade_tetra/technique/flying_swallow";
+    public static final String TECHNIQUE_RISING_WARD =
+            "blade_tetra/technique/rising_ward";
+    public static final String TECHNIQUE_QUIET_DRAW = "blade_tetra/technique/quiet_draw";
+    public static final String TECHNIQUE_TORCH_CAST =
+            "blade_tetra/technique/torch_cast";
     public static final String TECHNIQUE_FULL_MOON =
             "blade_tetra/technique/full_moon";
     public static final String TECHNIQUE_ZANSHIN =

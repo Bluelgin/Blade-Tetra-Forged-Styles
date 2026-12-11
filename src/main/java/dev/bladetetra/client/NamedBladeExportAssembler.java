@@ -46,11 +46,14 @@ public final class NamedBladeExportAssembler {
             raw = new WavefrontObject(modelId.toString(), stream);
         }
         var profile = MaterialAppearance.fromStack(stack).tsubaProfile();
-        var world = ForgedGuardModel.forProfile(raw, profile);
-        var icon = ForgedGuardModel.forProfile(InventoryBladeModel.forTarget(raw, "item_blade"), profile);
+        boolean ordinary = AwakenedWeaponArt.fromStack(stack) == AwakenedWeaponArt.Theme.NONE;
+        var world = OrdinaryBladeModelView.forAssembly(raw, "blade", profile,
+                AwakenedWeaponArt.Theme.NONE, ordinary);
+        var icon = OrdinaryBladeModelView.forAssembly(raw, "item_blade", profile,
+                AwakenedWeaponArt.Theme.NONE, ordinary);
         var calibratedSheath = NamedSheathRender.resolve(blade, parts.saya(), world);
         var textures = new LinkedHashMap<ResourceLocation, NativeImage>();
-        try (var stock = NativeImage.read(new ByteArrayInputStream(MaterialTextureManager.bakeCombinedAtlas(stack, resources)))) {
+        try (var stock = NativeImage.read(new ByteArrayInputStream(MaterialTextureManager.bakeCombinedAtlas(stack, resources, RaisedCordAtlas.supportsModel(raw))))) {
             int width = stock.getWidth(), height = stock.getHeight();
             for (var source : named.values()) if (!textures.containsKey(source.texture())) {
                 try (var stream = resources.getResourceOrThrow(source.texture()).open()) {

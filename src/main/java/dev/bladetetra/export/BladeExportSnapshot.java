@@ -69,6 +69,7 @@ public record BladeExportSnapshot(String displayName, float attack, int durabili
             throw new IllegalArgumentException("Hold a Blade Tetra modular blade to export");
         }
 
+        BladeExportSourceGuard.requirePortable(stack);
         var attributes = modular.getAttributeModifiers(EquipmentSlot.MAINHAND, stack).entries().stream()
                 .map(entry -> new AttributeValue(
                         Objects.requireNonNull(ForgeRegistries.ATTRIBUTES.getKey(entry.getKey())),

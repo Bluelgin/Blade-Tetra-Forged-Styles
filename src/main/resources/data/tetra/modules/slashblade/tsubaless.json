@@ -10,11 +10,7 @@
         "generic.attack_speed": 0.12
       },
       "integrity": -1,
-      "glyph": {
-        "textureX": 8,
-        "textureY": 112,
-        "tint": "9A8F83"
-      }
+      "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 202, "textureY": 62, "tint": "9A8F83"}
     }
   ]
 }

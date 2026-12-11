@@ -8,82 +8,70 @@
       "durability": 10,
       "integrity": -1,
       "magicCapacity": 4,
-      "glyph": {
-        "textureX": 40,
-        "textureY": 112,
-        "tint": "E781FF"
-      }
+      "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 142, "textureY": 82, "tint": "E781FF"}
     },
     {
       "key": "awakened_soul_inscription/blood_crystal",
       "durability": 14,
       "integrity": -1,
       "magicCapacity": 5,
-      "glyph": {
-        "textureX": 40,
-        "textureY": 112,
-        "tint": "B5142C"
-      }
+      "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 142, "textureY": 82, "tint": "B5142C"}
     },
     {
       "key": "awakened_soul_inscription/sakura_crystal",
       "durability": 12,
       "integrity": -1,
       "magicCapacity": 5,
-      "glyph": {
-        "textureX": 40,
-        "textureY": 112,
-        "tint": "FF9DC4"
-      }
+      "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 142, "textureY": 82, "tint": "FF9DC4"}
     },
     {
       "key": "awakened_soul_inscription/raikiri",
       "durability": 12,
       "integrity": -1,
       "magicCapacity": 5,
-      "glyph": { "textureX": 40, "textureY": 112, "tint": "9DA8FF" }
+      "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 142, "textureY": 82, "tint": "9DA8FF"}
     },
     {
       "key": "awakened_soul_inscription/akatsuki_kyouka",
       "durability": 12,
       "integrity": -1,
       "magicCapacity": 5,
-      "glyph": { "textureX": 40, "textureY": 112, "tint": "C854A7" }
+      "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 122, "textureY": 82, "tint": "C854A7"}
     },
     {
       "key": "awakened_soul_inscription/akatsuki_senbonzakura",
       "durability": 12,
       "integrity": -1,
       "magicCapacity": 5,
-      "glyph": { "textureX": 40, "textureY": 112, "tint": "E75477" }
+      "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 122, "textureY": 82, "tint": "E75477"}
     },
     {
       "key": "awakened_soul_inscription/akatsuki_raikiri",
       "durability": 12,
       "integrity": -1,
       "magicCapacity": 5,
-      "glyph": { "textureX": 40, "textureY": 112, "tint": "A9478C" }
+      "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 122, "textureY": 82, "tint": "A9478C"}
     },
     {
       "key": "awakened_soul_inscription/kyouka_senbonzakura",
       "durability": 12,
       "integrity": -1,
       "magicCapacity": 5,
-      "glyph": { "textureX": 40, "textureY": 112, "tint": "B9B2E8" }
+      "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 122, "textureY": 82, "tint": "B9B2E8"}
     },
     {
       "key": "awakened_soul_inscription/kyouka_raikiri",
       "durability": 12,
       "integrity": -1,
       "magicCapacity": 5,
-      "glyph": { "textureX": 40, "textureY": 112, "tint": "8BC8F4" }
+      "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 122, "textureY": 82, "tint": "8BC8F4"}
     },
     {
       "key": "awakened_soul_inscription/senbonzakura_raikiri",
       "durability": 12,
       "integrity": -1,
       "magicCapacity": 5,
-      "glyph": { "textureX": 40, "textureY": 112, "tint": "C99DE8" }
+      "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 122, "textureY": 82, "tint": "C99DE8"}
     }
   ]
 }

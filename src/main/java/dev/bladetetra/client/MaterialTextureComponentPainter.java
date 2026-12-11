@@ -73,6 +73,7 @@ final class MaterialTextureComponentPainter {
                         + crown * 0.12F
                         - endShade * 0.08F);
         int color = material.palette().sample(cleanTone);
+        if (!material.legacyTexture()) return color;
         float phase = material.seed() * 0.00037F;
         float detailScale = switch (profile) {
             case SATIN -> 1.0F;
@@ -265,6 +266,21 @@ final class MaterialTextureComponentPainter {
             int pixelY,
             MaterialAppearance.TsukaProfile profile,
             DyeColor wrapColor) {
+        return applyTsukaProfile(wrapping,fitting,templateTone,atlasX,atlasY,pixelX,pixelY,
+                profile,wrapColor,OrdinaryMaterialFinish.NONE);
+    }
+
+    static int applyTsukaProfile(MaterialStyle wrapping, MaterialStyle fitting, float templateTone,
+            float atlasX, float atlasY, int pixelX, int pixelY, MaterialAppearance.TsukaProfile profile,
+            DyeColor wrapColor, OrdinaryMaterialFinish braidFinish) {
+        return applyTsukaProfile(wrapping, fitting, templateTone, atlasX, atlasY, pixelX, pixelY, profile,
+                wrapColor, braidFinish, OrdinarySurfaceArtV2.NONE, OrdinaryAccessoryArtV2.Wrap.NONE);
+    }
+
+    static int applyTsukaProfile(MaterialStyle wrapping, MaterialStyle fitting, float templateTone,
+            float atlasX, float atlasY, int pixelX, int pixelY, MaterialAppearance.TsukaProfile profile,
+            DyeColor wrapColor, OrdinaryMaterialFinish braidFinish, OrdinarySurfaceArtV2.Surface gripArt,
+            OrdinaryAccessoryArtV2.Wrap textile) {
         float centerY = 70.0F;
         float period = switch (profile) {
             case STANDARD -> 7.6F;
@@ -339,9 +355,19 @@ final class MaterialTextureComponentPainter {
 
         float wrapTone = clamp01(
                 templateTone * 0.34F + 0.22F + roundedLight * 0.38F);
-        int wrap = wrapping.sample(wrapTone, pixelX, pixelY);
-        if (wrapColor != null) {
-            wrap = shadeDye(wrapColor, 0.64F + wrapTone * 0.52F);
+        boolean pigmentOnly = wrapColor != null && (textile != OrdinaryAccessoryArtV2.Wrap.NONE
+                || gripArt != OrdinarySurfaceArtV2.NONE);
+        int wrap, fibreHighlight;
+        if (pigmentOnly) {
+            // An explicit pigment covers the wrapping. Wool underneath may change the textile
+            // relief, but must never bleed its blue/green/white into a red-dyed highlight.
+            int pigment = shadeDye(wrapColor, .52F / .74F); // original RGB; not a second pigment
+            wrap = OrdinaryAccessoryArtV2.exposePigment(pigment, .48F + (.64F + wrapTone * .52F) * .74F);
+            fibreHighlight = OrdinaryAccessoryArtV2.exposePigment(pigment, 1.22F);
+        } else {
+            wrap = wrapColor != null ? shadeDye(wrapColor, .64F + wrapTone * .52F)
+                    : wrapping.sample(wrapTone, pixelX, pixelY);
+            fibreHighlight = wrapping.palette().highlight();
         }
         if (diamondDistance < 1.24F) {
             // The dark boundary is the shadow cast by the upper strand over
@@ -354,16 +380,21 @@ final class MaterialTextureComponentPainter {
         int fibre = Math.floorMod(pixelX - pixelY * 2, 19);
         if (fibre <= 1) {
             wrap = Palette.lerp(
-                    wrap, wrapping.palette().highlight(), 0.13F);
+                    wrap, fibreHighlight, 0.13F);
         } else if (fibre == 18) {
             wrap = Palette.scale(wrap, 0.88F);
         }
         if (profile == MaterialAppearance.TsukaProfile.SWIFT) {
-            wrap = Palette.lerp(wrap, wrapping.palette().highlight(), 0.07F);
+            wrap = Palette.lerp(wrap, fibreHighlight, 0.07F);
         } else if (profile == MaterialAppearance.TsukaProfile.STABLE) {
             wrap = Palette.scale(wrap, 0.88F);
         }
-        return wrap;
+        wrap = braidFinish.braid(wrap, localX/period, (atlasY-59)/22);
+        float along = (atlasX - 1f) / 46f, across = (atlasY - 59f) / 22f;
+        if (textile != OrdinaryAccessoryArtV2.Wrap.NONE) {
+            return OrdinaryAccessoryArtV2.raisedCord(wrap, textile, along, across);
+        }
+        return wrapColor == null ? gripArt.shade(wrap, OrdinarySurfaceArtV2.Part.GRIP, along, across) : wrap;
     }
 
     static float positiveModulo(float value, float modulus) {
@@ -570,10 +601,10 @@ final class MaterialTextureComponentPainter {
         }
 
         return switch (profile) {
-            case WIDE_BO_HI -> wideBoHi(
-                    baseColor, blade.palette(), fuller.palette(), atlasX, atlasY);
-            case TWIN_RIDGE -> twinRidge(
-                    baseColor, blade.palette(), fuller.palette(), atlasX, atlasY);
+            case WIDE_BO_HI -> SmallFittingFinish.wide(baseColor, blade.palette().highlight(),
+                    fuller.palette().mid(), atlasX, atlasY);
+            case TWIN_RIDGE -> SmallFittingFinish.twin(baseColor, blade.palette().highlight(),
+                    fuller.palette().mid(), atlasX, atlasY);
             case NONE -> baseColor;
         };
     }
@@ -625,66 +656,6 @@ final class MaterialTextureComponentPainter {
             }
             case PLAIN -> baseColor;
         };
-    }
-
-    static int wideBoHi(
-            int baseColor,
-            Palette bladePalette,
-            Palette fullerPalette,
-            float atlasX,
-            float atlasY) {
-        float halfHeight = roundedHalfHeight(atlasX, 7.0F, 57.0F, 3.0F);
-        float distance = Math.abs(atlasY - 10.5F);
-        if (distance > halfHeight || halfHeight <= 0.0F) {
-            return baseColor;
-        }
-
-        float position = distance / halfHeight;
-        if (position > 0.80F) {
-            int rim = Palette.lerp(baseColor, bladePalette.highlight(), 0.30F);
-            return Palette.lerp(rim, fullerPalette.mid(), 0.12F);
-        }
-
-        float depth = 0.64F + position * 0.13F;
-        return Palette.scale(baseColor, depth);
-    }
-
-    static int twinRidge(
-            int baseColor,
-            Palette bladePalette,
-            Palette fullerPalette,
-            float atlasX,
-            float atlasY) {
-        float halfHeight = roundedHalfHeight(atlasX, 7.0F, 57.0F, 0.95F);
-        float first = Math.abs(atlasY - 8.6F);
-        float second = Math.abs(atlasY - 12.1F);
-        float nearest = Math.min(first, second);
-        if (halfHeight > 0.0F && nearest <= halfHeight) {
-            float position = nearest / halfHeight;
-            if (position > 0.72F) {
-                return Palette.lerp(
-                        baseColor, bladePalette.highlight(), 0.25F);
-            }
-            return Palette.scale(baseColor, 0.67F + position * 0.11F);
-        }
-
-        if (atlasX >= 8.0F
-                && atlasX <= 56.0F
-                && Math.abs(atlasY - 10.35F) < 0.34F) {
-            int raised = Palette.lerp(
-                    baseColor, bladePalette.highlight(), 0.36F);
-            return Palette.lerp(raised, fullerPalette.mid(), 0.18F);
-        }
-        return baseColor;
-    }
-
-    static float roundedHalfHeight(
-            float x,
-            float start,
-            float end,
-            float maximum) {
-        float endDistance = Math.min(x - start, end - x);
-        return Math.max(0.0F, Math.min(maximum, endDistance));
     }
 
     static float cleanBladeTone(

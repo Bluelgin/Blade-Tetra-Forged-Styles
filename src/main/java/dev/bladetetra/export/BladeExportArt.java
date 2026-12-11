@@ -88,6 +88,7 @@ record BladeExportArt(ResourceLocation model, ResourceLocation texture,
     }
 
     static void check(BladeExportSnapshot snapshot, ItemStack stack) {
+        BladeExportSourceGuard.requirePortable(stack);
         ResourceLocation sourceModel = snapshot.model();
         if (!"blade_tetra".equals(sourceModel.getNamespace())
                 || !sourceModel.getPath().matches("model/modular/alpha9/[a-z0-9_]+\\.obj")) {

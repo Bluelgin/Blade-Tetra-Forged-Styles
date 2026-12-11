@@ -67,7 +67,6 @@ public final class BladeTechniqueHandler {
             ResourceLocation.fromNamespaceAndPath(BladeTetra.MOD_ID, "blade_technique"));
 
     private static final int WIND_CUT_COOLDOWN = 50;
-    private static final int FLYING_SWALLOW_COOLDOWN = 80;
     private static final int FULL_MOON_COOLDOWN = 100;
     private static final int ZANSHIN_COOLDOWN = 60;
     private static final List<PendingZanshin> PENDING_ZANSHIN = new ArrayList<>();
@@ -92,12 +91,6 @@ public final class BladeTechniqueHandler {
                 if (user.onGround() && isGroundFinisher(combo)
                         && consumeCooldown(blade, technique, now, WIND_CUT_COOLDOWN)) {
                     spawnWindCut(level, player, blade);
-                }
-            }
-            case FLYING_SWALLOW -> {
-                if (isAerialFinisher(combo)
-                        && consumeCooldown(blade, technique, now, FLYING_SWALLOW_COOLDOWN)) {
-                    spawnFlyingSwallow(level, player, target, blade);
                 }
             }
             case ZANSHIN -> {
@@ -222,39 +215,6 @@ public final class BladeTechniqueHandler {
         level.addFreshEntity(drive);
         level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP,
                 SoundSource.PLAYERS, 0.62F, 1.34F);
-    }
-
-    private static void spawnFlyingSwallow(
-            ServerLevel level,
-            ServerPlayer player,
-            LivingEntity target,
-            ItemStack blade) {
-        Vec3 center = target.getBoundingBox().getCenter();
-        Vec3 look = player.getLookAngle();
-        Vec3 side = new Vec3(-look.z, 0.0D, look.x).normalize();
-        int color = MaterialSlashEffectResolver.resolve(blade).color();
-        double damage = techniqueDamage(player, 0.18D, 4.0D);
-        for (int index = 0; index < 2; index++) {
-            double sideOffset = index == 0 ? -0.85D : 0.85D;
-            Vec3 start = center.add(side.scale(sideOffset)).add(0.0D, 3.2D, 0.0D);
-            Vec3 direction = center.subtract(start).normalize();
-            EntityAbstractSummonedSword sword = new EntityAbstractSummonedSword(
-                    SlashBlade.RegistryEvents.SummonedSword, level);
-            sword.setPos(start.x, start.y, start.z);
-            sword.setOwner(player);
-            sword.setShooter(player);
-            sword.setHitEntity(target);
-            sword.setDamage(damage);
-            sword.setColor(color);
-            sword.setRoll(index == 0 ? -28.0F : 28.0F);
-            sword.setDelay(6 + index * 3);
-            sword.setNoClip(true);
-            sword.getPersistentData().putBoolean(TECHNIQUE_ENTITY, true);
-            sword.shoot(direction.x, direction.y, direction.z, 1.65F, 0.0F);
-            level.addFreshEntity(sword);
-        }
-        level.playSound(null, target.blockPosition(), SoundEvents.TRIDENT_THROW,
-                SoundSource.PLAYERS, 0.42F, 1.48F);
     }
 
     private static void releaseFullMoon(
@@ -387,17 +347,6 @@ public final class BladeTechniqueHandler {
                 || BranchingStyleCombos.phase(combo) == StyleBranchRules.Phase.D_HEAVY;
     }
 
-    private static boolean isAerialFinisher(ResourceLocation combo) {
-        return ComboStateRegistry.AERIAL_RAVE_A3.getId().equals(combo)
-                || ComboStateRegistry.AERIAL_RAVE_B4.getId().equals(combo)
-                || ComboStateRegistry.AERIAL_CLEAVE_LANDING.getId().equals(combo)
-                || BranchingStyleCombos.rengekiFinisher(combo) && BranchingStyleCombos.phase(combo).aerial()
-                || BranchingStyleCombos.phase(combo) == StyleBranchRules.Phase.D_AIR_FINISH
-                || BranchingStyleCombos.phase(combo) == StyleBranchRules.Phase.D_AIR_HEAVY
-                || BranchingStyleCombos.phase(combo) == StyleBranchRules.Phase.D_LAND
-                || BranchingStyleCombos.phase(combo) == StyleBranchRules.Phase.R_LAND;
-    }
-
     private static double techniqueDamage(
             LivingEntity player,
             double ratio,
@@ -445,6 +394,8 @@ public final class BladeTechniqueHandler {
         NONE("none", ""),
         WIND_CUT("wind_cut", ForgingImprovements.TECHNIQUE_WIND_CUT),
         FLYING_SWALLOW("flying_swallow", ForgingImprovements.TECHNIQUE_FLYING_SWALLOW),
+        RISING_WARD("rising_ward", ForgingImprovements.TECHNIQUE_RISING_WARD),
+        TORCH_CAST("torch_cast", ForgingImprovements.TECHNIQUE_TORCH_CAST),
         FULL_MOON("full_moon", ForgingImprovements.TECHNIQUE_FULL_MOON),
         ZANSHIN("zanshin", ForgingImprovements.TECHNIQUE_ZANSHIN);
 

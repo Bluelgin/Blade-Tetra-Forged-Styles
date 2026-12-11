@@ -1,0 +1,22 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "tetra:item/scroll",
+    "layer1": "tetra:item/scroll_binding",
+    "layer2": "blade_tetra:item/technique_scroll/torch_cast"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "tetra:scroll_mat": 1
+      },
+      "model": "blade_tetra:item/technique_scroll/torch_cast_blue"
+    },
+    {
+      "predicate": {
+        "tetra:scroll_mat": 2
+      },
+      "model": "blade_tetra:item/technique_scroll/torch_cast_dark"
+    }
+  ]
+}
