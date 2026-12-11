@@ -1,0 +1,53 @@
+{
+  "replace": true,
+  "slots": [
+    "slashblade/blade"
+  ],
+  "materialSlotCount": 1,
+  "displayType": "improvement",
+  "preview": "applicable",
+  "glyph": {
+    "textureLocation": "blade_tetra:textures/gui/workbench_parts.png",
+    "textureX": 122,
+    "textureY": 102,
+    "tint": "E9A743"
+  },
+  "translation": {
+    "integrity": -1
+  },
+  "requirement": {
+    "type": "tetra:and",
+    "requirements": [
+      {
+        "type": "tetra:locked",
+        "key": "tetra:slashblade/technique/torch_cast"
+      },
+      {
+        "type": "tetra:not",
+        "requirement": {
+          "type": "tetra:improvement",
+          "improvement": "blade_tetra/technique/torch_cast"
+        }
+      },
+      {
+        "type": "tetra:accepts_improvement",
+        "improvement": "blade_tetra/technique/torch_cast"
+      }
+    ]
+  },
+  "outcomes": [
+    {
+      "material": {
+        "items": [
+          "minecraft:string"
+        ]
+      },
+      "requiredTools": {
+        "hammer_dig": "minecraft:wood"
+      },
+      "improvements": {
+        "blade_tetra/technique/torch_cast": 1
+      }
+    }
+  ]
+}

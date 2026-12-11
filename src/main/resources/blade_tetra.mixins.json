@@ -24,6 +24,8 @@
     "SwordAttachmentSchematicMixin",
     "SpeedEfficiencyBladeStateMixin",
     "SpeedEfficiencySummonedSwordMixin",
+    "PhantomTorchSpawnMixin",
+    "PhantomTorchImpactMixin",
     "SpeedEfficiencySuperSaMixin",
     "HeavyRainSwordSafetyMixin",
     "FusionComboTickMixin",

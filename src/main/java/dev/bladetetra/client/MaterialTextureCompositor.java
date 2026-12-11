@@ -21,17 +21,22 @@ final class MaterialTextureCompositor {
             MaterialAppearance appearance,
             ResourceManager resourceManager,
             TextureLayout textureLayout, AwakenedWeaponArt.Theme theme, boolean polished) {
-        recolor(image, appearance, resourceManager, textureLayout, theme, polished, polished);
+        recolor(image, appearance, resourceManager, textureLayout, theme, polished, polished, false);
     }
 
     static void recolor(NativeImage image, MaterialAppearance appearance, ResourceManager resourceManager,
-            TextureLayout textureLayout, AwakenedWeaponArt.Theme theme, boolean polished, boolean surfaceV2) {
+            TextureLayout textureLayout, AwakenedWeaponArt.Theme theme, boolean polished, boolean surfaceV2,
+            boolean authoredMaterialOnly) {
         boolean completePotato = appearance.physicalComponentsMatch("potato");
         FoxLegacyParts fox = appearance.foxLegacy();
         boolean ordinary = LegacyMaterialSurface.useOrdinary(theme, fox);
         boolean newArt = ordinary && !completePotato && polished && surfaceV2;
         var authored = newArt ? OrdinarySurfaceArtV2.get(resourceManager) : OrdinarySurfaceArtV2.EMPTY;
         var ids = appearance.materialIds();
+        var polish = PolishedBladeSurface.finish(authoredMaterialOnly && newArt,
+                appearance.blade(), ids.blade());
+        boolean cleanGemBlade = OrdinaryMaterialFinish.usesCleanGemBlade(ordinary && surfaceV2,
+                appearance.blade(), ids.blade());
         var bladeArt = authored.forMaterial(appearance.blade(), ids.blade());
         var sayaArt = authored.forMaterial(appearance.saya(), ids.saya());
         var gripArt = authored.forMaterial(appearance.tsuka(), ids.tsuka());
@@ -66,6 +71,14 @@ final class MaterialTextureCompositor {
         if (!wrapsPhysically) tsuka = AttachmentFinishPainter.wrapStyle(appearance.attachments(), tsuka);
         MaterialStyle socket = AttachmentFinishPainter.socketStyle(appearance.attachments());
         if (!appearance.attachments().socket().isBlank()) kashira = styleFor("iron");
+        if (authoredMaterialOnly) {
+            blade = blade.withoutLegacyTexture();
+            saya = saya.withoutLegacyTexture();
+            tsuka = tsuka.withoutLegacyTexture();
+            tsuba = tsuba.withoutLegacyTexture();
+            habaki = habaki.withoutLegacyTexture();
+            kashira = kashira.withoutLegacyTexture();
+        }
         int coatingColor = AttachmentFinishPainter.coatingColor(appearance.attachments());
         DyeColor tsukaWrapColor = TsukaWrapColor.dye(
                 appearance.tsukaWrapColor());
@@ -79,6 +92,8 @@ final class MaterialTextureCompositor {
         // v1 flats, stable's structural rings and incomplete pack overrides still need their painted wrap.
         DyeColor flatWrapDye = RaisedCordAtlas.physicalCord(polished && ordinary && !completePotato,
                 appearance.tsukaProfile(), finishes) ? null : tsukaWrapColor;
+        var ingotPigment = polish == PolishedBladeSurface.Finish.INGOT
+                ? bladeArt.polishPigment(blade.palette()) : blade.palette();
         var bladeFinish = OrdinaryMaterialFinish.forPart(finishes, appearance.blade(), blade, fox.blade() == FoxLegacyParts.Color.NONE);
         var sayaFinish = OrdinaryMaterialFinish.forPart(finishes, appearance.saya(), saya, fox.saya() == FoxLegacyParts.Color.NONE);
         var guardFinish = OrdinaryMaterialFinish.forPart(finishes, appearance.tsuba(), tsuba, fox.tsuba() == FoxLegacyParts.Color.NONE);
@@ -117,17 +132,24 @@ final class MaterialTextureCompositor {
                         tone = normalize(luminance, 60, 235);
                         tone = cleanBladeTone(
                                 luminance, bladeX, bladeY);
-                        int bladeColor = blade.sampleBlade(
-                                tone, bladeX, bladeY);
+                        int bladeColor = cleanGemBlade ? blade.palette().sample(tone)
+                                : blade.sampleBlade(tone, bladeX, bladeY);
                         int structuredColor = applyMasterBladePlanes(
                                 bladeColor,
                                 blade.palette(),
                                 bladeX,
                                 bladeY);
-                        structuredColor = bladeFinish.blade(structuredColor, bladeX, bladeY);
-                        // The cutting edge and thin highlight remain the blade-profile artist's work.
-                        if (bladeY < 26.3f) structuredColor = bladeArt.shade(structuredColor, Part.BLADE,
-                                (bladeX - 1f) / 62f, (bladeY - 1f) / 30f);
+                        if (!cleanGemBlade && polish == PolishedBladeSurface.Finish.UNCHANGED) {
+                            if (!authoredMaterialOnly) structuredColor = bladeFinish.blade(structuredColor, bladeX, bladeY);
+                            // The cutting edge and thin highlight remain the blade-profile artist's work.
+                            if (bladeY < 26.3f) structuredColor = bladeArt.shade(structuredColor, Part.BLADE,
+                                    (bladeX - 1f) / 62f, (bladeY - 1f) / 30f);
+                        }
+                        structuredColor = switch (polish) {
+                            case INGOT -> PolishedBladeSurface.ingot(structuredColor, ingotPigment, bladeX, bladeY);
+                            case GEM -> GemBladePolish.shade(structuredColor, blade, tone, bladeX, bladeY, appearance.blade());
+                            case UNCHANGED -> structuredColor;
+                        };
                         structuredColor = applyBladeFormComposition(
                                 structuredColor,
                                 blade.palette(),
@@ -191,7 +213,7 @@ final class MaterialTextureCompositor {
                                             clamp01((atlasX-1)/62), clamp01((atlasY-35)/20));
                         }
                         if (!fittingBand) {
-                            sayaColor = sayaFinish.saya(sayaColor, atlasX, atlasY);
+                            if (!authoredMaterialOnly) sayaColor = sayaFinish.saya(sayaColor, atlasX, atlasY);
                             if (!paintedSaya) sayaColor = sayaArt.shade(sayaColor, Part.SAYA,
                                     (atlasX - 1f) / 62f, (atlasY - 35f) / 20f);
                         }

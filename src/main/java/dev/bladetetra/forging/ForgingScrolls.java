@@ -17,6 +17,7 @@ public final class ForgingScrolls {
         WIND_CUT,
         FLYING_SWALLOW,
         RISING_WARD,
+        TORCH_CAST,
         FULL_MOON,
         ZANSHIN,
         BLACK_FOX,
@@ -89,6 +90,12 @@ public final class ForgingScrolls {
                     0x447D77,
                     List.of(3, 9, 7, 12),
                     "slashblade/technique/rising_ward");
+            case TORCH_CAST -> scroll(
+                    "blade_tetra.torch_cast",
+                    0xE9DAA8,
+                    0xAD6729,
+                    List.of(3, 9, 7, 12),
+                    "slashblade/technique/torch_cast");
             case FULL_MOON -> scroll(
                     "blade_tetra.full_moon",
                     0xE8E1CC,

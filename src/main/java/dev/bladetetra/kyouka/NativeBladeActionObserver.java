@@ -2,6 +2,7 @@ package dev.bladetetra.kyouka;
 
 import dev.bladetetra.combat.InheritedCombatDamage;
 import dev.bladetetra.combat.RisingWard;
+import dev.bladetetra.combat.TorchCast;
 import dev.bladetetra.easteregg.SoulLegacyDamageGuard;
 import mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState;
 import mods.flammpfeil.slashblade.entity.EntitySlashEffect;
@@ -31,6 +32,7 @@ public final class NativeBladeActionObserver {
                 KyoukaMirrorSessions.committed(p, state);
             }
             RisingWard.committed(p, state);
+            TorchCast.committed(p, state);
         }
     }
     public static Consumer<Entity> observe(Consumer<Entity> nativeAttack) {
