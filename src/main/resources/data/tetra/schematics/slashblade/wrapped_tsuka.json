@@ -3,9 +3,7 @@
   "slots": [ "slashblade/tsuka" ],
   "materialSlotCount": 1,
   "displayType": "major",
-  "glyph": {
-    "textureX": 16
-  },
+  "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 82, "textureY": 102},
   "translation": {
     "secondaryAttributes": {
       "generic.attack_speed": -1

@@ -5,11 +5,7 @@
   "displayType": "improvement",
   "rarity": "temporary",
   "preview": "applicable",
-  "glyph": {
-    "textureX": 176,
-    "textureY": 32,
-    "tint": "B71936"
-  },
+  "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 42, "textureY": 2, "tint": "B71936"},
   "translation": {
     "durability": 4,
     "integrity": -1,

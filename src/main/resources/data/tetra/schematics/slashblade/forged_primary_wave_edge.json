@@ -3,6 +3,6 @@
   "slots": [ "slashblade/sa_primary" ],
   "materialSlotCount": 1,
   "displayType": "minor",
-  "glyph": { "textureX": 48, "textureY": 112, "tint": "67D1C4" },
+  "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 42, "textureY": 102, "tint": "67D1C4"},
   "outcomes": [ { "material": { "items": [ "slashblade:proudsoul_ingot" ] }, "requiredTools": { "hammer_dig": "minecraft:iron" }, "moduleKey": "slashblade/sa_primary", "moduleVariant": "sa_primary/wave_edge" } ]
 }

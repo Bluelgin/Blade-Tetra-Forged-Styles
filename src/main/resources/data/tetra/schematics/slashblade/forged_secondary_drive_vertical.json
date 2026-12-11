@@ -3,6 +3,6 @@
   "slots": [ "slashblade/sa_secondary" ],
   "materialSlotCount": 1,
   "displayType": "minor",
-  "glyph": { "textureX": 56, "textureY": 112, "tint": "6BA6FF" },
+  "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 102, "textureY": 2, "tint": "6BA6FF"},
   "outcomes": [ { "material": { "items": [ "slashblade:proudsoul_ingot" ] }, "requiredTools": { "hammer_dig": "minecraft:iron" }, "moduleKey": "slashblade/sa_secondary", "moduleVariant": "sa_secondary/drive_vertical" } ]
 }

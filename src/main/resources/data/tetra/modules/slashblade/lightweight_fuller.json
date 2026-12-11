@@ -17,7 +17,7 @@
           "generic.attack_speed": 0.1
         },
         "durability": 0.05,
-        "glyph": { "textureX": 72, "textureY": 112 }
+        "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 162, "textureY": 42}
       }
     }
   ]

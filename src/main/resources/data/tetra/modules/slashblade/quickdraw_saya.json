@@ -20,10 +20,7 @@
       "extract": {
         "durability": 0.15,
         "magicCapacity": 0.5,
-        "glyph": {
-          "textureX": 24,
-          "textureY": 112
-        }
+        "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 142, "textureY": 62}
       }
     },
     {
@@ -38,10 +35,7 @@
       "extract": {
         "durability": 0.15,
         "magicCapacity": 0.5,
-        "glyph": {
-          "textureX": 24,
-          "textureY": 112
-        },
+        "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 142, "textureY": 62},
         "primaryAttributes": {
           "generic.attack_damage": 0.25
         }

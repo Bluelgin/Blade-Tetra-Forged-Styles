@@ -3,6 +3,6 @@
   "slots": [ "slashblade/sa_secondary" ],
   "materialSlotCount": 1,
   "displayType": "minor",
-  "glyph": { "textureX": 56, "textureY": 112, "tint": "F08FB8" },
+  "glyph": {"textureLocation": "blade_tetra:textures/gui/workbench_parts.png", "textureX": 2, "textureY": 82, "tint": "F08FB8"},
   "outcomes": [ { "material": { "items": [ "slashblade:proudsoul_ingot" ] }, "requiredTools": { "hammer_dig": "minecraft:netherite" }, "moduleKey": "slashblade/sa_secondary", "moduleVariant": "sa_secondary/sakura_end" } ]
 }
