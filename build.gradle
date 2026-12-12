@@ -664,6 +664,7 @@ tasks.register('verifyProductionJar') {
         } finally { names.close() }
     }
 }
+apply from: 'gradle/ordinary-model-packing.gradle'
 tasks.named('check') { dependsOn tasks.named('verifyProductionJar') }
 
 /**
