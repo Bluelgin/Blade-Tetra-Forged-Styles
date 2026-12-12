@@ -177,15 +177,16 @@ public final class MaterialTextureManager {
                 LegacyMaterialSurface.useOrdinary(theme, appearance.foxLegacy()))) {
             TorchCastTip.draw(event);
         }
+        String appearanceKey = appearance.signature();
         ResourceLocation texture = ensureTexture(
-                appearance, glowState, textureLayout, polishedModel, ordinaryModel);
+                appearance, appearanceKey, glowState, textureLayout, polishedModel, ordinaryModel);
         if (texture == null) {
             event.setModel(InventoryBladeModel.withNativeTexture(event.getModel(), event.getTarget()));
             return;
         }
 
         ResourceLocation emissive = ensureEmissiveTexture(
-                event.getStack(), appearance, textureLayout, polishedModel, ordinaryModel);
+                appearance, appearanceKey, glowState, textureLayout, polishedModel, ordinaryModel);
         if (fishAssembly) {
             RENDERING_INTERNAL_PASS.set(true);
             try {
@@ -250,14 +251,12 @@ public final class MaterialTextureManager {
     }
 
     private static synchronized ResourceLocation ensureEmissiveTexture(
-            net.minecraft.world.item.ItemStack stack,
-            MaterialAppearance appearance,
+            MaterialAppearance appearance, String appearanceKey, GlowState glowState,
             TextureLayout textureLayout, boolean polishedModel, boolean ordinaryModel) {
         if (!ClientVisualConfig.ENABLE_EMISSIVE_TEXTURES.get()) {
             return null;
         }
 
-        GlowState glowState = GlowState.fromStack(stack);
         // V2 material art is pigment only; the old material mask does not belong on it.
         double materialIntensity = usesAuthoredMaterialOnly(ordinaryModel, appearance, glowState)
                 ? 0.0D : ClientVisualConfig.EMISSIVE_INTENSITY.get();
@@ -270,7 +269,7 @@ public final class MaterialTextureManager {
         boolean cleanGemBlade = OrdinaryMaterialFinish.usesCleanGemBlade(
                 ordinaryModel && LegacyMaterialSurface.useOrdinary(AwakenedWeaponArt.fromName(glowState.soul().name()),
                         appearance.foxLegacy()), appearance.blade(), appearance.materialIds().blade());
-        String signature = appearance.signature()
+        String signature = appearanceKey
                 + "|clean-gem=" + cleanGemBlade
                 + "|tetra-material-revision="
                 + TetraMaterialVisualResolver.revision()
@@ -589,11 +588,10 @@ public final class MaterialTextureManager {
     }
 
     private static synchronized ResourceLocation ensureTexture(
-            MaterialAppearance appearance,
-            GlowState glowState,
+            MaterialAppearance appearance, String appearanceKey, GlowState glowState,
             TextureLayout textureLayout, boolean polishedModel, boolean surfaceV2) {
         long materialRevision = TetraMaterialVisualResolver.revision();
-        String signature = appearance.signature()
+        String signature = appearanceKey
                 + "|tetra-material-revision="
                 + materialRevision
                 + "|" + ART_REVISION
@@ -1058,8 +1056,7 @@ public final class MaterialTextureManager {
         }
 
         private String signature() {
-            return soul.name().toLowerCase(java.util.Locale.ROOT)
-                    + (broken ? "-dormant" : "-active");
+            return broken ? soul.dormantKey : soul.activeKey;
         }
     }
 
@@ -1076,9 +1073,14 @@ public final class MaterialTextureManager {
         SHOSHIN(0xE1B875);
 
         private final int color;
+        private final String activeKey;
+        private final String dormantKey;
 
         SoulGlow(int color) {
             this.color = color;
+            String key = name().toLowerCase(java.util.Locale.ROOT);
+            activeKey = key + "-active";
+            dormantKey = key + "-dormant";
         }
 
         private int colorAt(int x, int y) {

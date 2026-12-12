@@ -43,6 +43,15 @@ public record MaterialAppearance(
     public String kashira() { return MaterialIds.leaf(materialIds.kashira()); }
     public String fuller()  { return MaterialIds.leaf(materialIds.fuller()); }
 
+    /** Gameplay's short blade key, without resolving the other slots, skins or attachments. */
+    public static String bladeMaterialKey(CompoundTag tag) {
+        return MaterialIds.leaf(bladeMaterialId(tag));
+    }
+
+    private static String bladeMaterialId(CompoundTag tag) {
+        return materialInSlot(tag, ModularSlashBladeItem.BLADE_SLOT, "iron");
+    }
+
     public record MaterialIds(String blade, String tsuka, String tsuba, String saya,
                               String habaki, String kashira, String fuller) {
         private static String leaf(String id) {
@@ -51,7 +60,7 @@ public record MaterialAppearance(
         }
 
         static MaterialIds fromTag(CompoundTag tag) {
-            String blade = materialInSlot(tag, ModularSlashBladeItem.BLADE_SLOT, "iron");
+            String blade = bladeMaterialId(tag);
             String tsuka = materialInSlot(tag, ModularSlashBladeItem.TSUKA_SLOT, "stick");
             String tsuba = materialInSlot(tag, ModularSlashBladeItem.TSUBA_SLOT, "iron");
             String saya = materialInSlot(tag, ModularSlashBladeItem.SAYA_SLOT, "oak");

@@ -585,10 +585,11 @@ public class ModularSlashBladeItem extends ItemSlashBlade implements IModularIte
     }
 
     public void syncDerivedBladeState(ItemStack stack) {
-        migrateLegacyModules(stack);
-        float moduleDamage = (float) AttributeHelper.getMergedAmount(
-                getAttributeModifiersCached(stack).get(Attributes.ATTACK_DAMAGE));
-        ModularBladeStateSync.sync(stack, moduleDamage, getMaxDamage(stack));
+        // getMaxDamage migrates the stack before reading module properties. Keep the
+        // explicit migration for addon items that might override it without calling super.
+        if (getClass() != ModularSlashBladeItem.class) migrateLegacyModules(stack);
+        int maxDamage = getMaxDamage(stack);
+        ModularBladeStateSync.sync(stack, (float) getModuleAttackDamage(stack), maxDamage);
     }
 
     /**
