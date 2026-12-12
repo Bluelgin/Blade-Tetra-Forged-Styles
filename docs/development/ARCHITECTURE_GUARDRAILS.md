@@ -3,52 +3,13 @@
 This document records the extension paths that should be used before expanding
 named-blade addon support (SJAP, Yakumo and similar packs).
 
-## Why this exists
+## Extension strategy
 
-Several mature classes are intentionally feature-rich and already expensive to
-review:
-
-- `client/BladeTechniqueVfxClient.java`
-- `client/MaterialTextureManager.java`
-- `challenge/MikageEntity.java`
-- `challenge/ChallengeManager.java`
-- `combat/VoidScatteringFusionHandler.java`
-
-They are not being rewritten in one risky change. Instead, this branch freezes
-those hotspots and establishes extension gateways around them. Future features
-should grow through the gateways rather than through another branch in a giant
-switch or another provider-specific material case.
+Prefer incremental extraction over rewriting unrelated mature hotspots in addon compatibility PRs.
 
 ## Technique VFX
 
-### Existing core techniques
-
-Existing `BladeTechniqueVfxPacket` integer ids and `BladeTechniqueVfxClient`
-remain stable for compatibility. Their behavior is not changed by the
-architecture refactor.
-
-### New visual families
-
-Use:
-
-- `ModularTechniqueVfxPacket`
-- `TechniqueVfxRegistry`
-
-The effect id is a `ResourceLocation`. A feature-specific client class owns its
-state, render events and lifecycle, then registers its packet handler with the
-registry. Do not add a new integer constant to `BladeTechniqueVfxPacket` just to
-support a new addon or fusion.
-
-Recommended shape:
-
-```text
-client/vfx/sjap/FrostWolfVfxClient
-client/vfx/sjap/KamuyVfxClient
-client/vfx/yakumo/...
-```
-
-A feature renderer may share low-level geometry helpers, but should not route
-its entire lifecycle back through `BladeTechniqueVfxClient`.
+A feature-specific renderer owns its state, render events and lifecycle. Share low-level geometry without moving feature lifecycle into the legacy client.
 
 ## Material visuals
 
@@ -60,17 +21,7 @@ Generic Tetra material information continues to flow through
 correction, use `MaterialVisualOverrideRegistry` instead of adding a provider
 check to `MaterialTextureManager`.
 
-Explicit overrides use the complete provider-aware material key. Do not shorten
-`example:metal/steel` to `steel`: different providers may legitimately expose
-materials with the same leaf name.
-
-Rules:
-
-- no `ModList.isLoaded(...)` branches in `MaterialTextureManager`;
-- no SJAP/Yakumo/other addon ids in the texture compositor;
-- do not copy provider stats or assets;
-- use the provider's public Tetra material data first;
-- explicit overrides should remain visual only.
+Use the provider's public Tetra material data first; do not copy provider stats or assets. Explicit overrides should remain visual only. Keep complete provider keys for new integrations (registration input validation is not yet enforced).
 
 ## Sword attachments and component texture composition
 
@@ -110,12 +61,7 @@ that failure.
 
 ## Hotspot budgets
 
-`ArchitectureDebtGuardTest` places generous line-count ceilings around known
-large legacy classes. These are not normal code-style limits. Their purpose is
-to make growth explicit during review without changing across LF/CRLF platforms.
-
-If a hotspot hits its ceiling, do not raise the ceiling as the first response.
-Extract a focused collaborator/controller/renderer and keep behavior identical.
+Prefer extracting a focused collaborator over raising a hotspot's existing test budget. Preserve behavior.
 
 ## Mikage / challenge code
 
@@ -160,18 +106,7 @@ thin.
 
 ## Material style ownership
 
-`MaterialTextureStyleEngine` owns pixel decoration, surface algorithms and
-emission behavior. It no longer owns the material identity catalog.
-
-`MaterialStyleCatalog` owns:
-
-- exact built-in material mappings;
-- curated addon material mappings;
-- Tetra semantic material resolution;
-- ordered fallback heuristics and generated palettes.
-
-The ordering in the catalog is behavior. New compatibility rules should be
-reviewed there rather than mixed with rendering algorithms.
+The fallback ordering in `MaterialStyleCatalog` is behavior; review changes to that ordering as compatibility changes.
 
 ## Mikage signature controllers
 
@@ -191,9 +126,7 @@ Mutable encounter data stays in the existing state holders
 `MikageDefenseController`). Controllers advance that state; they do not create
 parallel copies of it. Runtime coordinators call the responsible collaborator directly. `MikageEntity`
 keeps Minecraft overrides, synchronized accessors and the public configuration
-surface, rather than forwarding every old skill method. Damage filtering goes
-through `MikageDamageService` with an explicit `super::hurt` callback; never call
-`owner.hurt` from that filter. Calibration, counters, sword-wheel behavior,
+surface, rather than forwarding every old skill method. Calibration, counters, sword-wheel behavior,
 arena movement and presentation each have a focused collaborator and line budget.
 Existing combat values, counter windows and story hooks remain unchanged by this
 extraction.
@@ -227,11 +160,7 @@ See `docs/development/MIKAGE_REACTIVE_ENCOUNTER.md` for the current migration bo
 
 ## Combat balance configuration
 
-`CombatBalanceConfig` belongs to the existing SERVER spec. Defaults must stay
-neutral (1.0), with no hard dependency on a configuration-menu mod.
-`CombatBalanceRules` is registry-free arithmetic; `CombatBalanceRuntime` owns
-server-side attack classification and projectile identity snapshots. Do not
-copy these multipliers into material tables, animation timings or item stats.
+Do not add a hard configuration-menu dependency or copy combat multipliers into material tables, animation timings or item stats.
 SA and ordinary summoned-sword categories are mutually exclusive. Secondary
 effects which inherit an already-scaled budget must use `InheritedCombatDamage`
 instead of multiplying that budget again. Recursion guards alone do not mean

@@ -15,6 +15,16 @@ class TestSelection(unittest.TestCase):
         self.assertEqual({'manual', 'tooltip'}, self.chosen('src/main/resources/assets/blade_tetra/lang/zh_cn.json'))
         self.assertEqual({'manual'}, self.chosen('src/main/resources/assets/blade_tetra/patchouli_books/blade_guide/zh_cn/entries/basics/first_blade.json'))
 
+    def test_broad_doc_rule_cannot_skip_any_source_tree(self):
+        self.config["docs"].append("*")
+        for path in ["src/main/java/future/Unknown.java",
+                     "src/generated/resources/new.json",
+                     "src/test/java/future/NewTest.java",
+                     "src/integrationTest/resources/new.json"]:
+            result = select(self.config, [path])
+            self.assertTrue(result["quick"], path)
+            self.assertEqual(set(self.config["groups"]["full"]), set(result["suites"]), path)
+
     def test_single_soul_and_shared_soul_dependencies(self):
         self.assertEqual({'raikiri'}, self.chosen('src/main/java/dev/bladetetra/easteregg/RaikiriCharge.java'))
         self.assertTrue({'raikiri', 'sakura', 'kyouka'} <= self.chosen('src/main/java/dev/bladetetra/easteregg/SoulLegacyState.java'))

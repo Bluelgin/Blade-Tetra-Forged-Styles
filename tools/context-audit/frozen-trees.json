@@ -1,0 +1,47 @@
+{
+  "baseline": "a4fde87431f707e4a542dbad0cdbd3e1f215fc88",
+  "common_code": {
+    "commit": "69ea08c45078dfe91ecae98ba37b4a9ac78f8bcf",
+    "paths": [
+      "src/test/java/dev/bladetetra/architecture/ExecutableGuardrailsTest.java",
+      "tools/ci/plan.py",
+      "tools/ci/test_plan.py",
+      "tools/ci/test_custom_style_asset_manifest.py"
+    ]
+  },
+  "method": "GitHub Git data API created tree objects; complete recursive blob listings compared by path, mode and SHA",
+  "truncated": false,
+  "metrics": {
+    "A": {
+      "tree": "8d2964eb25579211d8d32aa7afb2a3b9862622fd",
+      "tracked_blobs": 2241,
+      "text_files": 81,
+      "text_bytes": 577547,
+      "nontext_blobs": 2160
+    },
+    "B": {
+      "tree": "c00bd70cfe3a78c5d34c9d4becc84a5ce681b805",
+      "tracked_blobs": 2162,
+      "text_files": 2,
+      "text_bytes": 1521,
+      "nontext_blobs": 2160
+    },
+    "C": {
+      "tree": "fa465f4b4aedf56a0f7f1677107b149f9854e51e",
+      "tracked_blobs": 2161,
+      "text_files": 1,
+      "text_bytes": 84,
+      "nontext_blobs": 2160
+    }
+  },
+  "differences": {
+    "AB": 83,
+    "AC": 82,
+    "BC": [
+      "AGENTS.md",
+      "docs/agent-domain.md"
+    ]
+  },
+  "nontext_divergence": 0,
+  "model_trials_run": 0
+}
