@@ -1,14 +1,16 @@
 package dev.bladetetra.compat.revelation;
 
 import com.mojang.logging.LogUtils;
+import dev.bladetetra.combat.StyleResolver;
+import dev.bladetetra.customstyle.CustomBladeLength;
+import dev.bladetetra.customstyle.CustomStyleSpec;
 import dev.bladetetra.item.ModularSlashBladeItem;
+import dev.bladetetra.item.SaltyFishParts;
 import dev.bladetetra.registry.ModItems;
+import mods.flammpfeil.slashblade.registry.ComboStateRegistry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-
-import java.util.Arrays;
-import java.util.Map;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -16,15 +18,19 @@ import net.minecraftforge.common.ToolAction;
 import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.registries.ForgeRegistries;
+import se.mickelus.tetra.items.modular.IModularItem;
 import se.mickelus.tetra.module.ItemModuleMajor;
 import se.mickelus.tetra.module.SchematicRegistry;
 import se.mickelus.tetra.module.schematic.CraftingContext;
 import se.mickelus.tetra.module.schematic.UpgradeSchematic;
 
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+
 /** Exercises the same native Tetra schematics and requirements used by the workbench. */
 public final class RevelationWorkbenchSmoke {
     private static final String SLOT = ModularSlashBladeItem.BLADE_SLOT;
-    private static final String MODULE = ModularSlashBladeItem.BLADE_MODULE;
     private static final ResourceLocation LONGINUS_RECIPE = id("tetra", "slashblade/revelation/longinus");
     private static final ResourceLocation AEGLOS_RECIPE = id("tetra", "slashblade/revelation/aeglos");
     private static final ToolAction HAMMER = ToolAction.get("hammer_dig");
@@ -48,10 +54,36 @@ public final class RevelationWorkbenchSmoke {
         var level = event.getServer().overworld();
         var player = FakePlayerFactory.getMinecraft(level);
         var item = ModItems.MODULAR_SLASHBLADE.get();
-        ItemStack blade = item.createDefaultStack();
-        blade.setHoverName(Component.literal("revelation workbench fixture"));
-        var module = (ItemModuleMajor) item.getModuleFromSlot(blade, SLOT);
-        check(module != null && MODULE.equals(module.getKey()), "test blade uses the ordinary katana module");
+        var original = verifyBlade(player, item.createDefaultStack(), ModularSlashBladeItem.BLADE_MODULE, expectProvider);
+        for (String key : List.of(ModularSlashBladeItem.ORTHODOX_BLADE_MODULE,
+                ModularSlashBladeItem.WAKIZASHI_MODULE, ModularSlashBladeItem.NODACHI_MODULE,
+                ModularSlashBladeItem.CUSTOM_SHORT_BLADE_MODULE, ModularSlashBladeItem.CUSTOM_STANDARD_BLADE_MODULE,
+                ModularSlashBladeItem.CUSTOM_LONG_BLADE_MODULE)) {
+            var blade = item.createDefaultStack();
+            IModularItem.putModuleInSlot(blade, SLOT, key, key + "_material", key.substring("slashblade/".length()) + "/iron");
+            if (CustomBladeLength.isCustomModule(key)) {
+                var spec = new CustomStyleSpec("Twin Slash", List.of(
+                        ComboStateRegistry.COMBO_A1.getId(), ComboStateRegistry.COMBO_B1.getId()));
+                blade.getOrCreateTag().put(CustomStyleSpec.STACK_KEY, spec.encode());
+            }
+            IModularItem.updateIdentifier(blade);
+            verifyBlade(player, blade, key, expectProvider);
+        }
+        for (var fish : SaltyFishParts.Blade.values()) {
+            verifyBlade(player, SaltyFishParts.create(fish, null), fish.module, expectProvider);
+        }
+        if (expectProvider) {
+            LogUtils.getLogger().info("REVELATION_WORKBENCH_PRESENT_PASS: all blade styles, scroll gates, costs, stages and NBT");
+        } else {
+            LogUtils.getLogger().info("REVELATION_WORKBENCH_ABSENT_PASS: all blade styles, inactive records and removal");
+        }
+        return original;
+    }
+
+    private static Blades verifyBlade(ServerPlayer player, ItemStack blade, String key, boolean expectProvider) {
+        blade.setHoverName(Component.literal("revelation workbench fixture " + key));
+        var module = (ItemModuleMajor) ModItems.MODULAR_SLASHBLADE.get().getModuleFromSlot(blade, SLOT);
+        check(module != null && key.equals(module.getKey()), "installed test blade " + key);
 
         var longinus = SchematicRegistry.getSchematic(LONGINUS_RECIPE);
         var aeglos = SchematicRegistry.getSchematic(AEGLOS_RECIPE);
@@ -59,18 +91,17 @@ public final class RevelationWorkbenchSmoke {
             check(longinus == null && aeglos == null, "optional data not offered without Revelation");
             for (String stage : new String[]{"longinus", "aeglos"}) {
                 var saved = blade.copy();
-                String key = stage.equals("longinus") ? RevelationBladeState.LONGINUS : RevelationBladeState.AEGLOS;
-                saved.getOrCreateTag().putInt(SLOT + ":" + key, 0);
+                String improvement = stage.equals("longinus") ? RevelationBladeState.LONGINUS : RevelationBladeState.AEGLOS;
+                saved.getOrCreateTag().putInt(SLOT + ":" + improvement, 0);
                 saved = roundTrip(saved);
                 check(stage.equals(RevelationBladeState.installedStage(saved)), "uninstalled provider leaves recorded " + stage);
-                check(module.getImprovement(saved, key) == null
+                check(module.getImprovement(saved, improvement) == null
                                 && !RevelationForging.hasActiveLonginus(saved) && !RevelationForging.hasActiveAeglos(saved),
                         "uninstalled provider leaves no active stats or art for " + stage);
                 module.removeModule(saved);
                 check(!RevelationBladeState.hasRecordedImprovement(saved), "removing blade clears inactive " + stage);
             }
             check(!RevelationBladeState.hasRecordedImprovement(blade), "separate original stack unchanged");
-            LogUtils.getLogger().info("REVELATION_WORKBENCH_ABSENT_PASS: absent schematics, inactive record, blade removal");
             return null;
         }
 
@@ -91,14 +122,15 @@ public final class RevelationWorkbenchSmoke {
                 "original scroll unlock key surfaces the compatibility recipe in the workbench list");
         check(!aeglos.matchesRequirements(context(player, blade, longinusKey, aeglosKey)), "no shortcut to Aeglos");
 
-        var originalMaterial = blade.getOrCreateTag().getString(MODULE + "_material");
+        var originalMaterial = blade.getOrCreateTag().getString(key + "_material");
+        var originalStyle = StyleResolver.resolve(blade);
+        var customStyle = blade.getOrCreateTag().getCompound(CustomStyleSpec.STACK_KEY).copy();
         var first = craft(longinus, nativeLonginus, player, blade, "the_needle", longinusKey);
         check("longinus".equals(RevelationBladeState.installedStage(first)), "Longinus installed as level zero");
         check(RevelationForging.hasActiveLonginus(first) && !RevelationForging.hasActiveAeglos(first),
                 "only Longinus art is selected after the first refinement");
         check(!longinus.matchesRequirements(context(player, first, longinusKey)), "cannot apply first stage twice");
         check(!aeglos.matchesRequirements(context(player, first, longinusKey)), "Aeglos requires its own scroll");
-        check(MODULE.equals(first.getOrCreateTag().getString(SLOT)), "Longinus kept the module");
         var second = craft(aeglos, nativeAeglos, player, first, "the_tip_of_the_aeglos", longinusKey, aeglosKey);
         check("aeglos".equals(RevelationBladeState.installedStage(second)), "Aeglos installed as level zero");
         check(RevelationForging.hasActiveAeglos(second) && !RevelationForging.hasActiveLonginus(second),
@@ -107,17 +139,20 @@ public final class RevelationWorkbenchSmoke {
                 "Aeglos upgrade removed the prior same-group stage");
         check(!longinus.matchesRequirements(context(player, second, longinusKey, aeglosKey)), "no downgrade path");
         check(!aeglos.matchesRequirements(context(player, second, longinusKey, aeglosKey)), "cannot apply Aeglos twice");
-        check(MODULE.equals(second.getOrCreateTag().getString(SLOT))
-                        && originalMaterial.equals(second.getOrCreateTag().getString(MODULE + "_material"))
-                        && second.getHoverName().getString().equals(blade.getHoverName().getString()),
-                "workbench kept module, material and custom name");
         var reopened = roundTrip(second);
+        for (var result : List.of(first, second, reopened)) {
+            var data = result.getOrCreateTag();
+            check(key.equals(data.getString(SLOT)) && originalMaterial.equals(data.getString(key + "_material"))
+                            && result.getHoverName().getString().equals(blade.getHoverName().getString())
+                            && originalStyle == StyleResolver.resolve(result)
+                            && customStyle.equals(data.getCompound(CustomStyleSpec.STACK_KEY)),
+                    "kept module, material, name and style for " + key);
+        }
         check("aeglos".equals(RevelationBladeState.installedStage(reopened))
                         && module.getImprovement(reopened, RevelationBladeState.AEGLOS) != null,
                 "Aeglos survives ItemStack save and restore with its definition");
         module.removeModule(reopened);
         check(!RevelationBladeState.hasRecordedImprovement(reopened), "blade replacement cannot inherit the stage");
-        LogUtils.getLogger().info("REVELATION_WORKBENCH_PRESENT_PASS: scroll gates, native costs, both stages, replacement and NBT");
         return new Blades(first, second);
     }
 

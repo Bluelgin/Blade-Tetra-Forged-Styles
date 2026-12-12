@@ -7,14 +7,13 @@ import dev.bladetetra.network.FlyingSwallowPacket;
 import dev.bladetetra.network.ModNetwork;
 import mods.flammpfeil.slashblade.capability.concentrationrank.CapabilityConcentrationRank;
 import mods.flammpfeil.slashblade.capability.concentrationrank.IConcentrationRank;
-import mods.flammpfeil.slashblade.event.handler.InputCommandEvent;
 import mods.flammpfeil.slashblade.item.SwordType;
-import mods.flammpfeil.slashblade.util.InputCommand;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Abilities;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -30,6 +29,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.WeakHashMap;
 
 /** Tetra's 飞燕 inscription temporarily lends vanilla flight while it burns native Rank. */
 @Mod.EventBusSubscriber(modid = BladeTetra.MOD_ID)
@@ -39,17 +39,36 @@ public final class FlyingSwallowFlight {
     private static final int VISUAL_SYNC_INTERVAL = 4;
     private static final Map<UUID, Flight> ACTIVE = new HashMap<>();
 
+    private static final Map<ServerPlayer, Long> LAST_PRESS = new WeakHashMap<>();
+    private static final Map<ServerPlayer, AttackIntent> PENDING_ATTACK = new WeakHashMap<>();
+
+    private record AttackIntent(ItemStack blade, int slot, boolean useTap, long expiresAt) {}
+
     private FlyingSwallowFlight() {}
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void attackEdge(InputCommandEvent event) {
-        if (event.getCurrent().contains(InputCommand.L_DOWN)
-                && !event.getOld().contains(InputCommand.L_DOWN)) {
-            attack(event.getEntity());
+    public static void requestAttack(ServerPlayer player, int slot, boolean useTap) {
+        ItemStack blade = player.getMainHandItem();
+        if (slot != player.getInventory().selected || !hasTechnique(blade) || !canRide(player)) return;
+        if (!player.onGround()) {
+            PENDING_ATTACK.remove(player);
+            attack(player, useTap);
+        } else {
+            // The client only hints that it was airborne; wait briefly for server movement
+            // to confirm takeoff, and never act if the player stays grounded or swaps blades.
+            PENDING_ATTACK.put(player, new AttackIntent(blade, slot, useTap,
+                    player.serverLevel().getGameTime() + 2));
         }
     }
 
-    private static void attack(ServerPlayer player) {
+    public static void attack(ServerPlayer player, boolean useTap) {
+        if (player.onGround() || !hasTechnique(player.getMainHandItem())) return;
+        // The client emits useTap only on a short release. Leaving native use untouched
+        // preserves charge behavior; a stale main-hand use animation must not eat the click.
+        if (useTap && (player.isShiftKeyDown() || (player.isUsingItem()
+                && player.getUsedItemHand() != InteractionHand.MAIN_HAND))) return;
+        long tick = player.serverLevel().getGameTime();
+        if (LAST_PRESS.getOrDefault(player, Long.MIN_VALUE) == tick) return;
+        LAST_PRESS.put(player, tick);
         Flight flight = ACTIVE.get(player.getUUID());
         if (flight != null) {
             finish(player, flight, heldBlade(player, flight)
@@ -57,14 +76,11 @@ public final class FlyingSwallowFlight {
             return;
         }
         Abilities abilities = player.getAbilities();
-        if (!canRide(player) || abilities.mayfly || abilities.flying || player.onGround()
+        if (!canRide(player) || abilities.mayfly || abilities.flying
                 || player.getPersistentData().getBoolean(AIR_SPENT)) {
             return;
         }
         ItemStack blade = player.getMainHandItem();
-        if (!hasTechnique(blade)) {
-            return;
-        }
         var types = SwordType.from(blade);
         if (types.contains(SwordType.BROKEN)) {
             return;
@@ -99,6 +115,17 @@ public final class FlyingSwallowFlight {
     public static void tick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) {
             return;
+        }
+        AttackIntent pending = PENDING_ATTACK.get(player);
+        if (pending != null) {
+            if (player.serverLevel().getGameTime() > pending.expiresAt()
+                    || player.getMainHandItem() != pending.blade()
+                    || player.getInventory().selected != pending.slot()) {
+                PENDING_ATTACK.remove(player);
+            } else if (!player.onGround()) {
+                PENDING_ATTACK.remove(player);
+                attack(player, pending.useTap());
+            }
         }
         Flight flight = ACTIVE.get(player.getUUID());
         boolean used = player.getPersistentData().getBoolean(AIR_SPENT);
@@ -185,6 +212,8 @@ public final class FlyingSwallowFlight {
     @SubscribeEvent
     public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            LAST_PRESS.remove(player);
+            PENDING_ATTACK.remove(player);
             Flight flight = ACTIVE.get(player.getUUID());
             if (flight != null) {
                 finish(player, flight, FlyingSwallowPacket.QUIET_END, false);
@@ -195,6 +224,8 @@ public final class FlyingSwallowFlight {
     @SubscribeEvent
     public static void changedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            LAST_PRESS.remove(player);
+            PENDING_ATTACK.remove(player);
             Flight flight = ACTIVE.get(player.getUUID());
             if (flight != null) {
                 finish(player, flight, FlyingSwallowPacket.QUIET_END, true);
@@ -223,7 +254,7 @@ public final class FlyingSwallowFlight {
         }
     }
 
-    private static boolean hasTechnique(ItemStack blade) {
+    public static boolean hasTechnique(ItemStack blade) {
         return blade.getItem() instanceof ModularSlashBladeItem
                 && ForgingImprovements.has(blade, ModularSlashBladeItem.BLADE_SLOT,
                         ForgingImprovements.TECHNIQUE_FLYING_SWALLOW);

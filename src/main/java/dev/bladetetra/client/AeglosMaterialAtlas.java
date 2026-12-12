@@ -27,7 +27,7 @@ public final class AeglosMaterialAtlas {
 
     /** Bake the same atlas as the live renderer for previews/export. Caller owns the returned image. */
     public static NativeImage bake(ItemStack stack, ResourceManager resources) throws IOException {
-        return bake(Form.AEGLOS, Surfaces.from(MaterialAppearance.fromStack(stack)), resources);
+        return bake(Form.AEGLOS, Surfaces.from(stack), resources);
     }
 
     static synchronized NativeImage bake(Form form, Surfaces surfaces, ResourceManager resources) throws IOException {
@@ -49,8 +49,9 @@ public final class AeglosMaterialAtlas {
     }
 
     record Surfaces(String blade, String saya, String tsuba, String wrap) {
-        static Surfaces from(MaterialAppearance appearance) {
-            return new Surfaces(appearance.blade(), appearance.saya(), appearance.tsuba(), appearance.tsukaWrapColor());
+        static Surfaces from(ItemStack stack) {
+            var ids = MaterialAppearance.RevelationSurfaceIds.fromStack(stack);
+            return new Surfaces(ids.blade(), ids.saya(), ids.tsuba(), ids.wrap());
         }
 
         String cacheKey(long revision) {
