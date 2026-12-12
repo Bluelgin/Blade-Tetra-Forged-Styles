@@ -1,7 +1,7 @@
 {
   "blade_tetra.export.revelation_improvement_blocked": "This blade has a Revelation upgrade that a standalone inscription cannot preserve. The original blade is unchanged.",
   "tetra/schematic/blade_tetra/revelation/longinus.name": "Spear of Longinus",
-  "tetra/schematic/blade_tetra/revelation/longinus.description": "Apply Longinus to the current katana blade. The blade and its style stay in place.",
+  "tetra/schematic/blade_tetra/revelation/longinus.description": "Apply Longinus to any modular SlashBlade. Keeps the blade material and fighting style.",
   "tetra/schematic/blade_tetra/revelation/longinus.slot1": "Material",
   "tetra/schematic/blade_tetra/revelation/aeglos.name": "Spear of Aeglos",
   "tetra/schematic/blade_tetra/revelation/aeglos.description": "Upgrade Longinus to Aeglos. The two upgrades do not stack.",

@@ -1,7 +1,7 @@
 {
   "blade_tetra.export.revelation_improvement_blocked": "这把刀带有启示录改进，独立铭刃无法保留。原刀不受影响。",
   "tetra/schematic/blade_tetra/revelation/longinus.name": "朗基努斯之枪",
-  "tetra/schematic/blade_tetra/revelation/longinus.description": "给现有打刀刀刃施加朗基努斯改进。保留刀刃和流派。",
+  "tetra/schematic/blade_tetra/revelation/longinus.description": "为任意流派的拔刀剑刀身施加朗基努斯改进，保留原刃材和流派。",
   "tetra/schematic/blade_tetra/revelation/longinus.slot1": "材料",
   "tetra/schematic/blade_tetra/revelation/aeglos.name": "艾格洛斯之枪",
   "tetra/schematic/blade_tetra/revelation/aeglos.description": "将朗基努斯升为艾格洛斯。两种改进不会叠加。",
