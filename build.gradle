@@ -40,7 +40,7 @@ def developmentProfiles = [
     'kyoukaMotionSmoke', 'kyoukaNativeSmoke', 'legacyWorldMigrationSmoke', 'legacyWorldMigrationClientSmoke', 'customStyleSmoke',
     'combatBalanceSmoke', 'styleBranchSmoke', 'styleBranchReview', 'attachmentSmoke',
     'speedEfficiencySmoke', 'forgingTreatiseSmoke', 'namedIngotSmoke', 'exportPackageSmoke',
-    'exportSealClientSmoke', 'legacySmokeTest', 'saltyFishReview'
+    'exportSealClientSmoke', 'legacySmokeTest', 'saltyFishReview', 'inventoryTickBenchmark'
 ]
 def developmentTools = developmentProfiles.any { project.hasProperty(it) }
 
@@ -248,6 +248,10 @@ minecraft {
 
         server {
             args '--nogui'
+            if (project.hasProperty('inventoryTickBenchmark')) {
+                workingDirectory project.file('build/inventory-tick-benchmark')
+                property 'blade_tetra.inventoryTickBenchmark', 'true'
+            }
         }
 
         gameTestServer {

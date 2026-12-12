@@ -42,6 +42,38 @@ class MaterialSlotIdentityTest {
     }
 
     @Test
+    void gameplayKeyReadsOnlyCurrentBladeAndFallsBackWithoutWritingNbt() {
+        assertEquals("iron", MaterialAppearance.bladeMaterialKey(null));
+        var tag = new CompoundTag();
+        put(tag, ModularSlashBladeItem.SAYA_SLOT, "slashblade/spirit_saya", "spirit_saya/gold");
+        assertEquals("iron", MaterialAppearance.bladeMaterialKey(tag));
+        String module = "slashblade/katana_blade";
+        for (String variant : new String[]{"katana_blade/foo:metal/steel", "other:metal/steel",
+                "custom/prefix/foo:deep/diamond", "katana_blade/proudsoul_sphere", "katana_blade/", ""}) {
+            put(tag, ModularSlashBladeItem.BLADE_SLOT, module, variant);
+            var snapshot = tag.copy();
+            String material = MaterialAppearance.MaterialIds.fromTag(tag).blade();
+            assertEquals(material.substring(Math.max(material.lastIndexOf('/'), material.lastIndexOf(':')) + 1),
+                    MaterialAppearance.bladeMaterialKey(tag), variant);
+            assertEquals(snapshot, tag);
+        }
+        tag.putInt(ModularSlashBladeItem.BLADE_SLOT, 7);
+        assertEquals("iron", MaterialAppearance.bladeMaterialKey(tag));
+    }
+
+    @Test
+    void normalizationKeepsOldProviderAndLeafRulesIncludingMalformedIds() {
+        assertEquals("", MaterialVisualKey.canonical(null));
+        assertEquals("", MaterialVisualKey.normalize(null));
+        assertEquals("pack-2:ore/fine_steel.v1", MaterialVisualKey.canonical("  PACK-2:Ore\\Fine_Steel.V1  "));
+        assertEquals("fine_steel.v1", MaterialVisualKey.normalize("PACK-2:Ore/Fine_Steel.V1"));
+        assertEquals("ore_fine_steel.v1__", MaterialVisualKey.normalize("PACK-2:Ore\\Fine_Steel.V1  "));
+        assertEquals("mod:deep/_x__", MaterialVisualKey.canonical("MOD:Deep/💎X+!"));
+        assertEquals("_x__", MaterialVisualKey.normalize("MOD:Deep/💎X+!"));
+        assertEquals("", MaterialVisualKey.normalize("foo:bar/"));
+    }
+
+    @Test
     void indexesBothResourceLocationAndDeclaredVariantWithoutCrossProviderFallback() {
         var index = TetraMaterialVisualResolver.MaterialIndex.from(Map.of(
                 id("first:metal/steel"), data("steel", 0x112233),
