@@ -25,7 +25,7 @@ import java.util.Map;
 
 /** Adapts the provider's normal Tetra sword progression to one Blade Tetra major slot. */
 public final class RevelationForging {
-    static final ResourceLocation KATANA = tetra(ModularSlashBladeItem.BLADE_MODULE);
+    // Keep the original shared data ID for existing packs and saves.
     static final ResourceLocation STAGES = new ResourceLocation("blade_tetra", "revelation/katana");
     static final String STAGE_GROUP = "blade_tetra/revelation/blade_stage";
     private static final ResourceLocation MAX_HAMMER = tetra("maxed_forge_hammer");
@@ -44,13 +44,18 @@ public final class RevelationForging {
         if (!stage.equals(RevelationBladeState.installedStage(stack)) || !providerLoaded()
                 || !(stack.getItem() instanceof ModularSlashBladeItem item)) return false;
         if (!(item.getModuleFromSlot(stack, ModularSlashBladeItem.BLADE_SLOT) instanceof ItemModuleMajor module)
-                || !ModularSlashBladeItem.BLADE_MODULE.equals(module.getKey())) return false;
+                || !ModularSlashBladeItem.BLADE_SLOT.equals(module.getSlot())) return false;
         var improvement = module.getImprovement(stack, improvementId);
         return improvement != null && improvement.level == 0 && STAGE_GROUP.equals(improvement.group);
     }
 
+    static boolean isBladeModule(ResourceLocation key, ModuleData data) {
+        return "tetra".equals(key.getNamespace()) && key.getPath().startsWith("slashblade/")
+                && data.slots.length == 1 && ModularSlashBladeItem.BLADE_SLOT.equals(data.slots[0]);
+    }
+
     public static ModuleData attach(ResourceLocation key, ModuleData blade) {
-        if (!KATANA.equals(key) || !providerLoaded()) return blade;
+        if (!isBladeModule(key, blade) || !providerLoaded()) return blade;
         return attachStages(blade, DataManager.instance.improvementData.getData());
     }
 
@@ -102,7 +107,7 @@ public final class RevelationForging {
         alias.requirement = context -> context.targetStack.getItem() instanceof ModularSlashBladeItem
                 && ModularSlashBladeItem.BLADE_SLOT.equals(context.slot)
                 && context.targetMajorModule != null
-                && ModularSlashBladeItem.BLADE_MODULE.equals(context.targetMajorModule.getKey())
+                && ModularSlashBladeItem.BLADE_SLOT.equals(context.targetMajorModule.getSlot())
                 && context.targetMajorModule.acceptsImprovementLevel(stage.improvement, 0)
                 && locked.test(context)
                 && stage.allows(RevelationBladeState.installedStage(context.targetStack));

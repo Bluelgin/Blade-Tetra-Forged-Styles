@@ -10,7 +10,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.Optional;
 
 public final class ModNetwork {
-    private static final String PROTOCOL = "quiet-draw-22";
+    private static final String PROTOCOL = "flying-swallow-25";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BladeTetra.MOD_ID, "main"),
             () -> PROTOCOL,
@@ -19,6 +19,9 @@ public final class ModNetwork {
 
     // Retired wire IDs 1–7, 16, 22 and 23 stay reserved.
     public static void register() {
+        CHANNEL.registerMessage(37, FlyingSwallowAttackPacket.class, FlyingSwallowAttackPacket::encode,
+                FlyingSwallowAttackPacket::decode, FlyingSwallowAttackPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(36, QuietDrawPacket.class, QuietDrawPacket::encode,
                 QuietDrawPacket::decode, QuietDrawPacket::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(35, RisingWardPacket.class, RisingWardPacket::encode,

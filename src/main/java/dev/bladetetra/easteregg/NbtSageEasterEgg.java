@@ -67,7 +67,7 @@ public final class NbtSageEasterEgg {
 
         CompoundTag tag = stack.getOrCreateTag();
         recordModules(tag);
-        recordMaterial(tag, MaterialAppearance.fromStack(stack).blade());
+        recordMaterial(tag, MaterialAppearance.bladeMaterialKey(tag));
         if (SayaPresetSkin.fromStack(stack).present()
                 || SayaBannerSkin.fromStack(stack).present()) {
             tag.putBoolean(TAG_USED_SAYA_SKIN, true);

@@ -230,7 +230,7 @@ public final class BladeLegacyEasterEggs {
             }
         }
 
-        String material = MaterialAppearance.fromStack(stack).blade();
+        String material = MaterialAppearance.bladeMaterialKey(tag);
         if (!tag.contains(TAG_LAST_BLADE_MATERIAL, Tag.TAG_STRING)) {
             tag.putString(TAG_LAST_BLADE_MATERIAL, material);
         } else if (!material.equals(tag.getString(TAG_LAST_BLADE_MATERIAL))) {

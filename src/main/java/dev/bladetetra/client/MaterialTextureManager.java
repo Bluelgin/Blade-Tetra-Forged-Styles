@@ -96,30 +96,22 @@ public final class MaterialTextureManager {
         String target = nativeLuminous ? nativeTarget.substring(0, nativeTarget.length() - "_luminous".length())
                 : nativeTarget;
         // This authored mesh includes its own inventory projections and explicitly locked surfaces.
-        // Only its native body groups are replaced; the durability frame and attack effects stay native.
+        // Body groups stay independent of the ordinary durability and backplate rendering.
         if (AeglosBladeRenderer.apply(event, target, nativeLuminous)) return;
         // Most modular assets have no authored glow groups. Source layers and texture
         // masks are already drawn by the matching base pass.
         if (nativeLuminous && !LegacyModelPartRenderer.hasFaces(event.getModel(), nativeTarget)) return;
 
-        boolean polishedModel = RaisedCordAtlas.supportsModel(event.getModel());
-        MaterialAppearance appearance =
-                MaterialAppearance.fromStack(event.getStack());
-        if (appearance.physicalComponentsMatch("potato")
-                && "sheath".equals(event.getOriginalTarget())) {
-            event.setCanceled(true);
-            return;
-        }
         if (DefaultResources.resourceDurabilityTexture.equals(
                 event.getOriginalTexture())) {
             event.setGetRenderType(BladeBackplateRenderType::get);
             event.setPackedLightIn(net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
-            if ("base".equals(event.getOriginalTarget())) {
+            if ("base".equals(nativeTarget)) {
                 ResourceLocation baseTexture = NamedBackplateArtwork.texture(
                         dev.bladetetra.forging.NamedBackplate.sourceId(event.getStack()));
                 if (baseTexture == null) {
                     baseTexture = ensureDurabilityBaseTexture(
-                            appearance, AwakenedWeaponArt.fromStack(event.getStack()));
+                            MaterialAppearance.fromStack(event.getStack()), AwakenedWeaponArt.fromStack(event.getStack()));
                 }
                 if (baseTexture != null) {
                     event.setCanceled(true);
@@ -144,10 +136,16 @@ public final class MaterialTextureManager {
                     }
                 }
             }
-            // Keep the original gauge geometry, texture, and damage offset.
+            // Keep the original gauge geometry, damage offset and broken overlay.
             return;
         }
 
+        MaterialAppearance appearance = MaterialAppearance.fromStack(event.getStack());
+        if ("sheath".equals(nativeTarget) && appearance.physicalComponentsMatch("potato")) {
+            event.setCanceled(true);
+            return;
+        }
+        boolean polishedModel = RaisedCordAtlas.supportsModel(event.getModel());
         GlowState glowState = GlowState.fromStack(event.getStack());
         var fishBlade = SaltyFishParts.blade(event.getStack());
         var fishSaya = SaltyFishParts.saya(event.getStack());
@@ -177,15 +175,16 @@ public final class MaterialTextureManager {
                 LegacyMaterialSurface.useOrdinary(theme, appearance.foxLegacy()))) {
             TorchCastTip.draw(event);
         }
+        String appearanceKey = appearance.signature();
         ResourceLocation texture = ensureTexture(
-                appearance, glowState, textureLayout, polishedModel, ordinaryModel);
+                appearance, appearanceKey, glowState, textureLayout, polishedModel, ordinaryModel);
         if (texture == null) {
             event.setModel(InventoryBladeModel.withNativeTexture(event.getModel(), event.getTarget()));
             return;
         }
 
         ResourceLocation emissive = ensureEmissiveTexture(
-                event.getStack(), appearance, textureLayout, polishedModel, ordinaryModel);
+                appearance, appearanceKey, glowState, textureLayout, polishedModel, ordinaryModel);
         if (fishAssembly) {
             RENDERING_INTERNAL_PASS.set(true);
             try {
@@ -250,14 +249,12 @@ public final class MaterialTextureManager {
     }
 
     private static synchronized ResourceLocation ensureEmissiveTexture(
-            net.minecraft.world.item.ItemStack stack,
-            MaterialAppearance appearance,
+            MaterialAppearance appearance, String appearanceKey, GlowState glowState,
             TextureLayout textureLayout, boolean polishedModel, boolean ordinaryModel) {
         if (!ClientVisualConfig.ENABLE_EMISSIVE_TEXTURES.get()) {
             return null;
         }
 
-        GlowState glowState = GlowState.fromStack(stack);
         // V2 material art is pigment only; the old material mask does not belong on it.
         double materialIntensity = usesAuthoredMaterialOnly(ordinaryModel, appearance, glowState)
                 ? 0.0D : ClientVisualConfig.EMISSIVE_INTENSITY.get();
@@ -270,7 +267,7 @@ public final class MaterialTextureManager {
         boolean cleanGemBlade = OrdinaryMaterialFinish.usesCleanGemBlade(
                 ordinaryModel && LegacyMaterialSurface.useOrdinary(AwakenedWeaponArt.fromName(glowState.soul().name()),
                         appearance.foxLegacy()), appearance.blade(), appearance.materialIds().blade());
-        String signature = appearance.signature()
+        String signature = appearanceKey
                 + "|clean-gem=" + cleanGemBlade
                 + "|tetra-material-revision="
                 + TetraMaterialVisualResolver.revision()
@@ -589,11 +586,10 @@ public final class MaterialTextureManager {
     }
 
     private static synchronized ResourceLocation ensureTexture(
-            MaterialAppearance appearance,
-            GlowState glowState,
+            MaterialAppearance appearance, String appearanceKey, GlowState glowState,
             TextureLayout textureLayout, boolean polishedModel, boolean surfaceV2) {
         long materialRevision = TetraMaterialVisualResolver.revision();
-        String signature = appearance.signature()
+        String signature = appearanceKey
                 + "|tetra-material-revision="
                 + materialRevision
                 + "|" + ART_REVISION
@@ -1058,8 +1054,7 @@ public final class MaterialTextureManager {
         }
 
         private String signature() {
-            return soul.name().toLowerCase(java.util.Locale.ROOT)
-                    + (broken ? "-dormant" : "-active");
+            return broken ? soul.dormantKey : soul.activeKey;
         }
     }
 
@@ -1076,9 +1071,14 @@ public final class MaterialTextureManager {
         SHOSHIN(0xE1B875);
 
         private final int color;
+        private final String activeKey;
+        private final String dormantKey;
 
         SoulGlow(int color) {
             this.color = color;
+            String key = name().toLowerCase(java.util.Locale.ROOT);
+            activeKey = key + "-active";
+            dormantKey = key + "-dormant";
         }
 
         private int colorAt(int x, int y) {
