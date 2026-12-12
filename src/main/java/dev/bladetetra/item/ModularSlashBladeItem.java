@@ -292,6 +292,10 @@ public class ModularSlashBladeItem extends ItemSlashBlade implements IModularIte
     @Override
     public int getMaxDamage(ItemStack stack) {
         migrateLegacyModules(stack);
+        return maxDamageAfterMigration(stack);
+    }
+
+    private int maxDamageAfterMigration(ItemStack stack) {
         int modularDurability = getModuleMaxDamage(stack);
         int legacyDurability = BladeLegacyEasterEggs.bairenDurabilityBonus(stack);
         var completeSet = NamedLegacyParts.fromStack(stack).completeSet();
@@ -585,11 +589,13 @@ public class ModularSlashBladeItem extends ItemSlashBlade implements IModularIte
     }
 
     public void syncDerivedBladeState(ItemStack stack) {
-        // getMaxDamage migrates the stack before reading module properties. Keep the
-        // explicit migration for addon items that might override it without calling super.
-        if (getClass() != ModularSlashBladeItem.class) migrateLegacyModules(stack);
-        int maxDamage = getMaxDamage(stack);
-        ModularBladeStateSync.sync(stack, (float) getModuleAttackDamage(stack), maxDamage);
+        migrateLegacyModules(stack);
+        float moduleDamage = (float) getModuleAttackDamage(stack);
+        // Only skip the redundant migration on our own item. Addon subclasses must
+        // still see their virtual getMaxDamage call in its original order.
+        int maxDamage = getClass() == ModularSlashBladeItem.class
+                ? maxDamageAfterMigration(stack) : getMaxDamage(stack);
+        ModularBladeStateSync.sync(stack, moduleDamage, maxDamage);
     }
 
     /**
