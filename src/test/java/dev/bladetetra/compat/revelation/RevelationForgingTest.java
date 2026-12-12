@@ -22,6 +22,18 @@ class RevelationForgingTest {
     private static final RevelationForging.Stage AEGLOS = RevelationForging.Stage.AEGLOS;
 
     @Test
+    void registrationFollowsTheBladeSlotAndLeavesOtherModulesAlone() {
+        var data = blade();
+        var key = new ResourceLocation("tetra", "slashblade/another_style");
+        assertTrue(RevelationForging.isBladeModule(key, data));
+        assertFalse(RevelationForging.isBladeModule(new ResourceLocation("tetra", "sword/basic_blade"), data));
+        data.slots = new String[]{ModularSlashBladeItem.SAYA_SLOT};
+        assertFalse(RevelationForging.isBladeModule(key, data));
+        data.slots = new String[]{ModularSlashBladeItem.BLADE_SLOT, "sword/blade"};
+        assertFalse(RevelationForging.isBladeModule(key, data));
+    }
+
+    @Test
     void bothStagesComeFromTheNormalSwordAndUseOnePrivateGroup() {
         var blade = blade();
         var originalPath = blade.improvements[0];

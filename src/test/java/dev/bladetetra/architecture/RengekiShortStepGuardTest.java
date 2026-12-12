@@ -83,6 +83,10 @@ class RengekiShortStepGuardTest {
         assertFalse(ground.contains("isDangakuCleave"));
         assertFalse(ground.contains("D_AIR_HEAVY"));
         assertFalse(technique.contains("case FLYING_SWALLOW ->"), "Flight must not re-enter the legacy hit-triggered technique switch");
-        assertTrue(source("FlyingSwallowFlight").contains("|| player.onGround()"));
+        String flight = source("FlyingSwallowFlight");
+        String start = flight.substring(flight.indexOf("public static void attack("), flight.indexOf("public static void tick("));
+        assertTrue(start.indexOf("if (player.onGround()") >= 0
+                && start.indexOf("if (player.onGround()") < start.indexOf("ACTIVE.put("),
+                "The server must reject grounded attack requests before granting flight");
     }
 }
