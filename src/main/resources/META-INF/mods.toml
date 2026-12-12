@@ -45,7 +45,7 @@ side="BOTH"
 [[dependencies.${mod_id}]]
 modId="slashblade"
 mandatory=true
-versionRange="[1.9.63,2)"
+versionRange="[1.9.63,1.9.65]"
 ordering="AFTER"
 side="BOTH"
 

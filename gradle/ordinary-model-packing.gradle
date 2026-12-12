@@ -1,0 +1,102 @@
+import java.nio.charset.StandardCharsets
+import java.util.zip.ZipFile
+
+// Group order is observable to some consumers; this is deliberately not a generic OBJ rewrite.
+// It is limited to the known ordinary models. Their stock layout draws the effect separately.
+final class OrdinaryModelPackaging {
+    static final String ROOT = 'assets/blade_tetra/model/modular/alpha9/'
+    static final List<String> AUTHORED_ORDER = [
+            'o blade', 'o blade_damaged', 'o blade_fragment', 'o sheath', 'o item_blade',
+            'o item_bladens', 'o item_damaged', 'o effect',
+            'g bt_ordinary_assembly_v1', 'g bt_ordinary_polish_v2'
+    ].asImmutable()
+    static final Set<String> STOCK = [
+            ['katana', 'nodachi', 'orthodox', 'wakizashi'],
+            ['basic', 'quickdraw', 'spirit'], ['guard', 'light', 'simple'],
+            ['stable', 'swift', 'wrapped']
+    ].combinations().collect { ROOT + it.join('_') + '.obj' }.toSet().asImmutable()
+
+    static String relocateEffect(String obj) {
+        // Capture byte offsets (stock OBJ uses ASCII) and retain line terminators, whitespace,
+        // comments, markers, and face order exactly. Reject unexpected/new layouts instead
+        // of moving a block that might define vertices or another OBJ state.
+        if (!(obj ==~ /[\x00-\x7f]*/)) {
+            throw new IllegalArgumentException('ordinary OBJ must be ASCII')
+        }
+        def headings = (obj =~ /(?m)^[og] [^\r\n]+(?=\r?\n|\z)/)
+        def starts = []
+        def labels = []
+        while (headings.find()) {
+            starts.add(headings.start())
+            labels.add(headings.group())
+        }
+        if (labels != AUTHORED_ORDER) {
+            throw new IllegalArgumentException('unexpected ordinary OBJ group layout: ' + labels)
+        }
+        int sheath = starts[3]
+        int item = starts[4]
+        int effect = starts[7]
+        int marker = starts[8]
+        String sheathBody = obj.substring(obj.indexOf('\n', sheath) + 1, item)
+        String effectBody = obj.substring(obj.indexOf('\n', effect) + 1, marker)
+        if (sheathBody != effectBody) {
+            throw new IllegalArgumentException('ordinary sheath and effect must have identical face-only bodies')
+        }
+        // Every drawable group must be face-only. In particular, an inserted vertex,
+        // material or smoothing directive could make group position significant.
+        for (int index = 0; index < 8; index++) {
+            String body = obj.substring(obj.indexOf('\n', (int) starts[index]) + 1, (int) starts[index + 1])
+            if (!body.endsWith('\n') || !body.readLines().every { it.startsWith('f ') && it.length() > 2 }) {
+                throw new IllegalArgumentException('ordinary OBJ drawing group must contain only faces: ' + labels[index])
+            }
+        }
+        // Keep the separate names intact: SlashBlade requests the effect label for charge.
+        // Adjacent copies are close enough for DEFLATE to reuse most of the repeated faces.
+        return obj.substring(0, item) + obj.substring(effect, marker) +
+                obj.substring(item, effect) + obj.substring(marker)
+    }
+}
+
+final class OrdinaryModelPackFilter extends FilterReader {
+    OrdinaryModelPackFilter(Reader source) {
+        super(new StringReader(OrdinaryModelPackaging.relocateEffect(source.text)))
+    }
+}
+
+def releaseJar = tasks.named('jar', Jar)
+releaseJar.configure {
+    filteringCharset = 'UTF-8'
+    eachFile { detail ->
+        if (detail.path in OrdinaryModelPackaging.STOCK) {
+            detail.filter(OrdinaryModelPackFilter)
+        }
+    }
+}
+
+def stockResources = layout.projectDirectory.dir('src/main/resources')
+tasks.register('verifyOrdinaryModelPackaging') {
+    dependsOn releaseJar
+    // Our production build replaces the JAR in place. Verify the actual delivered file.
+    mustRunAfter 'reobfJar'
+    inputs.files(OrdinaryModelPackaging.STOCK.collect { stockResources.file(it) })
+    inputs.file(releaseJar.flatMap { it.archiveFile })
+    doLast {
+        new ZipFile(releaseJar.get().archiveFile.get().asFile).withCloseable { zip ->
+            OrdinaryModelPackaging.STOCK.toSorted().each { path ->
+                def entry = zip.getEntry(path)
+                if (entry == null) throw new GradleException("Missing packed model: ${path}")
+                byte[] packed = zip.getInputStream(entry).withCloseable { it.bytes }
+                byte[] expected = OrdinaryModelPackaging.relocateEffect(
+                        stockResources.file(path).asFile.getText('UTF-8')).getBytes(StandardCharsets.UTF_8)
+                if (!Arrays.equals(packed, expected)) {
+                    throw new GradleException("Unexpected bytes for packed model: ${path}")
+                }
+            }
+        }
+        logger.lifecycle("Verified ${OrdinaryModelPackaging.STOCK.size()} packed ordinary OBJ models")
+    }
+}
+
+tasks.matching { it.name == 'verifyProductionJar' }.configureEach {
+    dependsOn tasks.named('verifyOrdinaryModelPackaging')
+}

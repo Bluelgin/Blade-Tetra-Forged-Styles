@@ -43,6 +43,15 @@ public record MaterialAppearance(
     public String kashira() { return MaterialIds.leaf(materialIds.kashira()); }
     public String fuller()  { return MaterialIds.leaf(materialIds.fuller()); }
 
+    /** Gameplay's short blade key, without resolving the other slots, skins or attachments. */
+    public static String bladeMaterialKey(CompoundTag tag) {
+        return MaterialIds.leaf(bladeMaterialId(tag));
+    }
+
+    private static String bladeMaterialId(CompoundTag tag) {
+        return materialInSlot(tag, ModularSlashBladeItem.BLADE_SLOT, "iron");
+    }
+
     public record MaterialIds(String blade, String tsuka, String tsuba, String saya,
                               String habaki, String kashira, String fuller) {
         private static String leaf(String id) {
@@ -51,10 +60,10 @@ public record MaterialAppearance(
         }
 
         static MaterialIds fromTag(CompoundTag tag) {
-            String blade = materialInSlot(tag, ModularSlashBladeItem.BLADE_SLOT, "iron");
+            String blade = bladeMaterialId(tag);
             String tsuka = materialInSlot(tag, ModularSlashBladeItem.TSUKA_SLOT, "stick");
-            String tsuba = materialInSlot(tag, ModularSlashBladeItem.TSUBA_SLOT, "iron");
-            String saya = materialInSlot(tag, ModularSlashBladeItem.SAYA_SLOT, "oak");
+            String tsuba = tsubaMaterialId(tag);
+            String saya = sayaMaterialId(tag);
             return new MaterialIds(blade, tsuka, tsuba, saya,
                     materialInSlot(tag, ModularSlashBladeItem.HABAKI_SLOT, tsuba),
                     materialInSlot(tag, ModularSlashBladeItem.KASHIRA_SLOT, tsuka),
@@ -84,6 +93,28 @@ public record MaterialAppearance(
         this(blade, tsuka, tsuba, saya, habaki, kashira, fuller, FittingProfiles.DEFAULT, bladeFormProfile,
                 forgingProfile, fullerProfile, edgeFinishProfile, tsukaProfile, tsukaWrapColor,
                 tsubaProfile, sayaProfile, sayaSkin, sayaPreset, foxLegacy, attachments);
+    }
+
+    public record RevelationSurfaceIds(String blade, String saya, String tsuba, String wrap) {
+        public static RevelationSurfaceIds fromStack(ItemStack stack) {
+            return fromTag(stack.getTag(), TsukaWrapColor.resolve(stack));
+        }
+
+        static RevelationSurfaceIds fromTag(CompoundTag tag, String wrap) {
+            return new RevelationSurfaceIds(
+                    MaterialIds.leaf(bladeMaterialId(tag)),
+                    MaterialIds.leaf(sayaMaterialId(tag)),
+                    MaterialIds.leaf(tsubaMaterialId(tag)),
+                    wrap);
+        }
+    }
+
+    private static String tsubaMaterialId(CompoundTag tag) {
+        return materialInSlot(tag, ModularSlashBladeItem.TSUBA_SLOT, "iron");
+    }
+
+    private static String sayaMaterialId(CompoundTag tag) {
+        return materialInSlot(tag, ModularSlashBladeItem.SAYA_SLOT, "oak");
     }
 
     public static MaterialAppearance fromStack(ItemStack stack) {

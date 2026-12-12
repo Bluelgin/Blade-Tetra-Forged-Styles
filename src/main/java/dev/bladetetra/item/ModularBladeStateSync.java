@@ -1,5 +1,6 @@
 package dev.bladetetra.item;
 
+import dev.bladetetra.combat.BladeStyle;
 import dev.bladetetra.combat.ComponentEffectResolver;
 import dev.bladetetra.customstyle.CustomBladeLength;
 import dev.bladetetra.combat.LegacyFusionHandler;
@@ -36,7 +37,8 @@ final class ModularBladeStateSync {
             state.setNonEmpty();
             syncSoulContract(stack, state, soulInscription);
 
-            ResourceLocation styleRoot = ModComboStates.getRoot(StyleResolver.resolve(stack));
+            BladeStyle style = StyleResolver.resolve(stack);
+            ResourceLocation styleRoot = ModComboStates.getRoot(style);
             if (!styleRoot.equals(state.getComboRoot())) {
                 state.setComboRoot(styleRoot);
                 state.setComboSeq(ComboStateRegistry.NONE.getId());
@@ -61,7 +63,7 @@ final class ModularBladeStateSync {
                 state.setTranslationKey(TRANSLATION_KEY);
             }
 
-            ResourceLocation model = resolveModularModel(stack);
+            ResourceLocation model = resolveModularModel(stack, style);
             if (state.getModel().filter(model::equals).isEmpty()) {
                 state.setModel(model);
             }
@@ -119,8 +121,8 @@ final class ModularBladeStateSync {
         }
     }
 
-    private static ResourceLocation resolveModularModel(ItemStack stack) {
-        String blade = switch (StyleResolver.resolve(stack)) {
+    private static ResourceLocation resolveModularModel(ItemStack stack, BladeStyle style) {
+        String blade = switch (style) {
             case RENGEKI -> "wakizashi";
             case DANGAKU -> "nodachi";
             case IAIDO -> "katana";

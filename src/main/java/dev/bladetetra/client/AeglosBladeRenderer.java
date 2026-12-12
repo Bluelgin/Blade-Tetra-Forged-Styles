@@ -3,7 +3,6 @@ package dev.bladetetra.client;
 import com.mojang.logging.LogUtils;
 import dev.bladetetra.BladeTetra;
 import dev.bladetetra.compat.revelation.RevelationForging;
-import dev.bladetetra.visual.MaterialAppearance;
 import dev.bladetetra.visual.TetraMaterialVisualResolver;
 import mods.flammpfeil.slashblade.client.renderer.model.BladeModelManager;
 import mods.flammpfeil.slashblade.client.renderer.model.obj.WavefrontObject;
@@ -68,7 +67,12 @@ final class AeglosBladeRenderer {
                 model = candidate;
                 MODELS.put(form, model);
             }
-            var surfaces = AeglosMaterialAtlas.Surfaces.from(MaterialAppearance.fromStack(stack));
+            if (luminous) {
+                // There is no full-surface glow to draw and no texture is needed for this pass.
+                event.setCanceled(true);
+                return true;
+            }
+            var surfaces = AeglosMaterialAtlas.Surfaces.from(stack);
             String key = surfaces.cacheKey(form, TetraMaterialVisualResolver.revision());
             var texture = MaterialTextureCache.material(key);
             if (texture == null) {
@@ -89,13 +93,8 @@ final class AeglosBladeRenderer {
                 }
                 MaterialTextureCache.putMaterial(key, texture, generated, mc);
             }
-            if (luminous) {
-                // No full-surface glow (including third-party/stock luminous groups showing through silver).
-                event.setCanceled(true);
-            } else {
-                event.setModel(model);
-                event.setTexture(texture);
-            }
+            event.setModel(model);
+            event.setTexture(texture);
             return true;
         } catch (IOException | RuntimeException failure) {
             // Leave the event untouched so the ordinary modular renderer can take over until the next reload.
