@@ -198,6 +198,15 @@ minecraft {
                 property 'blade_tetra.expectedSlashbladeVersion',
                         project.hasProperty('slashblade1965') ? '1.9.65' : '1.9.63'
             }
+            if (project.hasProperty('nativeSuiteDirectory') && developmentTools) {
+                def suiteDirectory = project.property('nativeSuiteDirectory').toString()
+                if (!(suiteDirectory ==~ /[a-z0-9._-]+/) || suiteDirectory in ['.', '..']) {
+                    throw new GradleException('Invalid native suite build directory')
+                }
+                workingDirectory project.file("build/${suiteDirectory}")
+                property 'blade_tetra.expectedSlashbladeVersion',
+                        project.property('nativeSuiteSlashblade').toString()
+            }
             if (project.hasProperty('legacySmokeTest')) {
                 def addonSuffix = project.hasProperty('sjapTest') && project.hasProperty('yakumoTest')
                         ? '-sjap-yakumo'

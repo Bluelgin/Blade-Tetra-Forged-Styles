@@ -11,16 +11,19 @@ import subprocess
 import threading
 import urllib.request
 from plan import ROOT, load_config
+from slashblade_versions import CURSE_IDS, suite_version
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('suite', choices=sorted(load_config()['suites']))
-    parser.add_argument('--slashblade', choices=('1.9.63', '1.9.65'),
-                        help='Select the provider build for the export client fixture')
+    parser.add_argument('--slashblade', choices=tuple(CURSE_IDS),
+                        help='Pin the native runtime to a published SlashBlade version')
     args = parser.parse_args()
     suite = load_config()['suites'][args.suite]
-    directory = ROOT / 'build' / suite['directory']
+    version = suite_version(suite, args.slashblade)
+    output_name = suite['directory'] + ('-' + version if args.slashblade else '')
+    directory = ROOT / 'build' / output_name
     if not directory.resolve().is_relative_to((ROOT / 'build').resolve()) or directory == ROOT / 'build':
         raise ValueError('Suite directory must be below build/')
     if directory.exists():
@@ -37,11 +40,7 @@ def main():
             + 'generator-settings=' + json.dumps(terrain, separators=(',', ':')) + '\n')
     else:
         (directory / 'options.txt').write_text('lang:zh_cn\nguiScale:4\n')
-    properties = [suite['property'], *suite['flags']]
-    if args.slashblade is not None and args.suite != 'export_client':
-        parser.error('--slashblade is only used by export_client')
-    if args.slashblade == '1.9.65':
-        properties.append('slashblade1965')
+    properties = [suite['property'], *(flag for flag in suite['flags'] if flag != 'slashblade1965')]
     if not all(re.fullmatch(r'[A-Za-z0-9_]+', prop) for prop in properties):
         raise ValueError('Invalid Gradle profile')
     if 'yakumoTest' in properties:
@@ -52,15 +51,21 @@ def main():
         print('Yakumo fixture SHA-256:', hashlib.sha256(jar.read_bytes()).hexdigest(), flush=True)
     command = ['./gradlew', '--no-daemon', 'runClient' if suite['kind'] == 'client' else 'runServer']
     command.extend('-P' + prop for prop in properties)
+    command.extend((f'-Pslashblade_resharped_file_id={CURSE_IDS[version]}',
+                    f'-PnativeSuiteDirectory={output_name}', f'-PnativeSuiteSlashblade={version}'))
     if suite['kind'] == 'client':
         command = ['xvfb-run', '-a', *command]
-    log = ROOT / 'build' / (suite['directory'] + '.log')
-    run(command, log, args.suite, suite['markers'])
+    runtime_marker = f'BLADE_TETRA_NATIVE_SLASHBLADE: {version}'
+    markers = [*suite['markers'], runtime_marker]
+    if args.suite in ('export_package', 'export_package_1965'):
+        markers.append(f'BLADE_EXPORT_SLASHBLADE_VERSION: {version}')
+    log = ROOT / 'build' / (output_name + '.log')
+    run(command, log, args.suite, markers)
     if args.suite in ('legacy_world_migration', 'legacy_world_migration_client'):
         reopen_log = log.with_name(log.stem + '-reopen.log')
         run([*command, '-PlegacyWorldMigrationReopen'], reopen_log, args.suite + ' reopen',
-            ['LEGACY_WORLD_MIGRATION_REOPEN_PASS'])
-    print(f'SUITE_PASS: {args.suite}')
+            ['LEGACY_WORLD_MIGRATION_REOPEN_PASS', runtime_marker])
+    print(f'SUITE_PASS: {args.suite} (SlashBlade {version})')
 
 
 def run(command, log, name, markers):

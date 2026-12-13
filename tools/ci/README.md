@@ -17,12 +17,21 @@ Gradle development launches remain available on their supported local platforms.
   A known development profile automatically includes the extra source set. Normal
   `runClient`, `runServer`, data generation and release JARs do not include it.
 - `python3 tools/ci/run_suite.py forging`: run a single named suite, require a
-  successful process and every expected proof marker. Client suites use Xvfb.
+  successful process and every expected proof marker. Specify
+  `--slashblade 1.9.67` (or `1.9.63`/`1.9.65`) to pin the exact CurseForge build.
+  Versioned runs save under `build/<suite-directory>-<version>/`; the game must
+  report the Forge-loaded version before the runner accepts suite markers.
+  Client suites use Xvfb.
   Server suites use a seeded flat plains world, keeping rain/sky assertions independent
   of random terrain or snowy biomes. These commands erase only their isolated directory below `build/`. A ten-minute
   process watchdog ends stalled games before the job timeout so logs can upload.
 - Actions manual **Validation** input: `auto`, `full` (base suites), or `compat`
-  (full base plus the pinned-version SJAP/Yakumo profiles).
+  (base plus optional provider profiles on all three versions). The selective
+  modes also test 1.9.67 for selected release-critical suites.
+- Actions **Standalone Blade Receiver** preserves 1.9.65→1.9.63,
+  1.9.63→1.9.65 and 1.9.63→1.9.67; it also tests 1.9.67→1.9.67.
+  For that new pair, the full exporter creates custom-combo and other sealed
+  swords before a separate client/server checks them without Blade Tetra or Tetra.
 
 ## Planning rules
 
@@ -54,7 +63,7 @@ production paths as documentation.
 
 The plan artifact and Actions summary explain selected suites. JUnit remains
 whole because its cost is small. Native suites are isolated matrix jobs, capped
-at two concurrent game processes. A failed selected suite fails **Validation
+at four concurrent game processes. A failed selected suite fails **Validation
 gate**, even if another suite passes. Failure logs and screenshots are retained.
 New PR commits cancel outdated runs. Required branch protection should target the
 stable **Validation gate** name (changing repository protection is an owner task).

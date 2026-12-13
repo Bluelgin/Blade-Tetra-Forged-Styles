@@ -21,6 +21,8 @@ import threading
 import urllib.request
 from zipfile import ZipFile
 
+from slashblade_versions import CURSE_IDS
+
 ROOT = Path(__file__).resolve().parents[2]
 EXPECTED_SWORDS = frozenset({
     "bt_export_test", "bt_export_custom", "bt_export_custom_second", "bt_export_dangaku",
@@ -35,7 +37,6 @@ REQUIRED_MARKERS = (
     "BLADE_EXPORT_CAPABILITY_CONTRACT_PASS",
     "BLADE_EXPORT_SPIRIT_ISOLATION_PASS",
 )
-CURSE_IDS = {"1.9.63": "8018222", "1.9.65": "8090912", "1.9.67": "9864144"}
 # Pinned against the official Forge 1.20.1 download index; never trust a mirror's own digest.
 FORGE_INSTALLER_SHA1 = {"1.20.1-47.4.0": "b73203963ea70aee0c38dc58de1f6d16a766605b"}
 
@@ -207,7 +208,7 @@ def run_with_log(args: list[str], directory: Path, path: Path, timeout: int) -> 
     return path.read_text(encoding="utf-8", errors="replace")
 
 
-def launch_clean_client(receiver: Path, forge_version: str, timeout: int) -> None:
+def launch_clean_client(receiver: Path, forge_version: str, slashblade_version: str, timeout: int) -> None:
     import minecraft_launcher_lib as launcher
 
     install = receiver / "client-launcher"
@@ -233,6 +234,8 @@ def launch_clean_client(receiver: Path, forge_version: str, timeout: int) -> Non
     if "CLEAN_RECEIVER_CLIENT_RENDER_PASS" not in log or any(
             not (client / (shot + ".png")).is_file() for shot in screenshots):
         raise RuntimeError("Clean receiver client did not render all baked model views")
+    if f"CLEAN_RECEIVER_CLIENT_SLASHBLADE: {slashblade_version}" not in log:
+        raise RuntimeError(f"Clean receiver client did not load SlashBlade {slashblade_version}")
     if "CLEAN_RECEIVER_FUSION_TOOLTIP_PASS" not in log:
         raise RuntimeError("Clean receiver client did not verify the fusion tooltips")
 
@@ -253,8 +256,10 @@ def main():
         parser.error("--client requires actual Salty Fish and fusion fixtures")
 
     source = opts.source_slashblade or opts.slashblade
-    profile = "blade-export-package-smoke" + ("-1965" if source == "1.9.65" else "")
-    fixture_dir = opts.fixture_dir or ROOT / "build" / profile / "blade-exports"
+    versioned = ROOT / "build" / f"blade-export-package-smoke-{source}" / "blade-exports"
+    legacy = ROOT / "build" / ("blade-export-package-smoke-1965" if source == "1.9.65"
+                                else "blade-export-package-smoke") / "blade-exports"
+    fixture_dir = opts.fixture_dir or (versioned if versioned.is_dir() or source == "1.9.67" else legacy)
     exports = inspect_exports(fixture_dir, source, opts.salty_fish_jar, tuple(opts.fusion_jars or ()))
     if not opts.probe_jar.is_file():
         raise RuntimeError("Missing receiver probe: run ./gradlew -PexportRuntimeProbe "
@@ -263,7 +268,7 @@ def main():
     print("BLADE_EXPORT_PROBE_ISOLATION_PASS", flush=True)
     slashblade_jar = find_slashblade(opts.slashblade)
     forge_installer = fetch_installer(opts.forge)
-    receiver = ROOT / "build/clean-receiver" / opts.slashblade.replace(".", "")
+    receiver = ROOT / "build/clean-receiver" / f"{source}-to-{opts.slashblade}"
     if receiver.exists():
         shutil.rmtree(receiver)
     receiver.mkdir(parents=True)
@@ -289,7 +294,7 @@ def main():
         "-Xms512M\n-Xmx3G\n", encoding="utf-8")
     text = run_with_log(["java", "@user_jvm_args.txt", "@" + str(args_file.relative_to(receiver)), "nogui"],
                         receiver, receiver / "receiver.log", opts.timeout)
-    markers = REQUIRED_MARKERS
+    markers = (*REQUIRED_MARKERS, f"CLEAN_RECEIVER_SERVER_SLASHBLADE: {opts.slashblade}")
     if opts.salty_fish_jar is not None:
         markers += ("BLADE_EXPORT_SALTY_FISH_RECEIVER_PASS",)
     if opts.fusion_jars:
@@ -300,7 +305,7 @@ def main():
     print(f"BLADE_EXPORT_CLEAN_RECEIVER_PASS: SlashBlade {opts.slashblade}, "
           f"source-free Forge {opts.forge}, {len(exports)} generated blades", flush=True)
     if opts.client:
-        launch_clean_client(receiver, opts.forge, opts.timeout)
+        launch_clean_client(receiver, opts.forge, opts.slashblade, opts.timeout)
 
 
 if __name__ == "__main__":

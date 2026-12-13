@@ -11,8 +11,11 @@ import mods.flammpfeil.slashblade.capability.inputstate.CapabilityInputState;
 import mods.flammpfeil.slashblade.registry.ComboStateRegistry;
 import mods.flammpfeil.slashblade.util.InputCommand;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -20,8 +23,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.ToolAction;
 import net.minecraftforge.common.util.FakePlayerFactory;
+import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
 import se.mickelus.tetra.blocks.scroll.ScrollTile;
@@ -53,6 +58,9 @@ public final class CustomStyleForgeSmokeTest {
         BlockState oldBench = level.getBlockState(benchPos);
         BlockState oldScroll = level.getBlockState(benchPos.above());
         try {
+            var slashBladeVersion = ModList.get().getModContainerById("slashblade").orElseThrow()
+                    .getModInfo().getVersion();
+            LogUtils.getLogger().info("CUSTOM_STYLE_RUNTIME slashblade={}", slashBladeVersion);
             verify(level, benchPos);
             verifyExchange(level);
             LogUtils.getLogger().info("CUSTOM_STYLE_SMOKE_PASS");
@@ -78,6 +86,8 @@ public final class CustomStyleForgeSmokeTest {
                 ComboStateRegistry.COMBO_A1.getId(), ComboStateRegistry.COMBO_B1.getId()));
         var recorded = CustomStyleScrolls.create(spec);
         check(CustomStyleScrolls.read(recorded).equals(spec), "recorded native ScrollItem retains spec");
+        var loadedScroll = ItemStack.of(recorded.save(new CompoundTag()));
+        check(spec.equals(CustomStyleScrolls.read(loadedScroll)), "native scroll survives saved stack reload");
         String shareCode = CustomStyleExchange.export(spec);
         var importedResult = CustomStyleExchange.importValidated(shareCode);
         check(importedResult.accepted() && spec.equals(importedResult.style()),
@@ -88,7 +98,7 @@ public final class CustomStyleForgeSmokeTest {
                         == CustomStyleExchange.Status.UNAVAILABLE_ACTION,
                 "share codes must not turn a privileged Slash Art into a normal attack");
         var importedScroll = CustomStyleScrolls.create(importedResult.style());
-        check(tile.addScroll(importedScroll),
+        check(tile.addScroll(ItemStack.of(importedScroll.save(new CompoundTag()))),
                 "imported community code unfolds as the same genuine Tetra schematic");
         check(level.getServer().getCommands().getDispatcher().getRoot()
                         .getChild("blade_tetra_style") != null,
@@ -142,12 +152,19 @@ public final class CustomStyleForgeSmokeTest {
             check(result.getCapability(ModularSlashBladeItem.BLADESTATE)
                     .map(state -> ModComboStates.CUSTOM_ROOT.getId().equals(state.getComboRoot()))
                     .orElse(false), "native SlashBlade root points to player custom style");
+            var loaded = ItemStack.of(result.save(new CompoundTag()));
+            check(spec.equals(CustomStyleSpec.decode(loaded.getOrCreateTag().getCompound(CustomStyleSpec.STACK_KEY))),
+                    "custom blade reload preserves action order and name " + names[i]);
+            check(CustomBladeLength.from(loaded) == CustomBladeLength.values()[i],
+                    "custom blade reload preserves physical length " + names[i]);
+            ModItems.MODULAR_SLASHBLADE.get().syncDerivedBladeState(loaded);
             if (i == 1) {
-                verifyNativeCombo(player, result);
-                verifyInputTicks(level, player, result);
+                verifyNativeCombo(player, loaded);
+                verifyInputTicks(level, player, loaded);
+                verifyRecording(level, player, loaded);
             }
-            verifyRoutes(level, player, result, CustomBladeLength.values()[i]);
-            verifyTiming(level, player, result, CustomBladeLength.values()[i]);
+            verifyRoutes(level, player, loaded, CustomBladeLength.values()[i]);
+            verifyTiming(level, player, loaded, CustomBladeLength.values()[i]);
         }
 
         check(StyleResolver.resolve(baseBlade) == BladeStyle.IAIDO, "original Iaido remains unchanged");
@@ -162,6 +179,42 @@ public final class CustomStyleForgeSmokeTest {
         check(tile.addScroll(another), "Tetra permits a second scroll");
         check(CustomStyleScrollLookup.unique(level, benchPos) == null,
                 "ambiguous scrolls block forging rather than silently selecting one");
+    }
+
+    private static void verifyRecording(ServerLevel level, ServerPlayer player, ItemStack blade) {
+        var a1 = ComboStateRegistry.COMBO_A1.getId();
+        var state = blade.getCapability(ModularSlashBladeItem.BLADESTATE).orElseThrow();
+        blade.getOrCreateTag().put(CustomStyleSpec.STACK_KEY, new CustomStyleSpec("Record repeats", List.of(a1)).encode());
+        var recorder = ModItems.STYLE_RECORDER.get().getDefaultInstance();
+        player.setOnGround(true);
+        StyleRecordingSession.clear(player);
+        try {
+            for (int committed = 1; committed <= 2; committed++) {
+                player.setItemInHand(InteractionHand.MAIN_HAND, blade);
+                CustomComboRouter.interrupt(player);
+                state.setComboSeq(ComboStateRegistry.NONE.getId());
+                blade.getItem().use(level, player, InteractionHand.MAIN_HAND);
+                player.stopUsingItem();
+                check(state.getComboSeq().equals(a1), "native Item.use commits the recordable move");
+                RecentComboTracker.onLivingTick(new LivingEvent.LivingTickEvent(player));
+                player.setItemInHand(InteractionHand.MAIN_HAND, recorder);
+                recorder.getItem().use(level, player, InteractionHand.MAIN_HAND);
+                check(StyleRecordingSession.count(player) == committed, "the recorder records each separate commit");
+                recorder.getItem().use(level, player, InteractionHand.MAIN_HAND);
+                check(StyleRecordingSession.count(player) == committed, "the recorder never counts one commit twice");
+                level.getServer().getWorldData().overworldData().setGameTime(level.getGameTime() + 20);
+            }
+            check(StyleRecordingSession.rename(player, "回响"), "recorded draft can be named");
+            var style = StyleRecordingSession.finish(player);
+            check(new CustomStyleSpec("回响", List.of(a1, a1)).equals(style), "finished draft preserves both identical moves");
+            var scroll = CustomStyleScrolls.create(style);
+            check(style.equals(CustomStyleScrolls.read(ItemStack.of(scroll.save(new CompoundTag())))),
+                    "actual recorded style survives the native scroll save/load");
+        } finally {
+            StyleRecordingSession.clear(player);
+            player.setItemInHand(InteractionHand.MAIN_HAND, blade);
+            CustomComboRouter.interrupt(player);
+        }
     }
 
     private static void verifyNativeCombo(net.minecraft.world.entity.player.Player player, ItemStack blade) {

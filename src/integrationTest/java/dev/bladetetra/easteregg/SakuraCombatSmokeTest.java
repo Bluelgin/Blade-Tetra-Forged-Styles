@@ -59,6 +59,24 @@ public final class SakuraCombatSmokeTest {
             var input=actor.getCapability(CapabilityInputState.INPUT_STATE).orElseThrow(IllegalStateException::new);
             var rank=actor.getCapability(CapabilityConcentrationRank.RANK_POINT).orElseThrow(IllegalStateException::new);
             check(SakuraDanceCombos.compatible(),"audited native timeline version supported");
+            check(AwakenedBladeCombat.usesSakuraV2(),"audited Sakura V2 selected");
+            boolean v2 = dev.bladetetra.config.GameplayConfig.ENABLE_AWAKENED_V2.get();
+            try {
+                dev.bladetetra.config.GameplayConfig.ENABLE_AWAKENED_V2.set(false);
+                var nativeCombo = state.getSlashArts().doArts(SlashArts.ArtsType.Success, actor);
+                tag.putInt("blade_tetra_senbonzakura_petal_marks", 1);
+                var legacy = new SlashBladeEvent.PerformSlashArtEvent(actor, 40, state, nativeCombo,
+                        SlashArts.ArtsType.Success);
+                MinecraftForge.EVENT_BUS.post(legacy);
+                check(legacy.getComboState().equals(nativeCombo) && !SakuraInfiniteDanceSA.active(actor, blade),
+                        "fallback retains the native SA without opening a V2 controller");
+                check(tag.getLong("blade_tetra_senbonzakura_sa_window") > level.getGameTime(),
+                        "fallback actually arms the legacy Sakura petal volley");
+            } finally {
+                dev.bladetetra.config.GameplayConfig.ENABLE_AWAKENED_V2.set(v2);
+                tag.remove("blade_tetra_senbonzakura_petal_marks");
+                tag.remove("blade_tetra_senbonzakura_sa_window");
+            }
             reset(level,blade);
             var originalArt=state.getSlashArtsKey();
             input.getCommands().add(InputCommand.L_DOWN);

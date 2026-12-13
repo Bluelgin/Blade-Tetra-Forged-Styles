@@ -36,6 +36,14 @@ public final class AwakenedBladeCombat {
         return GameplayConfig.ENABLE_AWAKENED_V2.get();
     }
 
+    public static boolean usesSakuraV2() {
+        return replacesLegacy() && AwakenedNativeCompatibility.supportsSakura();
+    }
+
+    public static boolean usesRaikiriV2() {
+        return replacesLegacy() && AwakenedNativeCompatibility.supportsRaikiri();
+    }
+
     public static boolean isV2CombatSoul(SoulLegacyState.Legacy soul) {
         return soul != null && soul != SoulLegacyState.Legacy.NONE
                 && soul != SoulLegacyState.Legacy.AKATSUKI;
@@ -47,7 +55,7 @@ public final class AwakenedBladeCombat {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onRealDamage(LivingDamageEvent event) {
-        if (!replacesLegacy() || !(event.getEntity().level() instanceof ServerLevel level)
+        if (!usesSakuraV2() || !(event.getEntity().level() instanceof ServerLevel level)
                 || !Float.isFinite(event.getAmount()) || event.getAmount() <= 0.0F
                 || BladeTechniqueHandler.isTechniqueDamage(event.getSource())
                 || SoulLegacyDamageGuard.isSecondary(event.getSource())) return;

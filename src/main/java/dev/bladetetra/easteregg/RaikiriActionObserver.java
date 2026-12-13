@@ -72,9 +72,7 @@ public final class RaikiriActionObserver {
     }
     static boolean eligible(ItemStack stack) {
         // Combat selection is independent of the stable name/art primary soul.
-        return AwakenedBladeCombat.replacesLegacy()
-                && net.minecraftforge.fml.ModList.get().getModContainerById("slashblade")
-                        .map(mod->"1.9.63".equals(mod.getModInfo().getVersion().toString())).orElse(false)
+        return AwakenedBladeCombat.usesRaikiriV2()
                 && SoulSkillState.enabled(stack,SoulLegacyState.Legacy.RAIKIRI);
     }
     static boolean thunderArmored(ServerPlayer p) {

@@ -19,8 +19,7 @@ public final class SakuraDanceCombos {
     }
     public static void register() {}
     public static boolean compatible() {
-        return net.minecraftforge.fml.ModList.get().getModContainerById("slashblade")
-                .map(mod -> "1.9.63".equals(mod.getModInfo().getVersion().toString())).orElse(false);
+        return AwakenedNativeCompatibility.supportsSakura();
     }
     public static ResourceLocation id(int stage) { return NODES.get(stage-1).getId(); }
     public static boolean owns(ResourceLocation id) { return NODES.stream().anyMatch(n -> n.getId().equals(id)); }

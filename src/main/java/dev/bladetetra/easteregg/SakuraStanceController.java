@@ -66,7 +66,7 @@ public final class SakuraStanceController {
     }
     private static final Map<UUID, Pending> PENDING = new HashMap<>();
     public static boolean supported(ItemStack blade) {
-        return AwakenedBladeCombat.replacesLegacy() && (StyleResolver.resolve(blade) == BladeStyle.RENGEKI || StyleResolver.resolve(blade) == BladeStyle.CUSTOM)
+        return AwakenedBladeCombat.usesSakuraV2() && (StyleResolver.resolve(blade) == BladeStyle.RENGEKI || StyleResolver.resolve(blade) == BladeStyle.CUSTOM)
                 && SoulSkillState.available(blade, SoulLegacyState.Legacy.SENBONZAKURA);
     }
     public static boolean dispersed(ItemStack blade) {

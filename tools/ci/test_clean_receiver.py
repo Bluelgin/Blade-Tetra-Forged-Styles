@@ -63,6 +63,12 @@ class CleanReceiverContractTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "targets SlashBlade"):
             inspect_exports(self.directory, "1.9.63")
 
+    def test_67_source_requires_certificates_recording_67(self):
+        self.make_five(slashblade="1.9.67")
+        self.assertEqual(len(inspect_exports(self.directory, "1.9.67")), 5)
+        with self.assertRaisesRegex(RuntimeError, "targets SlashBlade"):
+            inspect_exports(self.directory, "1.9.65")
+
     def test_refuse_source_dependency(self):
         self.make_five(source_dependency=True)
         with self.assertRaisesRegex(RuntimeError, "source mod"):

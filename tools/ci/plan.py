@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 import subprocess
 
+from slashblade_versions import CURSE_IDS, suite_version
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -66,6 +68,26 @@ def select(config, paths, mode="auto", fallback=None):
     return {"version": 1, "mode": mode, "quick": quick, "suites": [name for name in config["suites"] if name in chosen], "reasons": reasons}
 
 
+def native_matrix(config, plan):
+    release_critical = {
+        "aura", "custom_style", "export_client", "export_package", "forging", "kyouka",
+        "legacy_world_migration", "legacy_world_migration_client", "lifeng", "motion",
+        "raikiri", "revelation", "revelation_art", "revelation_base", "sakura", "starter", "storage",
+    }
+    rows = []
+    for name in plan["suites"]:
+        if plan["mode"] == "compat":
+            if name == "export_package_1965" and "export_package" in plan["suites"]:
+                continue  # The explicit matrix replaces this legacy alias.
+            selected = list(CURSE_IDS)
+        else:
+            selected = [suite_version(config["suites"][name])]
+            if name in release_critical:
+                selected.append("1.9.67")
+        rows.extend({"suite": name, "slashblade": version} for version in selected)
+    return {"include": rows}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base")
@@ -86,19 +108,23 @@ def main():
             paths = [p.decode("utf-8") for p in raw.split(b"\0") if p]
         except (subprocess.CalledProcessError, ValueError, UnicodeError) as error:
             fallback = f"Cannot determine changed paths: {type(error).__name__}"
-    plan = select(load_config(), paths, args.mode, fallback)
+    config = load_config()
+    plan = select(config, paths, args.mode, fallback)
+    plan["native_matrix"] = native_matrix(config, plan)
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(plan, indent=2) + "\n")
     if args.github_output:
-        matrix = {"include": [{"suite": s} for s in plan["suites"]] or [{"suite": "none"}]}
+        matrix = plan["native_matrix"] if plan["suites"] else {"include": [{"suite": "none", "slashblade": "none"}]}
         with open(args.github_output, "a") as target:
             target.write(f"quick={str(plan['quick']).lower()}\nnative={str(bool(plan['suites'])).lower()}\n")
             target.write("matrix=" + json.dumps(matrix, separators=(",", ":")) + "\n")
     if args.summary:
         with open(args.summary, "a") as target:
             target.write("### Validation plan\n\nSelected native suites: " +
-                         (", ".join(plan["suites"]) or "none (documentation only)") + "\n\n")
+                         (", ".join(f'{row["suite"]} / {row["slashblade"]}'
+                                    for row in plan["native_matrix"]["include"])
+                          or "none (documentation only)") + "\n\n")
             for item in plan["reasons"]:
                 target.write(f"- `{item['path']}`: {item['reason']}\n")
     print(f"Validation plan: quick={plan['quick']}; {len(plan['reasons'])} path/reason entries; suites={','.join(plan['suites']) or 'none'}")

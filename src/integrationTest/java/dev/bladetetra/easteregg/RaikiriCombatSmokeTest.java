@@ -13,6 +13,7 @@ import mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState;
 import mods.flammpfeil.slashblade.event.BladeMotionEvent;
 import mods.flammpfeil.slashblade.event.SlashBladeEvent;
 import mods.flammpfeil.slashblade.registry.ComboStateRegistry;
+import mods.flammpfeil.slashblade.slasharts.SlashArts;
 import mods.flammpfeil.slashblade.util.InputCommand;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -220,7 +221,23 @@ public final class RaikiriCombatSmokeTest {
             check(!RaikiriActionObserver.eligible(dual),"unselected secondary Raikiri cannot enable extension");
             var key=state.getSlashArtsKey();reset(state);state.doChargeAction(actor,40);
             check(Objects.equals(state.getSlashArtsKey(),key),"native Slash Arts key untouched");
-            GameplayConfig.ENABLE_AWAKENED_V2.set(false);check(!RaikiriActionObserver.eligible(blade),"legacy mode excludes new observer");GameplayConfig.ENABLE_AWAKENED_V2.set(true);
+            var data=actor.getPersistentData();
+            String serial="blade_tetra_raikiri_sa_serial";
+            int previous=data.getInt(serial);
+            var legacy=new SlashBladeEvent.PerformSlashArtEvent(actor,40,state,
+                    ComboStateRegistry.JUDGEMENT_CUT.getId(),SlashArts.ArtsType.Success);
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(legacy);
+            check(data.getInt(serial)==previous,"V2 selection does not arm the legacy chain");
+            GameplayConfig.ENABLE_AWAKENED_V2.set(false);
+            try {
+                check(!RaikiriActionObserver.eligible(blade),"legacy mode excludes new observer");
+                net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
+                        new SlashBladeEvent.PerformSlashArtEvent(actor,40,state,
+                                ComboStateRegistry.JUDGEMENT_CUT.getId(),SlashArts.ArtsType.Success));
+                check(data.getInt(serial)==previous+1,"fallback actually arms the legacy Raikiri chain");
+            } finally {
+                GameplayConfig.ENABLE_AWAKENED_V2.set(true);
+            }
             victims.forEach(Zombie::discard);
             needleBurstChecks();
             armorChecks();

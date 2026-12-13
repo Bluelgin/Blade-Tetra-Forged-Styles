@@ -127,7 +127,7 @@ public final class SenbonzakuraAwakening {
 
     public static void appendTooltip(ItemStack stack, List<Component> tooltip) {
         if (isActive(stack)) {
-            if (AwakenedBladeCombat.replacesLegacy()) {
+            if (AwakenedBladeCombat.usesSakuraV2()) {
                 tooltip.add(Component.translatable(
                                 "tooltip.blade_tetra.awakened.v2.senbonzakura")
                         .withStyle(ChatFormatting.LIGHT_PURPLE));
@@ -187,7 +187,7 @@ public final class SenbonzakuraAwakening {
             advanceRitual(player, blade, now);
         }
 
-        if (!isActive(blade) || AwakenedBladeCombat.replacesLegacy()) {
+        if (!isActive(blade) || AwakenedBladeCombat.usesSakuraV2()) {
             return;
         }
         expirePetalMarks(blade, now);
@@ -221,7 +221,7 @@ public final class SenbonzakuraAwakening {
             tag.putLong(TAG_LAST_SA, now);
         }
 
-        if (!AwakenedBladeCombat.replacesLegacy() && isActive(blade)
+        if (!AwakenedBladeCombat.usesSakuraV2() && isActive(blade)
                 && petalMarks(blade) > 0
                 && tag.getLong(TAG_COOLDOWN_UNTIL) <= now) {
             tag.putLong(TAG_SA_WINDOW, now + SA_HIT_WINDOW);
@@ -236,7 +236,7 @@ public final class SenbonzakuraAwakening {
             return;
         }
         ItemStack blade = player.getMainHandItem();
-        if (!AwakenedBladeCombat.replacesLegacy()
+        if (!AwakenedBladeCombat.usesSakuraV2()
                 && event.getSource().getDirectEntity() == player && isActive(blade)) {
             long now = player.level().getGameTime();
             expirePetalMarks(blade, now);
@@ -261,7 +261,7 @@ public final class SenbonzakuraAwakening {
     /** Uses the actual post-mitigation Slash Art hit to scale the stored blossom burst. */
     @SubscribeEvent
     public static void onLivingDamage(LivingDamageEvent event) {
-        if (AwakenedBladeCombat.replacesLegacy()) return;
+        if (AwakenedBladeCombat.usesSakuraV2()) return;
         if (BladeTechniqueHandler.isTechniqueDamage(event.getSource())
                 || SoulLegacyDamageGuard.isSecondary(event.getSource())) return;
         Entity direct = event.getSource().getDirectEntity();
@@ -289,7 +289,7 @@ public final class SenbonzakuraAwakening {
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
-        if (AwakenedBladeCombat.replacesLegacy()) {
+        if (AwakenedBladeCombat.usesSakuraV2()) {
             PENDING_VOLLEYS.clear();
             return;
         }
@@ -352,7 +352,7 @@ public final class SenbonzakuraAwakening {
         blade.getOrCreateTag().putInt(TAG_PETAL_MARKS, 0);
         blade.getOrCreateTag().remove(TAG_MARKS_EXPIRE);
         ServerLevel level = player.serverLevel();
-        if (!AwakenedBladeCombat.replacesLegacy()) {
+        if (!AwakenedBladeCombat.usesSakuraV2()) {
             level.sendParticles(
                     ParticleTypes.CHERRY_LEAVES,
                     player.getX(), player.getY() + 1.1D, player.getZ(),

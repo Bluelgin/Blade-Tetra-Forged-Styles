@@ -1,5 +1,6 @@
 import unittest
-from plan import load_config, select
+from plan import load_config, native_matrix, select
+from slashblade_versions import CURSE_IDS, suite_version
 
 
 class TestSelection(unittest.TestCase):
@@ -39,6 +40,21 @@ class TestSelection(unittest.TestCase):
     def test_dependency_changes_and_manual_compat_include_addons(self):
         self.assertIn('addon_ingots', self.chosen('build.gradle'))
         self.assertIn('addon_art', select(self.config, [], mode='compat')['suites'])
+
+    def test_compat_matrix_pins_every_provider_for_each_suite(self):
+        plan = select(self.config, [], mode='compat')
+        rows = native_matrix(self.config, plan)['include']
+        for suite in set(plan['suites']) - {'export_package_1965'}:
+            self.assertEqual(set(CURSE_IDS), {row['slashblade'] for row in rows if row['suite'] == suite})
+        self.assertFalse(any(row['suite'] == 'export_package_1965' for row in rows))
+
+    def test_automatic_combat_also_exercises_new_native_version(self):
+        plan = select(self.config, ['src/main/java/dev/bladetetra/easteregg/RaikiriCharge.java'])
+        self.assertEqual(
+            [{'suite': 'raikiri', 'slashblade': '1.9.63'}, {'suite': 'raikiri', 'slashblade': '1.9.67'}],
+            native_matrix(self.config, plan)['include'])
+        self.assertEqual('1.9.65', suite_version(self.config['suites']['export_package_1965']))
+        self.assertEqual('1.9.67', suite_version(self.config['suites']['export_package_1965'], '1.9.67'))
 
     def test_detection_failure_and_empty_diff_never_skip_native(self):
         for plan in [select(self.config, []), select(self.config, ['README.md'], fallback='diff unavailable')]:

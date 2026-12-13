@@ -44,6 +44,8 @@ public final class ExportRuntimeProbe {
                     || !modList.isLoaded("bt_export_runtime")) {
                 throw new IllegalStateException("Expected only the standalone combat runtime");
             }
+            org.slf4j.LoggerFactory.getLogger(ExportRuntimeProbe.class).info("CLEAN_RECEIVER_SERVER_SLASHBLADE: {}",
+                    modList.getModContainerById("slashblade").orElseThrow().getModInfo().getVersion());
             var world = event.getServer().overworld();
             var player = FakePlayerFactory.getMinecraft(world);
             player.setOnGround(true);

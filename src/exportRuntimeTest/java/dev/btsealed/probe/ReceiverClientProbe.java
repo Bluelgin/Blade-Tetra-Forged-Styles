@@ -49,6 +49,8 @@ public final class ReceiverClientProbe {
             if (ModList.get().isLoaded("tetra") || ModList.get().isLoaded("blade_tetra")) {
                 throw new IllegalStateException("Clean receiver contains source mods");
             }
+            LogUtils.getLogger().info("CLEAN_RECEIVER_CLIENT_SLASHBLADE: {}",
+                    ModList.get().getModContainerById("slashblade").orElseThrow().getModInfo().getVersion());
             String name = "receiver-client";
             client.createWorldOpenFlows().createFreshLevel(name,
                     new LevelSettings(name, GameType.CREATIVE, false, Difficulty.PEACEFUL, true,

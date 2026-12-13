@@ -58,7 +58,7 @@ public final class SakuraInfiniteDanceSA {
         SakuraEndlessFlow.reconcile(p);
         int grade=p.getCapability(CapabilityConcentrationRank.RANK_POINT)
                 .map(r->r.getRank(p.level().getGameTime()).level).orElse(0);
-        if(grade<4||!SakuraDanceCombos.compatible()||!p.isAlive()||p.isSpectator()||p.isPassenger()) {
+        if(grade<4||!p.isAlive()||p.isSpectator()||p.isPassenger()) {
             e.setComboState(ComboStateRegistry.NONE.getId());return;
         }
         REQUESTS.put(p.getUUID(),new Request(p.getMainHandItem(),p.getInventory().selected,
