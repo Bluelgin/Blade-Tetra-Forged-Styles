@@ -810,7 +810,7 @@
   "item.tetra.scroll.blade_tetra.flying_swallow.prefix": "剑诀卷轴",
   "item.tetra.scroll.blade_tetra.flying_swallow.name": "飞燕",
   "item.tetra.scroll.blade_tetra.flying_swallow.description": "解锁剑诀“飞燕”的刀身铭刻。",
-  "item.tetra.scroll.blade_tetra.flying_swallow.details": "【飞燕】\n\n生存模式下，只要还有拔刀剑 Rank，跃起后点左键或轻点右键即可踏刀光飞行，无需命中敌人。潜行特招和右键蓄力不触发飞燕。移动键转向，跳跃键上升，潜行键下降。再点一次攻击即可击碎脚下刀光。\n\n飞行持续消耗拔刀剑原生 Rank：满 Rank 时，妖刀约 12 秒、印刀约 8 秒、封刀约 6 秒。落地后才能再次起飞。",
+  "item.tetra.scroll.blade_tetra.flying_swallow.details": "【飞燕】\n\n生存模式下，只要还有拔刀剑 Rank，跃起后点左键或轻点右键即可踏刀光飞行，无需命中敌人。潜行特招和右键蓄力不触发飞燕。移动键转向，跳跃键上升，潜行键下降。再点一次攻击即可击碎脚下刀光。\n\n飞行持续消耗拔刀剑原生 Rank：满 Rank 时，妖刀约 24 秒、印刀约 16 秒、封刀约 12 秒。落地后才能再次起飞。",
   "item.tetra.scroll.blade_tetra.rising_ward.prefix": "剑诀卷轴",
   "item.tetra.scroll.blade_tetra.rising_ward.name": "断潮",
   "item.tetra.scroll.blade_tetra.rising_ward.description": "解锁剑诀“断潮”的刀身铭刻。",
