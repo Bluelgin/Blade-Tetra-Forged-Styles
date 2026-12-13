@@ -14,6 +14,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.fml.common.Mod;
+import se.mickelus.tetra.items.modular.IModularItem;
 
 @Mod.EventBusSubscriber(modid = BladeTetra.MOD_ID, value = Dist.CLIENT)
 public final class FlyingSwallowInput {
@@ -52,10 +53,10 @@ public final class FlyingSwallowInput {
         if (!FlyingSwallowFlight.hasTechnique(blade)) return;
         int slot = player.getInventory().selected;
         if (mc.options.keyAttack.isActiveAndMatches(key)) {
-            pending = new Click(player, blade, slot, false);
+            pending = new Click(player, blade, slot, false, bladeId(blade));
         } else if (mc.options.keyUse.isActiveAndMatches(key)
                 && !player.isShiftKeyDown() && !mc.options.keyShift.isDown()) {
-            usePress = new UsePress(key, new Click(player, blade, slot, true), System.nanoTime());
+            usePress = new UsePress(key, new Click(player, blade, slot, true, bladeId(blade)), System.nanoTime());
         }
     }
 
@@ -73,11 +74,27 @@ public final class FlyingSwallowInput {
         LocalPlayer player = mc.player;
         // Vanilla has sent this tick's movement. Do not buffer ground attacks into later jumps.
         if (ready(mc, player) && player == click.player() && !player.onGround()
-                && player.getMainHandItem() == click.blade() && player.getInventory().selected == click.slot()) {
+                && player.getInventory().selected == click.slot() && click.matches(player.getMainHandItem())) {
             ModNetwork.CHANNEL.sendToServer(new FlyingSwallowAttackPacket(click.slot(), click.useTap()));
         }
     }
 
-    private record Click(LocalPlayer player, ItemStack blade, int slot, boolean useTap) {}
+    private static String bladeId(ItemStack stack) {
+        if (stack.getItem() instanceof IModularItem modular) {
+            String id = modular.getIdentifier(stack);
+            if (id != null && !id.isBlank()) return id;
+        }
+        return null;
+    }
+
+    private record Click(LocalPlayer player, ItemStack blade, int slot, boolean useTap, String bladeId) {
+        boolean matches(ItemStack held) {
+            if (!FlyingSwallowFlight.hasTechnique(held)) return false;
+            if (held == blade) return true;
+            // Native use updates the held stack over the network. The Tetra identity
+            // survives a slot sync, unlike the old client-side ItemStack reference.
+            return bladeId != null && bladeId.equals(FlyingSwallowInput.bladeId(held));
+        }
+    }
     private record UsePress(InputConstants.Key key, Click click, long start) {}
 }
