@@ -8,10 +8,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FlyingSwallowFuelTest {
     @Test
-    void fullNativeRankPaysExactlyTwelveEightAndSixSeconds() {
-        assertDuration(FlyingSwallowFuel.Rate.BEWITCHED, 240);
-        assertDuration(FlyingSwallowFuel.Rate.INSCRIBED, 160);
-        assertDuration(FlyingSwallowFuel.Rate.SEALED, 120);
+    void fullNativeRankPaysExactlyTwentyFourSixteenAndTwelveSeconds() {
+        assertDuration(FlyingSwallowFuel.Rate.BEWITCHED, 480);
+        assertDuration(FlyingSwallowFuel.Rate.INSCRIBED, 320);
+        assertDuration(FlyingSwallowFuel.Rate.SEALED, 240);
     }
 
     @Test
@@ -37,7 +37,10 @@ class FlyingSwallowFuelTest {
         long actualNativeRank = 1800;
         actualNativeRank -= fuel.charge(actualNativeRank, FlyingSwallowFuel.Rate.BEWITCHED);
         assertFalse(fuel.depleted(actualNativeRank));
-        assertEquals(13.0F / 1800, fuel.fraction(actualNativeRank), 0.000001F);
+        assertEquals(17.0F / 1800, fuel.fraction(actualNativeRank), 0.000001F);
+        actualNativeRank -= fuel.charge(actualNativeRank, FlyingSwallowFuel.Rate.SEALED);
+        assertFalse(fuel.depleted(actualNativeRank));
+        actualNativeRank -= fuel.charge(actualNativeRank, FlyingSwallowFuel.Rate.SEALED);
         actualNativeRank -= fuel.charge(actualNativeRank, FlyingSwallowFuel.Rate.SEALED);
         assertEquals(1780, actualNativeRank);
         assertTrue(fuel.depleted(actualNativeRank));

@@ -2,8 +2,8 @@ package dev.bladetetra.combat;
 
 /** Clock for native Rank consumption, using exact half-rate units instead of rounding each tick. */
 final class FlyingSwallowFuel {
-    // 240 ticks at base rate (2/480 of maximum per tick).
-    private static final int RATE_DENOMINATOR = 480;
+    // 480 ticks at base rate (2/960 of maximum per tick).
+    private static final int RATE_DENOMINATOR = 960;
 
     enum Rate {
         BEWITCHED(2), INSCRIBED(3), SEALED(4);
