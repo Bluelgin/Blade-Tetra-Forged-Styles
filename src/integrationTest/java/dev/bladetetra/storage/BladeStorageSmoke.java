@@ -1,11 +1,13 @@
 package dev.bladetetra.storage;
 
 import com.mojang.logging.LogUtils;
+import dev.bladetetra.forging.NamedLegacyImprintStorage;
 import dev.bladetetra.item.ModularSlashBladeItem;
 import dev.bladetetra.registry.ModItems;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.TagParser;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.server.ServerStartedEvent;
@@ -26,12 +28,35 @@ public final class BladeStorageSmoke {
             Path source = Path.of(inputPath);
             verifyInventory(source);
             verifyInventory(source.resolveSibling("version-one-inventory.nbt"));
+            verifyNamedSnapshots(source.resolveSibling("fox-black-v4.snbt"));
             var player = net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(event.getServer().overworld());
             dev.bladetetra.item.StarterBladeSmoke.verify(player);
             LogUtils.getLogger().info("BLADE_STARTER_SMOKE_PASS: starter recipes, styles, native remove, tsubaless, iron upgrade and Alpha migration");
         } finally {
             event.getServer().halt(false);
         }
+    }
+
+    private static void verifyNamedSnapshots(Path source) throws Exception {
+        CompoundTag archive = TagParser.parseTag(Files.readString(source));
+        CompoundTag untouched = archive.copy();
+        String root = NamedLegacyImprintStorage.ROOT;
+        CompoundTag expected = archive.getCompound("tag").getCompound(root).copy();
+        for (String part : java.util.List.of("blade", "saya", "tsuba")) {
+            expected.getCompound(part + "_snapshot").put("profile", TagParser.parseTag("{version:4}"));
+        }
+        ItemStack blade = ItemStack.of(archive);
+        check(untouched.equals(archive), "named load mutated source");
+        check(expected.equals(blade.getTag().getCompound(root)), "named load did not compact");
+        check(archive.getCompound("tag").getString("id").equals(blade.getTag().getString("id")),
+                "compaction changed the Tetra identifier");
+        CompoundTag saved = new CompoundTag();
+        blade.save(saved);
+        check(expected.equals(saved.getCompound("tag").getCompound(root)), "named save re-expanded");
+        ItemStack received = new ItemStack(ModItems.MODULAR_SLASHBLADE.get());
+        received.readShareTag(blade.getShareTag().copy());
+        check(expected.equals(received.getTag().getCompound(root)), "named share tag");
+        check(NamedLegacyImprintStorage.snapshot(received, "saya") != null, "named share lost identity");
     }
 
     private static void verifyInventory(Path source) throws Exception {

@@ -16,7 +16,7 @@ public abstract class BladeStackStorageMixin {
     // so development (Mojmap) and distributed Forge (SRG) use the same hooks.
     @ModifyVariable(method = {"of", "m_41712_"}, at = @At("HEAD"), argsOnly = true)
     private static CompoundTag bladeTetra$expandStoredBlade(CompoundTag saved) {
-        return BladeStackStorage.decode(saved);
+        return BladeStackStorage.forItemLoad(saved);
     }
 
     @Inject(method = {"save", "m_41739_"}, at = @At("RETURN"))

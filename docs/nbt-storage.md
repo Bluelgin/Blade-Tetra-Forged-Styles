@@ -65,6 +65,29 @@ stripped: external storage implementations such as AE2 can depend on their
 complete contents. An actual AE2 installation and a remote multiplayer session
 were not part of this verification.
 
+## Named-imprint snapshot calibration
+
+Each blade, saya or tsuba snapshot remains self-contained. Only the **exact**
+typed v4 default profile can be written as `profile:{version:4}`. The profile
+compound is mandatory: deleting it would invalidate the snapshot in older
+readers. The 1.7.1 hotfix reads this sparse compound as its v4 defaults.
+`NamedSnapshotProfile` pins both the original fields and their meaning; never
+derive them from a future preset or reuse this marker for new defaults.
+Non-default revisions, partial/extended profiles and other NBT types are not
+collapsed, even if normalizing them would produce the same runtime values.
+
+New imprints use the short form immediately. `ItemStack.of` canonicalizes old
+snapshots on a detached copy after v1 decoding. This is not a world scan or a
+rewrite in the getter/tick path. Old writers may expand the profile again; the
+next load compacts it. The v1 tables, share protocol and player calibration
+store are unchanged. This is not permission to downgrade an entire world.
+
+`NamedSnapshotProfileTest` uses a Forge-crafted three-slot black fox imprint
+(`fox-black-v4.snbt`, fixture UUID substituted). The whole saved item goes from
+3,553 to 2,026 bytes before compression; other items depend on how many exact
+default profiles they have. The storage smoke test also exercises the actual
+item-load, save and share-tag paths on this fixture.
+
 ## Verification
 
 Unit coverage checks exact round trips of all 11 real items, frozen version-one

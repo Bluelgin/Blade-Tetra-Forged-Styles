@@ -1,5 +1,6 @@
 package dev.bladetetra.storage;
 
+import dev.bladetetra.forging.NamedLegacyImprintStorage;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -63,6 +64,21 @@ public final class BladeStackStorage {
         tag.put(KEY, payload);
         result.put("tag", tag);
         return result;
+    }
+
+    /**
+     * Canonicalize only when materializing a blade, not on getters, copy(), or
+     * inventory ticks. Keep the pure v1 encode/decode pair lossless and preserve
+     * the original archive even when pre-v1 data bypasses the disk decoder.
+     */
+    public static CompoundTag forItemLoad(CompoundTag saved) {
+        CompoundTag expanded = decode(saved);
+        if (!ITEM_ID.equals(expanded.getString("id"))) return expanded;
+        CompoundTag tag = expanded.getCompound("tag");
+        if (tag.contains(KEY) || !tag.contains(NamedLegacyImprintStorage.ROOT, Tag.TAG_COMPOUND)) return expanded;
+        if (expanded == saved) expanded = saved.copy();
+        NamedLegacyImprintStorage.compactLoadedProfiles(expanded.getCompound("tag"));
+        return expanded;
     }
 
     /** Runs before ItemStack initializes capabilities. Legacy items are already expanded. */
