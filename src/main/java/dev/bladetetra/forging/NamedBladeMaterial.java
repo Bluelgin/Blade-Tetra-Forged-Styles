@@ -49,7 +49,7 @@ public final class NamedBladeMaterial {
         result.key = original.key;
         result.category = original.category;
         result.glyph = original.glyph;
-        result.models = original.models;
+        TetraCatalogModels.copy(result, original);
         result.namePriority = original.namePriority;
         result.prefixPriority = original.prefixPriority;
         result.tags = original.tags;

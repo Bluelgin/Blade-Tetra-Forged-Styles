@@ -16,7 +16,12 @@ import java.util.List;
 import java.util.Locale;
 
 /** Client resource-pack declaration for one model, optionally specialized by named blade. */
-record LegacyModelRules(JsonObject json, LegacyModelAdapter legacy) {
+record LegacyModelRules(JsonObject json, LegacyModelAdapter legacy, KnownModelDefaults preset) {
+    // Only an exact asset match can set preset; a resource-pack JSON cannot opt itself in.
+    LegacyModelRules(JsonObject json, LegacyModelAdapter legacy) {
+        this(json, legacy, null);
+    }
+
     static final LegacyModelRules AUTOMATIC = new LegacyModelRules(new JsonObject(), LegacyModelAdapter.STANDARD);
 
     static LegacyModelRules load(ResourceManager resources, LegacyImprintKind kind) {

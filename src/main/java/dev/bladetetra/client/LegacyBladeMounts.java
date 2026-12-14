@@ -14,6 +14,8 @@ import java.util.List;
 /** Resolves source sockets into the authored Tetra world or item pose. */
 final class LegacyBladeMounts {
     private static final LegacyMeshFrame WORLD = LegacyMeshFrame.cardinal(Axis.X, false, Axis.Y);
+    private static final float ICON_MARGIN = .04F;
+    private static final float MIN_SCALE = .25F;
 
     static LegacyMeshFrame.Mount fit(LegacySourceMesh source, Component part, Layers reference,
             Layers healthyBlade, Layers displayed, WavefrontObject target, String state) {
@@ -25,7 +27,11 @@ final class LegacyBladeMounts {
         boolean icon = state.startsWith("item_");
         var ordinary = LegacyModelPartRenderer.modularFaces(target, icon ? state : worldGroup(part), stockPart(part));
         if (ordinary.isEmpty()) return null;
-        var to = icon ? iconFrame(target, state, part, ordinary) : worldFrame(target, part, ordinary);
+        // The complete stock blade (including debris) remains the draw and envelope. Only the
+        // connected root of the broken icon provides a socket and proportional length.
+        var basis = part == Component.BLADE && state.equals("item_damaged")
+                ? StockIconGeometry.damagedRoot(target, ordinary) : ordinary;
+        var to = icon ? iconFrame(target, state, part, basis) : worldFrame(target, part, ordinary);
         if (to == null) return null;
 
         boolean authoredIcon = icon && source.hasExplicitIcon(part, state);
@@ -36,8 +42,9 @@ final class LegacyBladeMounts {
         } else if (icon && part == Component.BLADE && state.equals("item_damaged")) {
             faces = displayed.reference();
         }
-        float stockLength = to.span(ordinary).length();
-        float fromLength = anchor.span(faces).length();
+        float stockLength = to.span(basis).length();
+        var sourceSpan = anchor.span(faces);
+        float fromLength = sourceSpan.length();
         float units = authoredIcon ? 1 : source.rules.unitScale();
         float scale = source.rules.preserveShape(part.key()) ? units : stockLength / fromLength;
         if (icon && source.rules.preserveShape(part.key()) && !authoredIcon) {
@@ -46,8 +53,15 @@ final class LegacyBladeMounts {
             if (!worldLength.valid()) return null;
             scale *= stockLength / worldLength.length();
         }
+        // Some providers keep a full-length damaged blade. A minimum-scale fit is still valid
+        // when it fits the verified root's padded length, not the span of the scattered shards.
+        if (basis != ordinary && !authoredIcon && scale < MIN_SCALE * units
+                && sourceSpan.equals(anchor.span(reference.reference()))
+                && fromLength * MIN_SCALE * units <= stockLength * (1 + 2 * ICON_MARGIN)) {
+            scale = MIN_SCALE * units;
+        }
         float proportional = scale / units;
-        if (!Float.isFinite(proportional) || proportional < .25F || proportional > 4) return null;
+        if (!Float.isFinite(proportional) || proportional < MIN_SCALE || proportional > 4) return null;
 
         var adjustment = switch (part) {
             case BLADE -> source.profile.bladeTransform();
@@ -78,7 +92,7 @@ final class LegacyBladeMounts {
 
         // Allow a small margin for curves or authored decorations while keeping
         // the socket fixed and scaling the part uniformly in all directions.
-        float marginX = (maxX - minX) * .04F, marginY = (maxY - minY) * .04F;
+        float marginX = (maxX - minX) * ICON_MARGIN, marginY = (maxY - minY) * ICON_MARGIN;
         minX -= marginX;
         maxX += marginX;
         minY -= marginY;
@@ -131,11 +145,14 @@ final class LegacyBladeMounts {
     }
 
     private static LegacyMeshFrame iconFrame(WavefrontObject target, String state, Component part, List<Face> faces) {
+        if (part == Component.SAYA) return socket(faces, principalAxis(faces, new Vector3f(1, 1, 0)), true);
         // The stock hilt and blade belong to the same icon sword. Use their
         // relative positions to orient the measured blade axis.
-        var blade = LegacyModelPartRenderer.modularFaces(target, state, Part.BLADE);
-        var hilt = LegacyModelPartRenderer.modularFaces(target, state, Part.HILT);
-        if (part == Component.SAYA) return socket(faces, principalAxis(faces, new Vector3f(1, 1, 0)), true);
+        var blade = part == Component.BLADE ? faces : LegacyModelPartRenderer.modularFaces(target, state, Part.BLADE);
+        if (part == Component.HILT && state.equals("item_damaged")) {
+            blade = StockIconGeometry.damagedRoot(target, blade);
+        }
+        var hilt = part == Component.HILT ? faces : LegacyModelPartRenderer.modularFaces(target, state, Part.HILT);
         if (blade.isEmpty() || hilt.isEmpty()) return null;
         Vector3f towardGrip = centroid(hilt).sub(centroid(blade));
         Vector3f along = principalAxis(blade, towardGrip);

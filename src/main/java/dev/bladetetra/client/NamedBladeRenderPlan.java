@@ -3,8 +3,10 @@ package dev.bladetetra.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.bladetetra.client.LegacyModelPartRenderer.Part;
 import dev.bladetetra.client.LegacySourceMesh.Component;
+import dev.bladetetra.forging.LegacyCalibrationProfile;
 import dev.bladetetra.forging.LegacyImprintKind;
 import dev.bladetetra.forging.NamedLegacyParts;
+import mods.flammpfeil.slashblade.client.renderer.model.obj.Face;
 import mods.flammpfeil.slashblade.client.renderer.model.obj.WavefrontObject;
 import mods.flammpfeil.slashblade.client.renderer.util.BladeRenderState;
 import mods.flammpfeil.slashblade.event.client.RenderOverrideEvent;
@@ -17,9 +19,9 @@ import java.util.List;
 final class NamedBladeRenderPlan {
     private record MountedKey(Object sourceIdentity, Component part,
                               WavefrontObject target, String state) {}
-    record Mounted(LegacyRenderSources.Views views, LegacyMeshFrame.Mount mount) {}
+    record Mounted(LegacyRenderSources.Views views, LegacyMeshFrame.Mount mount, boolean fitsStockCollar) {}
     private record RemainingKey(Object source, String state, int step) {}
-    private record StockKey(WavefrontObject model, Component part, String state) {}
+    private record StockKey(WavefrontObject model, Component part, String state, boolean collar) {}
     private record Draw(Component part, LegacyRenderSources.Views views, LegacyMeshFrame.Mount mount,
                         ResourceLocation texture, ResourceLocation materialGlow) {}
 
@@ -33,14 +35,18 @@ final class NamedBladeRenderPlan {
     static boolean render(RenderOverrideEvent event, NamedLegacyParts parts, LegacyImprintKind blade,
             ResourceLocation ordinary, ResourceLocation emissive, String state, boolean nativeLuminous) {
         String nativeTarget = event.getOriginalTarget();
-        if (state.equals("sheath")) {
-            var replacement = NamedSheathRender.resolve(blade, parts.saya(), event.getOriginalModel());
-            if (replacement != null) {
+        LegacyImprintKind saya = parts.saya();
+        if (state.equals("sheath") || (saya != null && state.equals("item_blade"))
+                || (blade != null && LegacyRenderSources.resolve(blade).requiresVerifiedFit())) {
+            var sheath = NamedSheathRender.resolve(blade, saya, event.getOriginalModel());
+            blade = sheath.selectedBlade(blade);
+            saya = sheath.selected(saya);
+            if (state.equals("sheath") && sheath.replacement() != null) {
                 event.setCanceled(true);
                 if (!nativeLuminous) {
-                    draw(event, state, new Draw(Component.SAYA, replacement.views(), null,
-                            replacement.stockTexture() ? ordinary : parts.saya().texture(),
-                            replacement.stockTexture() ? emissive : null));
+                    draw(event, state, new Draw(Component.SAYA, sheath.replacement(), null,
+                            saya == null ? ordinary : saya.texture(),
+                            saya == null ? emissive : null));
                 }
                 return true;
             }
@@ -59,21 +65,25 @@ final class NamedBladeRenderPlan {
             LegacyImprintKind kind = switch (part) {
                 case BLADE -> blade;
                 case HILT -> parts.tsuba();
-                case SAYA -> parts.saya();
+                case SAYA -> saya;
             };
             var source = kind == null ? null : LegacyRenderSources.resolve(kind);
+            // The raw model owns both saya sockets. Only stock icon faces need
+            // the projected material UVs; provider faces keep their own UVs.
             var mounted = source == null ? null : mounted(source, part,
-                    state.startsWith("item_") ? event.getModel() : event.getOriginalModel(), state);
+                    part != Component.SAYA && state.startsWith("item_")
+                            ? event.getModel() : event.getOriginalModel(), state);
             if (mounted != null && part == Component.BLADE && fraction < .999F) {
                 var visible = remaining(source, state, fraction);
-                mounted = visible == null ? null : new Mounted(visible, mounted.mount);
+                mounted = visible == null ? null : new Mounted(visible, mounted.mount, false);
             }
             if (mounted != null) {
                 inherited = true;
                 if (!nativeLuminous) plan.add(new Draw(part, mounted.views, mounted.mount, kind.texture(), null));
                 continue;
             }
-            var fallback = stock(event.getModel(), part, state);
+            boolean collar = part == Component.BLADE && keepCollar(event.getModel(), state, parts.tsuba());
+            var fallback = stock(event.getModel(), part, state, collar);
             if (fallback == null) return false;
             if (nativeLuminous) fallback = stock(event.getModel(), part, nativeTarget);
             if (fallback != null) plan.add(new Draw(part, new LegacyRenderSources.Views(fallback, null, 0),
@@ -102,7 +112,13 @@ final class NamedBladeRenderPlan {
             var healthy = LegacyRenderSources.geometry(source, key.part, LegacyRenderSources.worldGroup(key.part));
             var blade = LegacyRenderSources.geometry(source, Component.BLADE, "blade");
             var mount = LegacyBladeMounts.fit(source.mesh(), key.part, healthy, blade, displayed, key.target, key.state);
-            return mount == null ? null : new Mounted(views, mount);
+            if (mount == null) return null;
+            // Check the actual hilt at most once per mount, not once per frame.
+            boolean fitsCollar = part == Component.HILT && InventoryBladeModel.isIcon(state)
+                    && source.mesh().reliableHilt && !source.mesh().hasExplicitIcon(part, state)
+                    && mount.adjustment().equals(LegacyCalibrationProfile.IDENTITY)
+                    && StockIconGeometry.reachesSocket(displayed.base(), mount);
+            return new Mounted(views, mount, fitsCollar);
         });
     }
 
@@ -130,8 +146,29 @@ final class NamedBladeRenderPlan {
     }
 
     private static WavefrontObject stock(WavefrontObject model, Component part, String state) {
-        return STOCK.get(new StockKey(model, part, state), key -> LegacyRenderSources.view(key.state,
-                LegacyModelPartRenderer.modularFaces(key.model, key.state, stockPart(key.part))));
+        return stock(model, part, state, false);
+    }
+
+    private static WavefrontObject stock(WavefrontObject model, Component part, String state, boolean collar) {
+        return STOCK.get(new StockKey(model, part, state, collar), key -> LegacyRenderSources.view(key.state,
+                modularFaces(key.model, key.part, key.state, key.collar)));
+    }
+
+    static boolean keepCollar(WavefrontObject model, String state, LegacyImprintKind hilt) {
+        if (hilt == null || !InventoryBladeModel.isIcon(state) || !OrdinaryBladeModelView.usesCordLayout(model))
+            return false;
+        var mounted = mounted(LegacyRenderSources.resolve(hilt), Component.HILT, model, state);
+        return mounted != null && mounted.fitsStockCollar();
+    }
+
+    static List<Face> modularFaces(WavefrontObject model, Component part, String state, boolean collar) {
+        var stock = LegacyModelPartRenderer.modularFaces(model, state, stockPart(part));
+        if (!collar || part != Component.BLADE || stock.isEmpty()) return stock;
+        var joint = StockIconGeometry.collar(model, state);
+        if (joint.isEmpty()) return stock;
+        var joined = new ArrayList<>(stock);
+        joined.addAll(joint);
+        return joined;
     }
 
     static void preview(PoseStack poses, net.minecraft.client.renderer.MultiBufferSource buffer,

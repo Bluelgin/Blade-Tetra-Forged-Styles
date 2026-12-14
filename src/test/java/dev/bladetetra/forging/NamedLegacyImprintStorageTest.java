@@ -30,6 +30,31 @@ class NamedLegacyImprintStorageTest {
     }
 
     @Test
+    void missingBladeTooltipOnlyWarnsForAnUnresolvedSourceWithoutAUsableSnapshot() {
+        var tag = new CompoundTag();
+        tag.putString("slashblade/blade", "slashblade/nodachi_blade");
+        tag.putString("slashblade/nodachi_blade_material", "nodachi_blade/named_blade_ingot");
+        String id = "missing_addon/remembered";
+        NamedLegacyImprintStorage.putSource(tag, "blade", id);
+        var original = tag.copy();
+        assertEquals(List.of(new NamedLegacyParts.MissingPart("blade", id)),
+                NamedLegacyParts.missing(tag, source -> false));
+        assertTrue(NamedLegacyParts.missing(tag, id::equals).isEmpty());
+        assertEquals(original, tag);
+
+        var saved = new LegacyImprintKind(id, new ResourceLocation("missing_addon", "remembered"),
+                new ResourceLocation("missing_addon", "model/form.obj"),
+                new ResourceLocation("missing_addon", "model/skin.png"),
+                "minecraft:iron_ingot", LegacyCalibrationProfile.DEFAULT, 8.0D, 200, null, List.of());
+        assertTrue(NamedLegacyImprintStorage.putSnapshot(tag, "blade", saved));
+        original = tag.copy();
+        assertTrue(NamedLegacyParts.missing(tag, source -> {
+            throw new AssertionError("a complete snapshot must not query the unavailable catalog");
+        }).isEmpty());
+        assertEquals(original, tag);
+    }
+
+    @Test
     void namedIngotBladeSlotIsIndependentFromUnchangedCompositeHilt() {
         CompoundTag tag = new CompoundTag();
         assertEquals("blade", NamedLegacyImprintStorage.partForSlot("slashblade/blade"));
