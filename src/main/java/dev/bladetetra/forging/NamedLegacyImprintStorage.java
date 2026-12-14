@@ -143,8 +143,25 @@ public final class NamedLegacyImprintStorage {
 
         return new LegacyImprintKind(source, name, model, texture,
                 value.getString(MATERIAL),
-                LegacyCalibrationProfile.read(value.getCompound(PROFILE)),
+                NamedSnapshotProfile.read(value.getCompound(PROFILE)),
                 baseAttack, maxDamage, slashArt, specialEffects);
+    }
+
+    /** Only invoked on the detached modular-blade tag at the item-load boundary. */
+    public static void compactLoadedProfiles(CompoundTag tag) {
+        CompoundTag root = tag.getCompound(ROOT);
+        for (String part : List.of(BLADE, SAYA, TSUBA)) {
+            CompoundTag value = root.getCompound(snapshotKey(part));
+            if (value.contains(PROFILE, Tag.TAG_COMPOUND)) compactProfile(tag, part, value);
+        }
+    }
+
+    private static boolean compactProfile(CompoundTag tag, String part, CompoundTag value) {
+        CompoundTag raw = value.getCompound(PROFILE);
+        CompoundTag compact = NamedSnapshotProfile.compact(raw);
+        if (compact == raw || snapshot(tag, part) == null) return false;
+        value.put(PROFILE, compact);
+        return true;
     }
 
     public static boolean putSnapshot(ItemStack stack, String part, LegacyImprintKind kind) {
@@ -160,13 +177,21 @@ public final class NamedLegacyImprintStorage {
             return false;
         }
 
+        CompoundTag root = tag.getCompound(ROOT);
+        String key = snapshotKey(part);
+        // A legacy module migration can re-submit its own snapshot. Rebuilding it
+        // from normalized metadata would erase unknown and historical fields.
+        if (root.contains(key, Tag.TAG_COMPOUND) && kind.equals(snapshot(tag, part))) {
+            return compactProfile(tag, part, root.getCompound(key));
+        }
+
         CompoundTag value = new CompoundTag();
         value.putString("id", kind.id());
         value.putString(NAME, kind.name().toString());
         value.putString(MODEL, kind.model().toString());
         value.putString(TEXTURE, kind.texture().toString());
         value.putString(MATERIAL, kind.material() == null ? "" : kind.material());
-        value.put(PROFILE, kind.defaultProfile().write());
+        value.put(PROFILE, NamedSnapshotProfile.compact(kind.defaultProfile().write()));
         value.putDouble(BASE_ATTACK, kind.baseAttack());
         value.putInt(MAX_DAMAGE, kind.maxDamage());
         if (kind.slashArt() != null) {
@@ -180,12 +205,6 @@ public final class NamedLegacyImprintStorage {
         }
         value.put(SPECIAL_EFFECTS, effects);
 
-        CompoundTag root = tag.contains(ROOT, Tag.TAG_COMPOUND)
-                ? tag.getCompound(ROOT) : new CompoundTag();
-        String key = snapshotKey(part);
-        if (root.contains(key, Tag.TAG_COMPOUND) && value.equals(root.getCompound(key))) {
-            return false;
-        }
         root.put(key, value);
         tag.put(ROOT, root);
         return true;
