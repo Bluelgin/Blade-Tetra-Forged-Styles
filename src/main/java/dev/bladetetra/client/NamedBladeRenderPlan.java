@@ -3,8 +3,10 @@ package dev.bladetetra.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.bladetetra.client.LegacyModelPartRenderer.Part;
 import dev.bladetetra.client.LegacySourceMesh.Component;
+import dev.bladetetra.forging.LegacyCalibrationProfile;
 import dev.bladetetra.forging.LegacyImprintKind;
 import dev.bladetetra.forging.NamedLegacyParts;
+import mods.flammpfeil.slashblade.client.renderer.model.obj.Face;
 import mods.flammpfeil.slashblade.client.renderer.model.obj.WavefrontObject;
 import mods.flammpfeil.slashblade.client.renderer.util.BladeRenderState;
 import mods.flammpfeil.slashblade.event.client.RenderOverrideEvent;
@@ -19,7 +21,7 @@ final class NamedBladeRenderPlan {
                               WavefrontObject target, String state) {}
     record Mounted(LegacyRenderSources.Views views, LegacyMeshFrame.Mount mount) {}
     private record RemainingKey(Object source, String state, int step) {}
-    private record StockKey(WavefrontObject model, Component part, String state) {}
+    private record StockKey(WavefrontObject model, Component part, String state, boolean collar) {}
     private record Draw(Component part, LegacyRenderSources.Views views, LegacyMeshFrame.Mount mount,
                         ResourceLocation texture, ResourceLocation materialGlow) {}
 
@@ -78,7 +80,8 @@ final class NamedBladeRenderPlan {
                 if (!nativeLuminous) plan.add(new Draw(part, mounted.views, mounted.mount, kind.texture(), null));
                 continue;
             }
-            var fallback = stock(event.getModel(), part, state);
+            boolean collar = part == Component.BLADE && keepCollar(event.getModel(), state, parts.tsuba());
+            var fallback = stock(event.getModel(), part, state, collar);
             if (fallback == null) return false;
             if (nativeLuminous) fallback = stock(event.getModel(), part, nativeTarget);
             if (fallback != null) plan.add(new Draw(part, new LegacyRenderSources.Views(fallback, null, 0),
@@ -135,8 +138,36 @@ final class NamedBladeRenderPlan {
     }
 
     private static WavefrontObject stock(WavefrontObject model, Component part, String state) {
-        return STOCK.get(new StockKey(model, part, state), key -> LegacyRenderSources.view(key.state,
-                LegacyModelPartRenderer.modularFaces(key.model, key.state, stockPart(key.part))));
+        return stock(model, part, state, false);
+    }
+
+    private static WavefrontObject stock(WavefrontObject model, Component part, String state, boolean collar) {
+        return STOCK.get(new StockKey(model, part, state, collar), key -> LegacyRenderSources.view(key.state,
+                modularFaces(key.model, key.part, key.state, key.collar)));
+    }
+
+    static boolean keepCollar(WavefrontObject model, String state, LegacyImprintKind hilt) {
+        if (hilt == null || !InventoryBladeModel.isIcon(state) || !OrdinaryBladeModelView.usesCordLayout(model))
+            return false;
+        return automaticSplitHilt(LegacyRenderSources.resolve(hilt), model, state);
+    }
+
+    static boolean automaticSplitHilt(LegacyRenderSources.Source source, WavefrontObject model, String state) {
+        var mesh = source.mesh();
+        return mesh != null && mesh.reliableHilt && !mesh.separateHilt
+                && mesh.rules.equals(LegacyModelRules.AUTOMATIC)
+                && mesh.profile.equals(LegacyCalibrationProfile.DEFAULT)
+                && mounted(source, Component.HILT, model, state) != null;
+    }
+
+    static List<Face> modularFaces(WavefrontObject model, Component part, String state, boolean collar) {
+        var stock = LegacyModelPartRenderer.modularFaces(model, state, stockPart(part));
+        if (!collar || part != Component.BLADE || stock.isEmpty()) return stock;
+        var joint = StockIconGeometry.collar(model, state);
+        if (joint.isEmpty()) return stock;
+        var joined = new ArrayList<>(stock);
+        joined.addAll(joint);
+        return joined;
     }
 
     static void preview(PoseStack poses, net.minecraft.client.renderer.MultiBufferSource buffer,

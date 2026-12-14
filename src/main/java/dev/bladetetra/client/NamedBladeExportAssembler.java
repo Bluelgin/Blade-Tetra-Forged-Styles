@@ -106,7 +106,9 @@ public final class NamedBladeExportAssembler {
                         var mounted = kind == null ? null : NamedBladeRenderPlan.mounted(
                                 LegacyRenderSources.resolve(kind), component, isSaya ? raw : target, state);
                         if (mounted == null) {
-                            var fallback = LegacyModelPartRenderer.modularFaces(target, state, stockPart(component));
+                            boolean collar = component == LegacySourceMesh.Component.BLADE
+                                    && NamedBladeRenderPlan.keepCollar(target, state, parts.tsuba());
+                            var fallback = NamedBladeRenderPlan.modularFaces(target, component, state, collar);
                             if (kind != null && List.of("blade", "sheath", "item_blade").contains(state)) {
                                 throw new IOException("Cannot embed a named source without its required "
                                         + state + " geometry: " + kind.id());
@@ -180,13 +182,6 @@ public final class NamedBladeExportAssembler {
             case "item_blade" -> List.of(LegacySourceMesh.Component.BLADE,
                     LegacySourceMesh.Component.HILT, LegacySourceMesh.Component.SAYA);
             default -> List.of(LegacySourceMesh.Component.BLADE, LegacySourceMesh.Component.HILT);
-        };
-    }
-    private static LegacyModelPartRenderer.Part stockPart(LegacySourceMesh.Component part) {
-        return switch (part) {
-            case BLADE -> LegacyModelPartRenderer.Part.BLADE;
-            case HILT -> LegacyModelPartRenderer.Part.HILT;
-            case SAYA -> LegacyModelPartRenderer.Part.SAYA;
         };
     }
     static List<Face> assembled(WavefrontObject view, LegacyMeshFrame.Mount mount,

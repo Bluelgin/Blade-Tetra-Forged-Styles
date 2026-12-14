@@ -36,6 +36,21 @@ final class StockIconGeometry {
         return blade.subList(0, world.size());
     }
 
+    /** The oblique steel root needs its own collar against the flat cut on a split donor hilt.
+     * Require the same topology as the world collar, never the sheath caps sharing this UV island. */
+    static List<Face> collar(WavefrontObject model, String state) {
+        if (!InventoryBladeModel.isIcon(state) || !OrdinaryBladeModelView.usesCordLayout(model)) return List.of();
+        var icon = collarFaces(model, state);
+        var world = collarFaces(model, "blade");
+        if (world.size() != 16 || world.size() != icon.size()) return List.of();
+        return matches(world, icon, false, false) || matches(world, icon, true, false) ? icon : List.of();
+    }
+
+    private static List<Face> collarFaces(WavefrontObject model, String state) {
+        return LegacyModelPartRenderer.modularFaces(model, state, Part.HILT).stream()
+                .filter(face -> InventoryGuardGeometry.inside(face, 80, 58, 96, 82)).toList();
+    }
+
     private static boolean sameFace(Face a, Face b) {
         if (!triangle(a) || !triangle(b) || a.textureCoordinates == null || b.textureCoordinates == null
                 || a.textureCoordinates.length != 3 || b.textureCoordinates.length != 3) return false;

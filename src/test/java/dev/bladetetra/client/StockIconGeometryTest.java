@@ -67,6 +67,11 @@ class StockIconGeometryTest {
         assertEquals(full.subList(0, boundary), sheath, name);
         assertTrue(sheath.stream().anyMatch(StockIconGeometryTest::metal), name);
         var caps = new HashSet<>(sheath);
+        for (String state : List.of("item_blade", "item_bladens", "item_damaged")) {
+            var joint = StockIconGeometry.collar(model, state);
+            assertEquals(16, joint.size(), name + "/" + state);
+            assertTrue(joint.stream().noneMatch(caps::contains), name);
+        }
         for (Part part : List.of(Part.HILT, Part.TSUBA)) {
             var selected = modularFaces(model, "item_blade", part);
             assertEquals(modularFaces(model, "item_bladens", part).size(), selected.size(), name);
@@ -79,6 +84,52 @@ class StockIconGeometryTest {
         assertTrue(root.size() < steel.size(), name);
         assertEquals(faces(model, "item_damaged").stream()
                 .filter(f -> InventoryGuardGeometry.inside(f, 0, 0, 64, 32)).toList(), steel, name);
+    }
+
+    @Test
+    void stockSteelMeetsAnAutomaticYamatoHiltWithoutDuplicatingTheGuard() throws Exception {
+        var raw = model(STOCK + "katana_basic_simple_wrapped.obj");
+        var icon = OrdinaryBladeModelView.forAssembly(raw, "item_blade", TsubaProfile.MARU,
+                AwakenedWeaponArt.Theme.NONE, true);
+        var donor = model("/assets/slashblade/model/named/yamato.obj");
+        var hilt = source(donor, LegacyModelRules.AUTOMATIC);
+        var custom = source(donor, new LegacyModelRules(JsonParser.parseString(
+                "{\"hilt_transform\":{\"offset_x\":0.1}}").getAsJsonObject(), LegacyModelAdapter.STANDARD));
+        assertTrue(StockIconGeometry.collar(raw, "blade").isEmpty());
+        for (String state : List.of("item_blade", "item_bladens", "item_damaged")) {
+            assertTrue(NamedBladeRenderPlan.automaticSplitHilt(hilt, icon, state));
+            assertFalse(NamedBladeRenderPlan.automaticSplitHilt(custom, icon, state));
+            var steel = modularFaces(icon, state, Part.BLADE);
+            var unchanged = NamedBladeRenderPlan.modularFaces(icon, Component.BLADE, state, false);
+            assertEquals(steel, unchanged);
+            var joined = NamedBladeRenderPlan.modularFaces(icon, Component.BLADE, state, true);
+            assertEquals(steel, joined.subList(0, steel.size()));
+            assertEquals(StockIconGeometry.collar(icon, state), joined.subList(steel.size(), joined.size()));
+            var socket = NamedBladeRenderPlan.mounted(hilt, Component.HILT, icon, state).mount().target();
+            if (!state.equals("item_damaged")) {
+                assertTrue(rootAtCenter(steel, socket) < -1, "the original oblique steel misses the cut");
+                assertTrue(rootAtCenter(joined, socket) > 0, "the collar must bridge the actual centerline");
+            }
+        }
+    }
+
+    private static float rootAtCenter(List<Face> faces, LegacyMeshFrame socket) {
+        var width = socket.width();
+        float center = width.dot(socket.origin());
+        float end = Float.NEGATIVE_INFINITY;
+        for (var face : faces) {
+            var a = face.vertices[face.vertices.length - 1];
+            for (var b : face.vertices) {
+                float ay = width.dot(a.x, a.y, a.z) - center;
+                float by = width.dot(b.x, b.y, b.z) - center;
+                if (ay != by && ay * by <= 0) {
+                    float x = socket.along(a) + ay / (ay - by) * (socket.along(b) - socket.along(a));
+                    end = Math.max(x, end);
+                }
+                a = b;
+            }
+        }
+        return end;
     }
 
     private static void checkSocket(LegacyRenderSources.Source source, WavefrontObject icon, String name) {
@@ -109,6 +160,7 @@ class StockIconGeometryTest {
                     .replace("g " + OrdinaryBladeModelView.AUTHORED_MARKER, "")
                     .replace("g " + RaisedCordAtlas.MARKER, "");
             var pack = new WavefrontObject("unmarked", new ByteArrayInputStream(obj.getBytes(StandardCharsets.UTF_8)));
+            assertTrue(StockIconGeometry.collar(pack, "item_blade").isEmpty());
             assertEquals(faces(pack, "item_blade").stream()
                     .filter(f -> InventoryGuardGeometry.inside(f, 0, 32, 64, 56)).toList(),
                     modularFaces(pack, "item_blade", Part.SAYA));
