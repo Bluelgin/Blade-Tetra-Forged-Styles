@@ -33,14 +33,16 @@ final class NamedBladeRenderPlan {
     static boolean render(RenderOverrideEvent event, NamedLegacyParts parts, LegacyImprintKind blade,
             ResourceLocation ordinary, ResourceLocation emissive, String state, boolean nativeLuminous) {
         String nativeTarget = event.getOriginalTarget();
-        if (state.equals("sheath")) {
-            var replacement = NamedSheathRender.resolve(blade, parts.saya(), event.getOriginalModel());
-            if (replacement != null) {
+        LegacyImprintKind saya = parts.saya();
+        if (state.equals("sheath") || (saya != null && state.equals("item_blade"))) {
+            var sheath = NamedSheathRender.resolve(blade, saya, event.getOriginalModel());
+            saya = sheath.selected(saya);
+            if (state.equals("sheath") && sheath.replacement() != null) {
                 event.setCanceled(true);
                 if (!nativeLuminous) {
-                    draw(event, state, new Draw(Component.SAYA, replacement.views(), null,
-                            replacement.stockTexture() ? ordinary : parts.saya().texture(),
-                            replacement.stockTexture() ? emissive : null));
+                    draw(event, state, new Draw(Component.SAYA, sheath.replacement(), null,
+                            saya == null ? ordinary : saya.texture(),
+                            saya == null ? emissive : null));
                 }
                 return true;
             }
@@ -59,11 +61,14 @@ final class NamedBladeRenderPlan {
             LegacyImprintKind kind = switch (part) {
                 case BLADE -> blade;
                 case HILT -> parts.tsuba();
-                case SAYA -> parts.saya();
+                case SAYA -> saya;
             };
             var source = kind == null ? null : LegacyRenderSources.resolve(kind);
+            // The raw model owns both saya sockets. Only stock icon faces need
+            // the projected material UVs; provider faces keep their own UVs.
             var mounted = source == null ? null : mounted(source, part,
-                    state.startsWith("item_") ? event.getModel() : event.getOriginalModel(), state);
+                    part != Component.SAYA && state.startsWith("item_")
+                            ? event.getModel() : event.getOriginalModel(), state);
             if (mounted != null && part == Component.BLADE && fraction < .999F) {
                 var visible = remaining(source, state, fraction);
                 mounted = visible == null ? null : new Mounted(visible, mounted.mount);

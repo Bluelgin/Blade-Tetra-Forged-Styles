@@ -1,0 +1,90 @@
+package dev.bladetetra.client;
+
+import dev.bladetetra.client.LegacyModelPartRenderer.Part;
+import mods.flammpfeil.slashblade.client.renderer.model.obj.Face;
+import mods.flammpfeil.slashblade.client.renderer.model.obj.Vertex;
+import mods.flammpfeil.slashblade.client.renderer.model.obj.WavefrontObject;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+
+/** Recover only the relationships guaranteed by ordinary_v1/rebuild.py, including projected views.
+ * Unmarked packs and layouts that fail verification keep the original UV/whole-icon behaviour. */
+final class StockIconGeometry {
+    private StockIconGeometry() {}
+
+    /** item_blade = transformed sheath + the entire item_bladens, including its transparent carrier. */
+    static int sheathBoundary(WavefrontObject model, List<Face> icon) {
+        if (!OrdinaryBladeModelView.usesCordLayout(model)) return 0;
+        var sword = LegacyModelPartRenderer.faces(model, "item_bladens");
+        var sheath = LegacyModelPartRenderer.faces(model, "sheath");
+        int n = sheath.size();
+        if (n == 0 || sword.isEmpty() || icon.size() != n + sword.size()) return 0;
+        for (int i = 0; i < sword.size(); i++) {
+            if (!sameFace(sword.get(i), icon.get(n + i))) return 0;
+        }
+        // The station transform of some sheath profiles reverses winding.
+        return matches(sheath, icon, false, false) || matches(sheath, icon, true, false) ? n : 0;
+    }
+
+    /** Only the first steel section mirrors blade_damaged. The tip and debris are separate poses. */
+    static List<Face> damagedRoot(WavefrontObject model, List<Face> blade) {
+        if (!OrdinaryBladeModelView.usesCordLayout(model)) return blade;
+        var world = LegacyModelPartRenderer.modularFaces(model, "blade_damaged", Part.BLADE);
+        if (world.isEmpty() || world.size() >= blade.size() || !matches(world, blade, false, true)) return blade;
+        return blade.subList(0, world.size());
+    }
+
+    private static boolean sameFace(Face a, Face b) {
+        if (!triangle(a) || !triangle(b) || a.textureCoordinates == null || b.textureCoordinates == null
+                || a.textureCoordinates.length != 3 || b.textureCoordinates.length != 3) return false;
+        for (int i = 0; i < 3; i++) {
+            var p = a.vertices[i];
+            var q = b.vertices[i];
+            var u = a.textureCoordinates[i];
+            var v = b.textureCoordinates[i];
+            if (p.x != q.x || p.y != q.y || p.z != q.z || u == null || v == null
+                    || u.u != v.u || u.v != v.v) return false;
+        }
+        return true;
+    }
+
+    /** The generator preserves triangle order and vertex sharing, not positions or reprojected UVs.
+     * Require a one-to-one corner mapping; a coincident face count alone is not evidence of a part. */
+    private static boolean matches(List<Face> world, List<Face> icon, boolean reversed, boolean root) {
+        if (icon.size() > LegacySourceMesh.MAX_TRIANGLES) return false;
+        var mapping = new HashMap<Point, Point>();
+        var occupied = new HashSet<Point>();
+        for (int i = 0; i < world.size(); i++) {
+            var from = world.get(i);
+            var to = icon.get(i);
+            if (!triangle(from) || !triangle(to)) return false;
+            int before = occupied.size();
+            for (int j = 0; j < 3; j++) {
+                var a = new Point(from.vertices[j]);
+                var b = new Point(to.vertices[reversed ? 2 - j : j]);
+                var previous = mapping.putIfAbsent(a, b);
+                if (previous == null ? !occupied.add(b) : !previous.equals(b)) return false;
+            }
+            // Each new root triangle must touch the connected section already measured.
+            if (root && i > 0 && occupied.size() == before + 3) return false;
+        }
+        if (root) {
+            for (int i = world.size(); i < icon.size(); i++) {
+                var shard = icon.get(i);
+                if (!triangle(shard)) return false;
+                for (var v : shard.vertices) if (occupied.contains(new Point(v))) return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean triangle(Face face) {
+        return RuntimeWavefrontViewFactory.validFace(face) && face.vertices.length == 3;
+    }
+
+    private record Point(float x, float y, float z) {
+        Point(Vertex v) { this(v.x, v.y, v.z); }
+    }
+}

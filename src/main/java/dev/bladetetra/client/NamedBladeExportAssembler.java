@@ -51,7 +51,10 @@ public final class NamedBladeExportAssembler {
                 AwakenedWeaponArt.Theme.NONE, ordinary);
         var icon = OrdinaryBladeModelView.forAssembly(raw, "item_blade", profile,
                 AwakenedWeaponArt.Theme.NONE, ordinary);
-        var calibratedSheath = NamedSheathRender.resolve(blade, parts.saya(), world);
+        // Use the same unprojected socket pair as the live renderer. Preserve
+        // the requested source evidence even when the visible shell is stock.
+        var sheath = NamedSheathRender.resolve(blade, parts.saya(), raw);
+        var saya = selectedSaya(sheath, parts.saya());
         var textures = new LinkedHashMap<ResourceLocation, NativeImage>();
         try (var stock = NativeImage.read(new ByteArrayInputStream(MaterialTextureManager.bakeCombinedAtlas(stack, resources, RaisedCordAtlas.supportsModel(raw))))) {
             int width = stock.getWidth(), height = stock.getHeight();
@@ -81,14 +84,14 @@ public final class NamedBladeExportAssembler {
                 var output = new LinkedHashMap<String, List<Face>>();
                 for (String state : STATES) {
                     boolean inventory = state.startsWith("item_");
-                    if (state.equals("sheath") && calibratedSheath != null) {
-                        var views = calibratedSheath.views();
-                        if (calibratedSheath.stockTexture()) {
+                    if (state.equals("sheath") && sheath.replacement() != null) {
+                        var views = sheath.replacement();
+                        if (saya == null) {
                             append(output, state, stockFaces(faces(views.base()), stock, width, height, false));
                             append(output, state + "_luminous",
                                     stockFaces(faces(views.luminous()), stock, width, height, false));
                         } else {
-                            var tile = locations.get(parts.saya().texture());
+                            var tile = locations.get(saya.texture());
                             append(output, state, assembled(views.base(), null, tile, width, height));
                             append(output, state + "_luminous",
                                     assembled(views.luminous(), null, tile, width, height));
@@ -97,17 +100,19 @@ public final class NamedBladeExportAssembler {
                     }
                     var target = inventory ? icon : world;
                     for (var component : components(state)) {
-                        var kind = named.get(component);
+                        boolean isSaya = component == LegacySourceMesh.Component.SAYA;
+                        var requested = named.get(component);
+                        var kind = isSaya ? saya : requested;
                         var mounted = kind == null ? null : NamedBladeRenderPlan.mounted(
-                                LegacyRenderSources.resolve(kind), component, target, state);
+                                LegacyRenderSources.resolve(kind), component, isSaya ? raw : target, state);
                         if (mounted == null) {
                             var fallback = LegacyModelPartRenderer.modularFaces(target, state, stockPart(component));
                             if (kind != null && List.of("blade", "sheath", "item_blade").contains(state)) {
                                 throw new IOException("Cannot embed a named source without its required "
                                         + state + " geometry: " + kind.id());
                             }
-                            if (fallback.isEmpty() && kind != null && !state.equals("blade_fragment"))
-                                throw new IOException("Missing model fallback for " + kind.id() + " / " + state);
+                            if (fallback.isEmpty() && requested != null && !state.equals("blade_fragment"))
+                                throw new IOException("Missing model fallback for " + requested.id() + " / " + state);
                             append(output, state, stockFaces(fallback, stock, width, height, inventory));
                         } else {
                             var tile = locations.get(kind.texture());
@@ -142,6 +147,16 @@ public final class NamedBladeExportAssembler {
             textures.values().forEach(NativeImage::close);
         }
     }
+
+    static LegacyImprintKind selectedSaya(NamedSheathRender.Plan plan, LegacyImprintKind requested) throws IOException {
+        // A measured fallback is portable. A missing provider or a broken
+        // required mount must still stop export rather than silently substituting.
+        if (plan.selection() == NamedSheathRender.Selection.UNAVAILABLE) {
+            throw new IOException("Cannot embed a named source without its required sheath geometry: " + requested.id());
+        }
+        return plan.selected(requested);
+    }
+
     static List<ResourceLocation> sourceInputs(ResourceManager resources, LegacyImprintKind kind) throws IOException {
         var rules = LegacyModelRules.load(resources, kind);
         ResourceLocation actualGeometry = rules.geometryModel(kind.model());

@@ -13,8 +13,9 @@ import java.io.ByteArrayInputStream;
 /** Owns per-reload client source resolution, including negative results. */
 final class LegacyRenderSources {
     private static final int MAX_OBJ_BYTES = 8 * 1024 * 1024;
-    private static final LegacyMeshCache<ResourceLocation, WavefrontObject> PARSED =
-            new LegacyMeshCache<>(96, 180_000, LegacyRenderSources::triangleCount);
+    private record Parsed(WavefrontObject model, int triangles, boolean stockDios) {}
+    private static final LegacyMeshCache<ResourceLocation, Parsed> PARSED =
+            new LegacyMeshCache<>(96, 180_000, Parsed::triangles);
     private static final LegacyMeshCache<LegacyImprintKind, Source> SOURCES =
             new LegacyMeshCache<>(96, 160_000, Source::triangles);
     private static final LegacyMeshCache<ViewKey, Layers> GEOMETRY =
@@ -83,24 +84,28 @@ final class LegacyRenderSources {
             if (resources.getResource(geometryModel).isEmpty()) {
                 return new Source(null, 0, "missing model resource", Support.MISSING_RESOURCE);
             }
-            if (resources.getResource(kind.texture()).isEmpty()) {
+            var texture = resources.getResource(kind.texture()).orElse(null);
+            if (texture == null) {
                 return new Source(null, 0, "missing texture resource", Support.MISSING_RESOURCE);
             }
-            var model = PARSED.get(geometryModel, LegacyRenderSources::parse);
-            if (model == null) return new Source(null, 0, "invalid OBJ or mesh budget", Support.UNSUPPORTED);
-            return new Source(new LegacySourceMesh(model, rules, kind.defaultProfile()),
-                    triangleCount(model), "", null);
+            var parsed = PARSED.get(geometryModel, LegacyRenderSources::parse);
+            if (parsed == null) return new Source(null, 0, "invalid OBJ or mesh budget", Support.UNSUPPORTED);
+            if (parsed.stockDios()) rules = KosekiSheathDefaults.apply(kind, rules, texture::open);
+            return new Source(new LegacySourceMesh(parsed.model(), rules, kind.defaultProfile()),
+                    parsed.triangles(), "", null);
         } catch (RuntimeException failure) {
             return new Source(null, 0, "cannot use model: " + failure.getClass().getSimpleName(), Support.UNSUPPORTED);
         }
     }
 
-    private static WavefrontObject parse(ResourceLocation location) {
+    private static Parsed parse(ResourceLocation location) {
         try (var stream = Minecraft.getInstance().getResourceManager().open(location)) {
             byte[] bytes = stream.readNBytes(MAX_OBJ_BYTES + 1);
             if (bytes.length > MAX_OBJ_BYTES) return null;
             WavefrontObject model = new WavefrontObject(location.toString(), new ByteArrayInputStream(bytes));
-            return triangleCount(model) <= LegacySourceMesh.MAX_TRIANGLES ? model : null;
+            int triangles = triangleCount(model);
+            if (triangles > LegacySourceMesh.MAX_TRIANGLES) return null;
+            return new Parsed(model, triangles, KosekiSheathDefaults.stockDios(location, bytes));
         } catch (Exception failure) {
             return null;
         }

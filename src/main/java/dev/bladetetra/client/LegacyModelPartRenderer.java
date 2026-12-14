@@ -270,10 +270,17 @@ public final class LegacyModelPartRenderer {
         float thickness() { return Math.max(maxY - minY, maxZ - minZ); }
     }
 
-    /** The authored atlas islands distinguish the blade, collar, guard and grip on every style. */
+    /** The sheath caps share the collar's metal island. Establish ownership before slicing by UV. */
     static List<Face> modularFaces(WavefrontObject model, String group, Part part) {
         var mesh = faces(model, group);
         if (mesh.isEmpty() && "item_bladens".equals(group)) mesh = faces(model, "item_blade");
+        if ("item_blade".equals(group) && (part == Part.SAYA || part == Part.HILT || part == Part.TSUBA)) {
+            int boundary = StockIconGeometry.sheathBoundary(model, mesh);
+            if (boundary > 0) {
+                if (part == Part.SAYA) return mesh.subList(0, boundary);
+                mesh = mesh.subList(boundary, mesh.size());
+            }
+        }
         boolean icon = group.startsWith("item_");
         boolean cordLayout = (part == Part.TSUKA || part == Part.HILT) && OrdinaryBladeModelView.usesCordLayout(model);
         return switch (part) {
