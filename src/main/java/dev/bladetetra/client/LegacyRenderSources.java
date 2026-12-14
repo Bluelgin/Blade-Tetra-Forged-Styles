@@ -13,7 +13,7 @@ import java.io.ByteArrayInputStream;
 /** Owns per-reload client source resolution, including negative results. */
 final class LegacyRenderSources {
     private static final int MAX_OBJ_BYTES = 8 * 1024 * 1024;
-    private record Parsed(WavefrontObject model, int triangles, boolean stockDios) {}
+    private record Parsed(WavefrontObject model, int triangles, KnownModelDefaults defaults) {}
     private static final LegacyMeshCache<ResourceLocation, Parsed> PARSED =
             new LegacyMeshCache<>(96, 180_000, Parsed::triangles);
     private static final LegacyMeshCache<LegacyImprintKind, Source> SOURCES =
@@ -30,6 +30,10 @@ final class LegacyRenderSources {
     record Source(LegacySourceMesh mesh, int triangles, String reason, Support failure, Object identity) {
         Source(LegacySourceMesh mesh, int triangles, String reason, Support failure) {
             this(mesh, triangles, reason, failure, new Object());
+        }
+
+        boolean requiresVerifiedFit() {
+            return mesh != null && mesh.rules.preset() != null;
         }
 
         Support support(Component part) {
@@ -50,7 +54,12 @@ final class LegacyRenderSources {
             if (mesh.anchor(part, faces.reference(), blade == null ? null : blade.origin()) == null) {
                 return Support.NEEDS_ADAPTER;
             }
-            if (part == Component.BLADE && views(this, part, "blade_damaged").empty()) return Support.PARTIAL;
+            if (part == Component.BLADE && (views(this, part, "blade_damaged").empty()
+                    || views(this, part, "blade_fragment").empty())) return Support.PARTIAL;
+            for (String state : part == Component.SAYA ? java.util.List.of("item_blade")
+                    : java.util.List.of("item_blade", "item_bladens", "item_damaged")) {
+                if (mesh.hasExplicitIcon(part, state) && views(this, part, state).empty()) return Support.PARTIAL;
+            }
             return Support.FULL;
         }
     }
@@ -90,7 +99,7 @@ final class LegacyRenderSources {
             }
             var parsed = PARSED.get(geometryModel, LegacyRenderSources::parse);
             if (parsed == null) return new Source(null, 0, "invalid OBJ or mesh budget", Support.UNSUPPORTED);
-            if (parsed.stockDios()) rules = KosekiSheathDefaults.apply(kind, rules, texture::open);
+            if (parsed.defaults() != null) rules = parsed.defaults().apply(kind, rules, texture::open);
             return new Source(new LegacySourceMesh(parsed.model(), rules, kind.defaultProfile()),
                     parsed.triangles(), "", null);
         } catch (RuntimeException failure) {
@@ -105,7 +114,7 @@ final class LegacyRenderSources {
             WavefrontObject model = new WavefrontObject(location.toString(), new ByteArrayInputStream(bytes));
             int triangles = triangleCount(model);
             if (triangles > LegacySourceMesh.MAX_TRIANGLES) return null;
-            return new Parsed(model, triangles, KosekiSheathDefaults.stockDios(location, bytes));
+            return new Parsed(model, triangles, KnownModelDefaults.identify(location, bytes));
         } catch (Exception failure) {
             return null;
         }

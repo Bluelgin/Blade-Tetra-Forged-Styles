@@ -25,6 +25,7 @@ import java.util.Objects;
  * final geometry that vanilla SlashBlade sees.</p>
  */
 final class RuntimeWavefrontViewFactory {
+    static final int MAX_TRIANGLES = 100_000;
     static final String RUNTIME_FILENAME = "blade_tetra_runtime_part";
 
     private RuntimeWavefrontViewFactory() {}
@@ -80,7 +81,7 @@ final class RuntimeWavefrontViewFactory {
                         text.append("g ").append(safeGroupName(name)).append('\n');
                         started = true;
                     }
-                    if (++triangles > 100_000) throw new IllegalArgumentException("runtime triangle budget");
+                    if (++triangles > MAX_TRIANGLES) throw new IllegalArgumentException("runtime triangle budget");
                     String first = corner(face, 0, flat);
                     String second = corner(face, corner, flat);
                     String third = corner(face, corner + 1, flat);

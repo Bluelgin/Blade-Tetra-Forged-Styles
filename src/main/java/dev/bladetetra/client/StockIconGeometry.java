@@ -36,7 +36,31 @@ final class StockIconGeometry {
         return blade.subList(0, world.size());
     }
 
-    /** The oblique steel root needs its own collar against the flat cut on a split donor hilt.
+    /** An explicit handle can meet the same flat socket as an automatically cut one. Check
+     * the projected centerline rather than its bounds: a hollow fork must stay hollow. */
+    static boolean reachesSocket(List<Face> hilt, LegacyMeshFrame.Mount mount) {
+        var frame = mount.source();
+        var along = frame.longitudinal();
+        var width = frame.width();
+        float center = width.dot(frame.origin());
+        float front = Float.POSITIVE_INFINITY;
+        for (Face face : hilt) {
+            var a = face.vertices[face.vertices.length - 1];
+            for (var b : face.vertices) {
+                float ay = width.dot(a.x, a.y, a.z) - center;
+                float by = width.dot(b.x, b.y, b.z) - center;
+                if (ay != by && ay * by <= 0) {
+                    float ax = along.coordinate(a);
+                    front = Math.min(front, ax + ay / (ay - by) * (along.coordinate(b) - ax));
+                }
+                a = b;
+            }
+        }
+        // Only allow a sub-texel bevel at the actual seat. Never bridge a recessed grip.
+        return Math.abs(front * mount.scale()) <= .05F;
+    }
+
+    /** The oblique steel root needs its own collar against the flat cut on a donor hilt.
      * Require the same topology as the world collar, never the sheath caps sharing this UV island. */
     static List<Face> collar(WavefrontObject model, String state) {
         if (!InventoryBladeModel.isIcon(state) || !OrdinaryBladeModelView.usesCordLayout(model)) return List.of();

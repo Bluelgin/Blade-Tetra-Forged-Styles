@@ -7,6 +7,7 @@ import dev.bladetetra.forging.LegacyCalibrationProfile;
 import dev.bladetetra.forging.LegacyModelAdapter;
 import dev.bladetetra.visual.MaterialAppearance.TsubaProfile;
 import mods.flammpfeil.slashblade.client.renderer.model.obj.Face;
+import mods.flammpfeil.slashblade.client.renderer.model.obj.TextureCoordinate;
 import mods.flammpfeil.slashblade.client.renderer.model.obj.WavefrontObject;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -97,8 +98,8 @@ class StockIconGeometryTest {
                 "{\"hilt_transform\":{\"offset_x\":0.1}}").getAsJsonObject(), LegacyModelAdapter.STANDARD));
         assertTrue(StockIconGeometry.collar(raw, "blade").isEmpty());
         for (String state : List.of("item_blade", "item_bladens", "item_damaged")) {
-            assertTrue(NamedBladeRenderPlan.automaticSplitHilt(hilt, icon, state));
-            assertFalse(NamedBladeRenderPlan.automaticSplitHilt(custom, icon, state));
+            assertTrue(NamedBladeRenderPlan.mounted(hilt, Component.HILT, icon, state).fitsStockCollar());
+            assertFalse(NamedBladeRenderPlan.mounted(custom, Component.HILT, icon, state).fitsStockCollar());
             var steel = modularFaces(icon, state, Part.BLADE);
             var unchanged = NamedBladeRenderPlan.modularFaces(icon, Component.BLADE, state, false);
             assertEquals(steel, unchanged);
@@ -195,6 +196,58 @@ class StockIconGeometryTest {
                 assertNotNull(mounted);
                 assertEquals(.25F, mounted.mount().scale(), .0001F);
             } else assertNull(mounted);
+        }
+    }
+
+    @Test
+    void verifiedSheathOwnsItsFacesEvenOnSharedSteelCordAndGuardUvs() throws Exception {
+        var raw = model(STOCK + "katana_basic_simple_wrapped.obj");
+        var icon = faces(raw, "item_blade");
+        // Include one UV outside remap's steel inset and one inside: the latter
+        // used to change the projected blade enough to defeat suffix verification.
+        float[][] islands = {{.5F, 2}, {3, 9}, {8, 64}, {9, 90}, {56, 61}, {86, 61}};
+        for (int i = 0; i < islands.length; i++) {
+            float x = islands[i][0], y = islands[i][1];
+            icon.get(i).textureCoordinates = new TextureCoordinate[]{
+                    new TextureCoordinate(x / 128, y / 128),
+                    new TextureCoordinate((x + 1) / 128, y / 128),
+                    new TextureCoordinate((x + 1) / 128, (y + 1) / 128)};
+        }
+        var projected = OrdinaryBladeModelView.forAssembly(raw, "item_blade", TsubaProfile.MARU,
+                AwakenedWeaponArt.Theme.NONE, true);
+        assertNotSame(raw, projected);
+        for (var target : List.of(raw, projected)) {
+            var sheath = modularFaces(target, "item_blade", Part.SAYA);
+            assertEquals(faces(target, "sheath").size(), sheath.size());
+            assertEquals(faces(target, "item_blade").subList(0, sheath.size()), sheath);
+            for (var part : List.of(Part.BLADE, Part.TSUBA, Part.TSUKA, Part.HILT)) {
+                var selected = modularFaces(target, "item_blade", part);
+                assertTrue(Collections.disjoint(sheath, selected), part.toString());
+                assertEquals(modularFaces(target, "item_bladens", part).size(), selected.size(), part.toString());
+            }
+        }
+    }
+
+    @Test
+    void collarFollowsTheActualSocketRatherThanPresenceOfUnrelatedSettings() throws Exception {
+        var raw = model(STOCK + "katana_basic_simple_wrapped.obj");
+        var icon = OrdinaryBladeModelView.forAssembly(raw, "item_blade", TsubaProfile.MARU,
+                AwakenedWeaponArt.Theme.NONE, true);
+        for (String name : List.of("yamato", "agito", "muramasa/muramasa", "sange/sange")) {
+            var donor = model("/assets/slashblade/model/named/" + name + ".obj");
+            for (var json : List.of("{}", "{\"unit_scale\":1}", "{\"saya_transform\":{\"width\":1.12}}",
+                    "{\"blade_luminous_groups\":[\"blade_luminous\"]}")) {
+                var rules = new LegacyModelRules(JsonParser.parseString(json).getAsJsonObject(),
+                        LegacyModelAdapter.STANDARD);
+                var source = source(donor, rules);
+                for (String state : List.of("item_blade", "item_bladens", "item_damaged")) {
+                    var seat = NamedBladeRenderPlan.mounted(source, Component.HILT, icon, state);
+                    assertNotNull(seat, name + "/" + json);
+                    assertTrue(seat.fitsStockCollar(), name + "/" + json + "/" + state);
+                    var joined = NamedBladeRenderPlan.modularFaces(icon, Component.BLADE, state, true);
+                    assertTrue(rootAtCenter(joined, seat.mount().target()) > 0, name + "/" + state);
+                }
+            }
         }
     }
 

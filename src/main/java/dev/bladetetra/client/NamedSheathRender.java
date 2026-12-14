@@ -15,7 +15,15 @@ final class NamedSheathRender {
 
     // Replacement geometry belongs to the world pass only. A null replacement
     // is not a source decision: an unchanged named mount still owns the icon.
-    record Plan(Selection selection, LegacyRenderSources.Views replacement) {
+    record Plan(Selection selection, LegacyRenderSources.Views replacement, boolean modularBlade) {
+        Plan(Selection selection, LegacyRenderSources.Views replacement) {
+            this(selection, replacement, false);
+        }
+
+        LegacyImprintKind selectedBlade(LegacyImprintKind requested) {
+            return modularBlade ? null : requested;
+        }
+
         LegacyImprintKind selected(LegacyImprintKind requested) {
             return selection == Selection.NAMED ? requested : null;
         }
@@ -50,6 +58,29 @@ final class NamedSheathRender {
         Selection selection = sheathPart.named ? Selection.NAMED
                 : sheath == null ? Selection.MODULAR : Selection.UNAVAILABLE;
         if (!bladePart.named && !sheathPart.named) return new Plan(selection, null);
+        var result = verified(bladePart, sheathPart, selection, target);
+        if (result != null) return result;
+
+        // Previously ambiguous edges were modular. Do not introduce visible
+        // clipping when a new exact preset cannot fit either available shell.
+        // Recheck the old edge against the requested shell before falling back.
+        if (bladePart.named && blade.requiresVerifiedFit()) {
+            var previous = verified(part(null, target, Component.BLADE), sheathPart, selection, target);
+            if (previous != null) return new Plan(previous.selection, previous.replacement, true);
+            // Not a verified pairing: only draw the original modular parts.
+            return new Plan(sheath == null ? Selection.MODULAR : Selection.UNAVAILABLE, null, true);
+        }
+        // Keep the existing animation and geometry when the model cannot be
+        // measured reliably. This also keeps unsupported providers playable.
+        if (Boolean.getBoolean("blade_tetra.sheathDiagnostics")) {
+            com.mojang.logging.LogUtils.getLogger().info(
+                    "Named sheath kept original rendering: no verified fit for the mounted blade and sheath");
+        }
+        return new Plan(selection, null);
+    }
+
+    private static Plan verified(MountedPart bladePart, MountedPart sheathPart, Selection selection,
+            WavefrontObject target) {
         var edge = profile(bladePart);
         var shell = profile(sheathPart);
         var fit = NamedBladeSheathAlignment.fit(edge, shell);
@@ -64,13 +95,7 @@ final class NamedSheathRender {
                     ? views(ordinary.layers) : build(edge, ordinary, stockFit);
             if (adapted != null) return new Plan(Selection.VERIFIED_FALLBACK, adapted);
         }
-        // Keep the existing animation and geometry when the model cannot be
-        // measured reliably. This also keeps unsupported providers playable.
-        if (Boolean.getBoolean("blade_tetra.sheathDiagnostics")) {
-            com.mojang.logging.LogUtils.getLogger().info(
-                    "Named sheath kept original rendering: no verified fit for the mounted blade and sheath");
-        }
-        return new Plan(selection, null);
+        return null;
     }
 
     private record MountedPart(PartKey key, Layers layers, Matrix4f transform, boolean named) {}

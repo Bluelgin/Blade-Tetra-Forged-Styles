@@ -14,7 +14,6 @@ import org.joml.Matrix4f;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -41,6 +40,8 @@ public final class SaltyFishExportArt {
         LegacyImprintKind guard = namedGuard == null ? SaltyFishParts.salvagedGuard(stack) : namedGuard;
         var inheritedBlade = blade == null ? NamedLegacyParts.bladeFromStack(stack) : null;
         var inheritedSaya = saya == null ? NamedLegacyParts.fromStack(stack).saya() : null;
+        // The fish assembly has its own fit policy. Do not drop the original source evidence.
+        var selectedBlade = fishBlade(inheritedBlade);
         var named = new LinkedHashMap<String, LegacyImprintKind>();
         if (guard != null) named.put("tsuba", guard);
         if (inheritedBlade != null) named.put("blade", inheritedBlade);
@@ -56,30 +57,23 @@ public final class SaltyFishExportArt {
              var sayaImage = texture(resources, saya, sources)) {
             int bladeX = stock.getWidth();
             int sayaX = bladeX + (bladeImage == null ? 0 : bladeImage.getWidth());
-            int width = sayaX + (sayaImage == null ? 0 : sayaImage.getWidth());
-            int height = Math.max(stock.getHeight(), Math.max(
-                    bladeImage == null ? 0 : bladeImage.getHeight(), sayaImage == null ? 0 : sayaImage.getHeight()));
-            var tiles = new LinkedHashMap<ResourceLocation, NamedBladeExportAssembler.Tile>();
             for (var kind : named.values()) {
                 var id = kind.texture();
-                if (textures.containsKey(id)) continue;
-                var image = texture(resources, id);
-                textures.put(id, image);
-                tiles.put(id, tile(image, width));
-                width += image.getWidth();
-                height = Math.max(height, image.getHeight());
+                if (!textures.containsKey(id)) textures.put(id, texture(resources, id));
             }
-            if (width > 4096 || height > 4096 || (long) width * height > 8_388_608L) {
-                throw new IOException("Salty Fish atlas exceeds budget");
-            }
-
+            var layout = SealedAtlas.pack(sayaX + (sayaImage == null ? 0 : sayaImage.getWidth()),
+                    Math.max(stock.getHeight(), Math.max(bladeImage == null ? 0 : bladeImage.getHeight(),
+                            sayaImage == null ? 0 : sayaImage.getHeight())), textures);
+            int width = layout.width(), height = layout.height();
+            var mapper = new SealedUvMapper(width, height);
+            var tiles = layout.tiles();
             try (var atlas = new NativeImage(width, height, true)) {
                 NamedBladeExportAssembler.copy(atlas, stock, 0);
                 if (bladeImage != null) NamedBladeExportAssembler.copy(atlas, bladeImage, bladeX);
                 if (sayaImage != null) NamedBladeExportAssembler.copy(atlas, sayaImage, sayaX);
-                textures.forEach((id, image) -> NamedBladeExportAssembler.copy(atlas, image, tiles.get(id).x()));
+                layout.copyNamed(atlas, textures);
                 var guardTile = guard == null ? null : tiles.get(guard.texture());
-                var stockTile = new NamedBladeExportAssembler.Tile(stock.getWidth(), stock.getHeight() / 2, 0);
+                var stockTile = new SealedAtlas.Tile(stock.getWidth(), stock.getHeight() / 2, 0, 0);
                 var bladeTile = tile(bladeImage, bladeX);
                 var sayaTile = tile(sayaImage, sayaX);
                 var output = new LinkedHashMap<String, List<Face>>();
@@ -98,41 +92,45 @@ public final class SaltyFishExportArt {
                                     .scale(frame.scale()).translate(frame.offset(), -4, 0);
                         }
                         Float coveredTo = cover ? fishCover(raw, saya == null ? null : saya.length()) : null;
-                        var fittedGuard = fishGuard(guard, group);
-                        var guardFaces = fittedGuard == null ? List.<Face>of() : faces(fittedGuard, group);
-                        if (guard != null && guardFaces.isEmpty() && !"blade_fragment".equals(group)) {
+                        var fittedGuard = fishGuardViews(guard, group);
+                        boolean hideGuard = fittedGuard != null && !fittedGuard.empty();
+                        if (guard != null && !hideGuard && !"blade_fragment".equals(group)) {
                             throw new IOException("Missing Salty Fish guard geometry for " + guard.id());
                         }
                         var mountedBlade = coveredTo == null
-                                ? mount(inheritedBlade, LegacySourceMesh.Component.BLADE, raw, group) : null;
-                        faces.addAll(NamedBladeExportAssembler.remap(
+                                ? mount(selectedBlade, LegacySourceMesh.Component.BLADE, raw, group) : null;
+                        faces.addAll(mapper.map(
                                 stockFishFaces(stockMesh, group, blade != null || mountedBlade != null,
-                                        !guardFaces.isEmpty(), coveredTo), pose,
-                                stockTile, width, height));
+                                        hideGuard, coveredTo), pose,
+                                stockTile, "stock / " + target));
                         if (blade != null) {
-                            faces.addAll(NamedBladeExportAssembler.remap(
+                            faces.addAll(mapper.map(
                                     fishPartFaces(blade.mesh(), blade.length(), group, coveredTo), pose,
-                                    bladeTile, width, height));
+                                    bladeTile, "fish blade / " + target));
                         }
                         if (mountedBlade != null) appendNamed(faces, luminous, pose, mountedBlade,
-                                tiles.get(inheritedBlade.texture()), width, height);
-                        faces.addAll(NamedBladeExportAssembler.remap(guardFaces, pose, guardTile, width, height));
+                                tiles.get(inheritedBlade.texture()), mapper, "blade " + inheritedBlade.id() + " / " + target);
+                        if (hideGuard) appendViews(faces, luminous, pose, fittedGuard, guardTile, mapper,
+                                "tsuba " + guard.id() + " / " + target);
                     }
                     if ("sheath".equals(target) || "item_blade".equals(target)) {
                         var mountedSaya = mount(inheritedSaya, LegacySourceMesh.Component.SAYA, raw, "sheath");
                         if (mountedSaya != null) {
-                            appendNamed(faces, luminous, pose, mountedSaya, tiles.get(inheritedSaya.texture()), width, height);
+                            appendNamed(faces, luminous, pose, mountedSaya, tiles.get(inheritedSaya.texture()),
+                                    mapper, "saya " + inheritedSaya.id() + " / " + target);
                         } else {
-                            faces.addAll(NamedBladeExportAssembler.remap(
+                            faces.addAll(mapper.map(
                                     faces(saya == null ? stockMesh : saya.mesh(), "sheath"), pose,
-                                    saya == null ? stockTile : sayaTile, width, height));
+                                    saya == null ? stockTile : sayaTile, "fish saya / " + target));
                         }
                     }
                     if (!faces.isEmpty()) output.put(target, faces);
                     if (!luminous.isEmpty()) output.put(target + "_luminous", luminous);
                 }
+                var effect = NamedChargeEffect.fishFaces(raw, saya == null ? null : saya.mesh(), inheritedSaya);
+                if (!effect.isEmpty()) output.put("effect", effect);
                 for (var group : stockMesh.groupObjects) {
-                    if (!TARGETS.contains(group.name) && !InventoryBladeModel.isIcon(group.name)
+                    if (!"effect".equals(group.name) && !TARGETS.contains(group.name) && !InventoryBladeModel.isIcon(group.name)
                             && !group.faces.isEmpty()) {
                         output.put(group.name, NamedBladeExportAssembler.stockFaces(group.faces, stock,
                                 width, height, false));
@@ -141,7 +139,7 @@ public final class SaltyFishExportArt {
                 if (!output.keySet().containsAll(List.of("blade", "blade_damaged", "sheath", "item_blade"))) {
                     throw new IOException("Incomplete Salty Fish model groups");
                 }
-                return new Bake(RuntimeWavefrontViewFactory.serialize(output).getBytes(StandardCharsets.UTF_8),
+                return new Bake(NamedBladeExportAssembler.serialize(output, inputs),
                         atlas.asByteArray(), List.copyOf(sources), Map.copyOf(inputs));
             }
         } finally {
@@ -162,16 +160,22 @@ public final class SaltyFishExportArt {
     }
 
     private static void appendNamed(List<Face> base, List<Face> luminous, Matrix4f pose,
-            NamedBladeRenderPlan.Mounted mounted, NamedBladeExportAssembler.Tile tile, int width, int height)
+            NamedBladeRenderPlan.Mounted mounted, SealedAtlas.Tile tile, SealedUvMapper mapper, String source)
             throws IOException {
-        var matrix = new Matrix4f(pose).mul(mounted.mount().matrix());
+        appendViews(base, luminous, new Matrix4f(pose).mul(mounted.mount().matrix()), mounted.views(),
+                tile, mapper, source);
+    }
+
+    static void appendViews(List<Face> base, List<Face> luminous, Matrix4f matrix,
+            LegacyRenderSources.Views views, SealedAtlas.Tile tile, SealedUvMapper mapper, String source)
+            throws IOException {
         for (var view : List.of(false, true)) {
-            var mesh = view ? mounted.views().luminous() : mounted.views().base();
+            var mesh = view ? views.luminous() : views.base();
             if (mesh == null) continue;
             var output = view ? luminous : base;
-            output.addAll(NamedBladeExportAssembler.remap(
+            output.addAll(mapper.map(
                     mesh.groupObjects.stream().flatMap(group -> group.faces.stream()).toList(),
-                    matrix, tile, width, height));
+                    matrix, tile, view ? source + "_luminous" : source));
         }
     }
 
@@ -202,8 +206,8 @@ public final class SaltyFishExportArt {
         }
     }
 
-    private static NamedBladeExportAssembler.Tile tile(NativeImage image, int x) {
-        return image == null ? null : new NamedBladeExportAssembler.Tile(image.getWidth(), image.getHeight(), x);
+    private static SealedAtlas.Tile tile(NativeImage image, int x) {
+        return image == null ? null : new SealedAtlas.Tile(image.getWidth(), image.getHeight(), x, 0);
     }
 
     private SaltyFishExportArt() {}

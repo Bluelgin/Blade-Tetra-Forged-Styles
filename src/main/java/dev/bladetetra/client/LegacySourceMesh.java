@@ -1,6 +1,7 @@
 package dev.bladetetra.client;
 
 import dev.bladetetra.forging.LegacyCalibrationProfile;
+import dev.bladetetra.forging.LegacyModelAdapter;
 import dev.bladetetra.forging.LegacyModelAdapter.Axis;
 import mods.flammpfeil.slashblade.client.renderer.model.obj.Face;
 import mods.flammpfeil.slashblade.client.renderer.model.obj.WavefrontObject;
@@ -72,7 +73,9 @@ final class LegacySourceMesh {
         var span = frame.span(blade.reference());
         Vector3f explicit = rules.point("blade_anchor");
         float candidate = span.at(Math.min(supplied.tsubaMin(), supplied.tsukaMin()));
-        boolean authoredBlade = rules.json().has("blade_groups") || rules.json().has("blade_luminous_groups");
+        // Declaring a glow channel alone does not turn a fused base into an isolated edge.
+        boolean authoredBlade = rules.json().has("blade_groups")
+                || (blade.base.isEmpty() && rules.json().has("blade_luminous_groups"));
         boolean calibrated = explicit != null || supplied.revision() > 0 || rules.legacy().tsubaCenter() != null;
         boolean trustworthy = calibrated || separateHilt || credibleGuard(span);
         if (explicit != null) {
@@ -164,10 +167,18 @@ final class LegacySourceMesh {
         }
         if (part == Component.SAYA) return saya;
         if (part == Component.HILT) {
-            if (separateHilt) return hilt;
+            if (separateHilt) {
+                // Some providers duplicate the handle in "blade" but give only the combined
+                // mesh an emissive pass. Keep its rear, unless the pack owns the channel.
+                if (!hilt.luminous.isEmpty() || blade.luminous.isEmpty() || !Float.isFinite(cut)
+                        || !rules.splitHilt() || rules.json().has("hilt_groups") || rules.json().has("blade_groups")
+                        || rules.json().has("hilt_luminous_groups")
+                        || rules.json().has("blade_luminous_groups")
+                        || rules.legacy() != LegacyModelAdapter.STANDARD) return hilt;
+                return new Layers(hilt.base, rear(blade.luminous));
+            }
             if (!reliableHilt || !Float.isFinite(cut)) return Layers.EMPTY;
-            return new Layers(clip(blade.base, cut, Float.POSITIVE_INFINITY),
-                    clip(blade.luminous, cut, Float.POSITIVE_INFINITY));
+            return new Layers(rear(blade.base), rear(blade.luminous));
         }
         if (ambiguousBlade) return Layers.EMPTY;
         Layers selected = state.equals("blade_damaged") || state.equals("blade_fragment")
@@ -175,6 +186,22 @@ final class LegacySourceMesh {
         if (!Float.isFinite(cut)) return selected;
         return new Layers(clip(selected.base, Float.NEGATIVE_INFINITY, cut),
                 clip(selected.luminous, Float.NEGATIVE_INFINITY, cut));
+    }
+
+    private List<Face> rear(List<Face> faces) {
+        if (faces.isEmpty()) return List.of();
+        var axis = frame.longitudinal();
+        // Both half-space clippers include the plane. Assign coplanar faces to the edge only.
+        var rear = new ArrayList<Face>();
+        for (Face face : faces) {
+            for (var vertex : face.vertices) {
+                if (axis.coordinate(vertex) > cut) {
+                    rear.add(face);
+                    break;
+                }
+            }
+        }
+        return LegacyFaceClipper.clip(rear, axis::coordinate, cut, Float.POSITIVE_INFINITY);
     }
 
     List<Face> clip(List<Face> faces, float min, float max) {

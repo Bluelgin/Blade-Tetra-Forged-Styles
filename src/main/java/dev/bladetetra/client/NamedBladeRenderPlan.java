@@ -19,7 +19,7 @@ import java.util.List;
 final class NamedBladeRenderPlan {
     private record MountedKey(Object sourceIdentity, Component part,
                               WavefrontObject target, String state) {}
-    record Mounted(LegacyRenderSources.Views views, LegacyMeshFrame.Mount mount) {}
+    record Mounted(LegacyRenderSources.Views views, LegacyMeshFrame.Mount mount, boolean fitsStockCollar) {}
     private record RemainingKey(Object source, String state, int step) {}
     private record StockKey(WavefrontObject model, Component part, String state, boolean collar) {}
     private record Draw(Component part, LegacyRenderSources.Views views, LegacyMeshFrame.Mount mount,
@@ -36,8 +36,10 @@ final class NamedBladeRenderPlan {
             ResourceLocation ordinary, ResourceLocation emissive, String state, boolean nativeLuminous) {
         String nativeTarget = event.getOriginalTarget();
         LegacyImprintKind saya = parts.saya();
-        if (state.equals("sheath") || (saya != null && state.equals("item_blade"))) {
+        if (state.equals("sheath") || (saya != null && state.equals("item_blade"))
+                || (blade != null && LegacyRenderSources.resolve(blade).requiresVerifiedFit())) {
             var sheath = NamedSheathRender.resolve(blade, saya, event.getOriginalModel());
+            blade = sheath.selectedBlade(blade);
             saya = sheath.selected(saya);
             if (state.equals("sheath") && sheath.replacement() != null) {
                 event.setCanceled(true);
@@ -73,7 +75,7 @@ final class NamedBladeRenderPlan {
                             ? event.getModel() : event.getOriginalModel(), state);
             if (mounted != null && part == Component.BLADE && fraction < .999F) {
                 var visible = remaining(source, state, fraction);
-                mounted = visible == null ? null : new Mounted(visible, mounted.mount);
+                mounted = visible == null ? null : new Mounted(visible, mounted.mount, false);
             }
             if (mounted != null) {
                 inherited = true;
@@ -110,7 +112,13 @@ final class NamedBladeRenderPlan {
             var healthy = LegacyRenderSources.geometry(source, key.part, LegacyRenderSources.worldGroup(key.part));
             var blade = LegacyRenderSources.geometry(source, Component.BLADE, "blade");
             var mount = LegacyBladeMounts.fit(source.mesh(), key.part, healthy, blade, displayed, key.target, key.state);
-            return mount == null ? null : new Mounted(views, mount);
+            if (mount == null) return null;
+            // Check the actual hilt at most once per mount, not once per frame.
+            boolean fitsCollar = part == Component.HILT && InventoryBladeModel.isIcon(state)
+                    && source.mesh().reliableHilt && !source.mesh().hasExplicitIcon(part, state)
+                    && mount.adjustment().equals(LegacyCalibrationProfile.IDENTITY)
+                    && StockIconGeometry.reachesSocket(displayed.base(), mount);
+            return new Mounted(views, mount, fitsCollar);
         });
     }
 
@@ -149,15 +157,8 @@ final class NamedBladeRenderPlan {
     static boolean keepCollar(WavefrontObject model, String state, LegacyImprintKind hilt) {
         if (hilt == null || !InventoryBladeModel.isIcon(state) || !OrdinaryBladeModelView.usesCordLayout(model))
             return false;
-        return automaticSplitHilt(LegacyRenderSources.resolve(hilt), model, state);
-    }
-
-    static boolean automaticSplitHilt(LegacyRenderSources.Source source, WavefrontObject model, String state) {
-        var mesh = source.mesh();
-        return mesh != null && mesh.reliableHilt && !mesh.separateHilt
-                && mesh.rules.equals(LegacyModelRules.AUTOMATIC)
-                && mesh.profile.equals(LegacyCalibrationProfile.DEFAULT)
-                && mounted(source, Component.HILT, model, state) != null;
+        var mounted = mounted(LegacyRenderSources.resolve(hilt), Component.HILT, model, state);
+        return mounted != null && mounted.fitsStockCollar();
     }
 
     static List<Face> modularFaces(WavefrontObject model, Component part, String state, boolean collar) {
