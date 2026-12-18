@@ -274,7 +274,21 @@ public final class CustomStyleForgeSmokeTest {
         float beforeHit = target.getHealth();
         mods.flammpfeil.slashblade.util.AttackManager.areaAttack(player, ignored -> {}, 1F, true, true, true);
         check(target.getHealth() < beforeHit, "native managed melee damages the target inside reach " + length);
-        target.setPos(player.getX(), player.getY(), player.getZ() + resolved + .2);
+        // SlashBlade 1.9.67 measures the gap between bounding boxes. Earlier
+        // builds use entity centers. Probe both sides of the native boundary.
+        double padding = 0;
+        try {
+            mods.flammpfeil.slashblade.util.TargetSelector.class.getMethod("distanceSqrBetweenEntity",
+                    net.minecraft.world.entity.Entity.class, net.minecraft.world.entity.Entity.class);
+            padding = (player.getBbWidth() + target.getBbWidth()) * .5;
+            target.setPos(player.getX(), player.getY(), player.getZ() + resolved + padding - .2);
+            check(mods.flammpfeil.slashblade.util.TargetSelector.getTargettableEntitiesWithinAABB(level, player).contains(target),
+                    "native server target inside box reach " + length);
+        } catch (NoSuchMethodException centerDistance) {
+            // Retain the original center-distance assertion on 1.9.63 and 1.9.65.
+        }
+        target.setPos(player.getX(), player.getY(), player.getZ() + resolved + padding + .2);
+        target.invulnerableTime = 0;
         check(!mods.flammpfeil.slashblade.util.TargetSelector.getTargettableEntitiesWithinAABB(level, player).contains(target), "native server target outside reach " + length);
         float afterHit = target.getHealth();
         mods.flammpfeil.slashblade.util.AttackManager.areaAttack(player, ignored -> {}, 1F, true, true, true);
