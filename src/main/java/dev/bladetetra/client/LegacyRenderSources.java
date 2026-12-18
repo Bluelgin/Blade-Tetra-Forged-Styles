@@ -13,8 +13,9 @@ import java.io.ByteArrayInputStream;
 /** Owns per-reload client source resolution, including negative results. */
 final class LegacyRenderSources {
     private static final int MAX_OBJ_BYTES = 8 * 1024 * 1024;
-    private static final LegacyMeshCache<ResourceLocation, WavefrontObject> PARSED =
-            new LegacyMeshCache<>(96, 180_000, LegacyRenderSources::triangleCount);
+    private record Parsed(WavefrontObject model, int triangles, KnownModelDefaults defaults) {}
+    private static final LegacyMeshCache<ResourceLocation, Parsed> PARSED =
+            new LegacyMeshCache<>(96, 180_000, Parsed::triangles);
     private static final LegacyMeshCache<LegacyImprintKind, Source> SOURCES =
             new LegacyMeshCache<>(96, 160_000, Source::triangles);
     private static final LegacyMeshCache<ViewKey, Layers> GEOMETRY =
@@ -29,6 +30,10 @@ final class LegacyRenderSources {
     record Source(LegacySourceMesh mesh, int triangles, String reason, Support failure, Object identity) {
         Source(LegacySourceMesh mesh, int triangles, String reason, Support failure) {
             this(mesh, triangles, reason, failure, new Object());
+        }
+
+        boolean requiresVerifiedFit() {
+            return mesh != null && mesh.rules.preset() != null;
         }
 
         Support support(Component part) {
@@ -49,7 +54,12 @@ final class LegacyRenderSources {
             if (mesh.anchor(part, faces.reference(), blade == null ? null : blade.origin()) == null) {
                 return Support.NEEDS_ADAPTER;
             }
-            if (part == Component.BLADE && views(this, part, "blade_damaged").empty()) return Support.PARTIAL;
+            if (part == Component.BLADE && (views(this, part, "blade_damaged").empty()
+                    || views(this, part, "blade_fragment").empty())) return Support.PARTIAL;
+            for (String state : part == Component.SAYA ? java.util.List.of("item_blade")
+                    : java.util.List.of("item_blade", "item_bladens", "item_damaged")) {
+                if (mesh.hasExplicitIcon(part, state) && views(this, part, state).empty()) return Support.PARTIAL;
+            }
             return Support.FULL;
         }
     }
@@ -83,24 +93,28 @@ final class LegacyRenderSources {
             if (resources.getResource(geometryModel).isEmpty()) {
                 return new Source(null, 0, "missing model resource", Support.MISSING_RESOURCE);
             }
-            if (resources.getResource(kind.texture()).isEmpty()) {
+            var texture = resources.getResource(kind.texture()).orElse(null);
+            if (texture == null) {
                 return new Source(null, 0, "missing texture resource", Support.MISSING_RESOURCE);
             }
-            var model = PARSED.get(geometryModel, LegacyRenderSources::parse);
-            if (model == null) return new Source(null, 0, "invalid OBJ or mesh budget", Support.UNSUPPORTED);
-            return new Source(new LegacySourceMesh(model, rules, kind.defaultProfile()),
-                    triangleCount(model), "", null);
+            var parsed = PARSED.get(geometryModel, LegacyRenderSources::parse);
+            if (parsed == null) return new Source(null, 0, "invalid OBJ or mesh budget", Support.UNSUPPORTED);
+            if (parsed.defaults() != null) rules = parsed.defaults().apply(kind, rules, texture::open);
+            return new Source(new LegacySourceMesh(parsed.model(), rules, kind.defaultProfile()),
+                    parsed.triangles(), "", null);
         } catch (RuntimeException failure) {
             return new Source(null, 0, "cannot use model: " + failure.getClass().getSimpleName(), Support.UNSUPPORTED);
         }
     }
 
-    private static WavefrontObject parse(ResourceLocation location) {
+    private static Parsed parse(ResourceLocation location) {
         try (var stream = Minecraft.getInstance().getResourceManager().open(location)) {
             byte[] bytes = stream.readNBytes(MAX_OBJ_BYTES + 1);
             if (bytes.length > MAX_OBJ_BYTES) return null;
             WavefrontObject model = new WavefrontObject(location.toString(), new ByteArrayInputStream(bytes));
-            return triangleCount(model) <= LegacySourceMesh.MAX_TRIANGLES ? model : null;
+            int triangles = triangleCount(model);
+            if (triangles > LegacySourceMesh.MAX_TRIANGLES) return null;
+            return new Parsed(model, triangles, KnownModelDefaults.identify(location, bytes));
         } catch (Exception failure) {
             return null;
         }

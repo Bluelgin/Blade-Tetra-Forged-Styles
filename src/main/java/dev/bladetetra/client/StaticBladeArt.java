@@ -33,7 +33,8 @@ public final class StaticBladeArt {
         var groups = new LinkedHashMap<String, List<Face>>();
         for (var group : world.groupObjects) {
             if (!InventoryBladeModel.isIcon(group.name) && !group.faces.isEmpty()) {
-                groups.put(group.name, half(group.faces, 0));
+                // Charge uses SlashBlade's own animated texture, not the world half of the atlas.
+                groups.put(group.name, "effect".equals(group.name) ? group.faces : half(group.faces, 0));
             }
         }
         for (var group : items.groupObjects) {

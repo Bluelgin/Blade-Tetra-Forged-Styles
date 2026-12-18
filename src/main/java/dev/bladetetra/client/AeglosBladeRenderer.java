@@ -11,6 +11,7 @@ import mods.flammpfeil.slashblade.init.DefaultResources;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -45,15 +46,26 @@ final class AeglosBladeRenderer {
     private static final EnumSet<Form> UNAVAILABLE = EnumSet.noneOf(Form.class);
     private static BladeModelManager modelOwner;
 
+    private static Form activeForm(ItemStack stack) {
+        if (RevelationForging.hasActiveAeglos(stack)) return Form.AEGLOS;
+        if (RevelationForging.hasActiveLonginus(stack)) return Form.LONGINUS;
+        return null;
+    }
+
+    // The separate charge draw follows the body draw. Never load an optional
+    // model for the effect alone, especially if the body fell back to modular art.
+    static WavefrontObject activeBody(ItemStack stack) {
+        if (MODELS.isEmpty()) return null;
+        var form = activeForm(stack);
+        return form == null || UNAVAILABLE.contains(form) ? null : MODELS.get(form);
+    }
+
     static boolean apply(RenderOverrideEvent event, String target, boolean luminous) {
         if (!LegacyModelPartRenderer.supports(target)
                 || DefaultResources.resourceDurabilityTexture.equals(event.getOriginalTexture())) return false;
         var stack = event.getStack();
-        Form form;
-        if (RevelationForging.hasActiveAeglos(stack)) form = Form.AEGLOS;
-        else if (RevelationForging.hasActiveLonginus(stack)) form = Form.LONGINUS;
-        else return false;
-        if (UNAVAILABLE.contains(form)) return false;
+        var form = activeForm(stack);
+        if (form == null || UNAVAILABLE.contains(form)) return false;
         var mc = Minecraft.getInstance();
         try {
             WavefrontObject model = MODELS.get(form);

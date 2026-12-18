@@ -50,13 +50,21 @@ final class InventoryBladeModel {
         boolean cordLayout = RaisedCordAtlas.supportsModel(key.source);
         groups.replaceAll((name, faces) -> {
             if (!isIcon(name)) return faces;
-            var remapped = remap(faces, cordLayout);
+            // On a verified composite the sheath may reuse a steel, guard or cord UV island.
+            // It must not influence the sword's projection, grip center or guard replacement.
+            int boundary = "item_blade".equals(name) ? StockIconGeometry.sheathBoundary(key.source, faces) : 0;
+            var sword = remap(faces.subList(boundary, faces.size()), cordLayout, false);
             if (key.authoredGuard) {
                 var world = LegacyModelPartRenderer.faces(key.source,
                         name.equals("item_damaged") ? "blade_damaged" : "blade");
-                return InventoryGuardGeometry.present(remapped, world);
+                sword = InventoryGuardGeometry.present(sword, world);
+            } else {
+                sword = InventoryGuardGeometry.correct(sword, cordLayout);
             }
-            return InventoryGuardGeometry.correct(remapped, cordLayout);
+            if (boundary == 0) return sword;
+            var composite = remap(faces.subList(0, boundary), cordLayout, true);
+            composite.addAll(sword);
+            return composite;
         });
         try {
             return RuntimeWavefrontViewFactory.create(groups);
@@ -121,20 +129,21 @@ final class InventoryBladeModel {
     }
 
     static List<Face> remap(List<Face> faces) {
-        return remap(faces, false);
+        return remap(faces, false, false);
     }
 
-    private static List<Face> remap(List<Face> faces, boolean cordLayout) {
+    private static List<Face> remap(List<Face> faces, boolean cordLayout, boolean sheathOnly) {
         Map<Region, Projection> projections = new LinkedHashMap<>();
         for (Region r : Region.values()) {
+            if (sheathOnly && r != Region.SAYA) continue;
             List<Face> selected = faces.stream().filter(f -> Region.of(f, cordLayout) == r).toList();
             if (!selected.isEmpty()) projections.put(r, new Projection(selected, cordLayout && r == Region.TSUKA));
         }
         List<Face> result = new ArrayList<>(faces.size());
         for (Face source : faces) {
             Region r = Region.of(source, cordLayout);
-            if (r == null) { result.add(source); continue; }
             Projection p = projections.get(r);
+            if (p == null) { result.add(source); continue; }
             float vOffset = cordLayout && r == Region.TSUKA && InventoryGuardGeometry.isCord(source)
                     ? RaisedCordAtlas.V_OFFSET : 0;
             Face copy = new Face();
