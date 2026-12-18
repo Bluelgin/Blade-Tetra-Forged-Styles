@@ -1,29 +1,8 @@
-name: Production JAR smoke (manual)
+name: 1.7.2 packaged client QA
 
-# Deliberately opt-in: this is a true release-JAR Forge launch, not the
-# ForgeGradle runClient userdev profile. No push/PR/schedule triggers.
 on:
-  workflow_dispatch:
-    inputs:
-      mode:
-        description: 'artifact: inspect JAR only; client: launch a real Forge GUI and verify renderers'
-        required: true
-        type: choice
-        options: [client, artifact]
-        default: client
-      forge_version:
-        description: 'Player-compatible Forge version'
-        required: true
-        type: choice
-        options: ['47.4.13', '47.4.23']
-        default: '47.4.13'
-      slashblade_version:
-        description: 'SlashBlade runtime version'
-        required: true
-        type: choice
-        options: ['1.9.63', '1.9.65', '1.9.67']
-        default: '1.9.63'
-
+  push:
+    branches: [dona/qa-1.7.2-client]
 permissions:
   contents: read
 
@@ -33,7 +12,11 @@ concurrency:
 
 jobs:
   packaged-client:
-    name: Packaged ${{ inputs.mode }} / Forge ${{ inputs.forge_version }}
+    name: Packaged client-${{ matrix.blade }} / Forge 47.4.23
+    strategy:
+      fail-fast: false
+      matrix:
+        blade: ['1.9.63','1.9.65','1.9.67']
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -48,25 +31,28 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build reobfuscated release JAR and stage original runtime dependencies
         run: |
-          case '${{ inputs.slashblade_version }}' in
+          case '${{ matrix.blade }}' in
             1.9.63) slashblade_file=8018222 ;;
             1.9.65) slashblade_file=8090912 ;;
             1.9.67) slashblade_file=9864144 ;;
           esac
-          ./gradlew --no-daemon stageProductionSmoke "-Pslashblade_resharped_file_id=$slashblade_file"
+          ./gradlew --no-daemon stageProductionSmoke
+          if [ "$slashblade_file" != 8018222 ]; then
+            cd build/production-smoke/instance/mods
+            find . -iname '*slashblade*jar' -delete
+            curl -fsSL --retry 3 "https://www.cursemaven.com/curse/maven/slashblade-resharped-1022428/$slashblade_file/slashblade-resharped-1022428-$slashblade_file.jar" -o SlashBlade.jar
+          fi
       - name: Verify release JAR contents and single-mod isolation
-        run: python3 tools/ci/production_smoke.py --mode artifact --forge '${{ inputs.forge_version }}'
+        run: python3 tools/ci/production_smoke.py --mode artifact --forge '47.4.23'
       - name: Install isolated client launch helper (only for full client mode)
-        if: inputs.mode == 'client'
         run: python3 -m pip install --disable-pip-version-check minecraft-launcher-lib==8.0
       - name: Boot real Forge GUI, validate entity renderers and reach menu
-        if: inputs.mode == 'client'
-        run: xvfb-run -a python3 tools/ci/production_smoke.py --mode client --forge '${{ inputs.forge_version }}' --timeout 480
+        run: xvfb-run -a python3 tools/ci/production_smoke.py --mode client --forge '47.4.23' --timeout 480
       - name: Attach audit report and real-client logs, including failures
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: production-smoke-${{ inputs.mode }}-${{ inputs.forge_version }}
+          name: production-smoke-client-${{ matrix.blade }}-47.4.23
           path: |
             build/production-smoke/result.json
             build/production-smoke/launcher-run.log
