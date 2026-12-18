@@ -51,6 +51,7 @@ final class NamedBladeSheathAlignment {
     }
 
     static final class Fit {
+        static final Fit UNCHANGED = new Fit(null, 0, 0, null);
         private final Profile sheath;
         private final float tip, mouth;
         private final Section[] sections;
@@ -195,7 +196,7 @@ final class NamedBladeSheathAlignment {
     static Fit fit(Profile blade, Profile sheath) {
         if (blade == null || sheath == null) return null;
         float length = blade.length();
-        if (covers(blade, sheath, length * .005F)) return new Fit(sheath, sheath.tip, sheath.mouth, null);
+        if (covers(blade, sheath, length * .005F)) return Fit.UNCHANGED;
         float tip = Math.min(sheath.tip, blade.tip - length * .018F);
         float mouth = blade.mouth;
         float longitudinal = (mouth - tip) / sheath.length();

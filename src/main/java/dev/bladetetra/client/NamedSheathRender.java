@@ -7,53 +7,93 @@ import dev.bladetetra.forging.LegacyImprintKind;
 import mods.flammpfeil.slashblade.client.renderer.model.obj.WavefrontObject;
 import org.joml.Matrix4f;
 
-/** Caches measured mounted parts and complete, texture-independent sheath replacements. */
+/** One texture-independent source choice for the native sheath and its separate item pose. */
 final class NamedSheathRender {
     private record PartKey(Object source, WavefrontObject target, Component part) {}
     private record PairKey(Object blade, Object sheath, WavefrontObject target) {}
-    record Result(LegacyRenderSources.Views views, boolean stockTexture) {}
+    enum Selection { MODULAR, NAMED, VERIFIED_FALLBACK, UNAVAILABLE }
+
+    // Replacement geometry belongs to the world pass only. A null replacement
+    // is not a source decision: an unchanged named mount still owns the icon.
+    record Plan(Selection selection, LegacyRenderSources.Views replacement, boolean modularBlade) {
+        Plan(Selection selection, LegacyRenderSources.Views replacement) {
+            this(selection, replacement, false);
+        }
+
+        LegacyImprintKind selectedBlade(LegacyImprintKind requested) {
+            return modularBlade ? null : requested;
+        }
+
+        LegacyImprintKind selected(LegacyImprintKind requested) {
+            return selection == Selection.NAMED ? requested : null;
+        }
+    }
+    private static final Plan MODULAR = new Plan(Selection.MODULAR, null);
     private static final LegacyMeshCache<PartKey, NamedBladeSheathAlignment.Profile> PROFILES =
             new LegacyMeshCache<>(384, 384, ignored -> 1);
-    private static final LegacyMeshCache<PairKey, Result> PAIRS =
-            new LegacyMeshCache<>(192, 160_000, result -> result.views.triangles());
+    private static final LegacyMeshCache<PairKey, Plan> PAIRS =
+            new LegacyMeshCache<>(192, 160_000, plan -> plan.replacement == null ? 0 : plan.replacement.triangles());
 
-    static Result resolve(LegacyImprintKind blade, LegacyImprintKind sheath, WavefrontObject target) {
-        if (blade == null && sheath == null) return null;
+    static Plan resolve(LegacyImprintKind blade, LegacyImprintKind sheath, WavefrontObject target) {
+        if (blade == null && sheath == null) return MODULAR;
         return resolve(blade == null ? null : LegacyRenderSources.resolve(blade),
                 sheath == null ? null : LegacyRenderSources.resolve(sheath), target);
     }
 
-    static Result resolve(LegacyRenderSources.Source blade, LegacyRenderSources.Source sheath, WavefrontObject target) {
+    static Plan resolve(LegacyRenderSources.Source blade, LegacyRenderSources.Source sheath, WavefrontObject target) {
         var key = new PairKey(identity(blade), identity(sheath), target);
         return PAIRS.get(key, ignored -> assemble(blade, sheath, target));
     }
 
-    private static Result assemble(LegacyRenderSources.Source blade, LegacyRenderSources.Source sheath,
+    private static Plan assemble(LegacyRenderSources.Source blade, LegacyRenderSources.Source sheath,
             WavefrontObject target) {
         var bladePart = part(blade, target, Component.BLADE);
         var sheathPart = part(sheath, target, Component.SAYA);
-        if (!bladePart.named && !sheathPart.named) return null;
-        var edge = profile(bladePart);
-        var shell = profile(sheathPart);
-        var fit = NamedBladeSheathAlignment.fit(edge, shell);
-        if (fit != null && fit.unchanged()) return null;
-        Result adapted = build(edge, sheathPart, fit);
-        if (adapted != null) return adapted;
+        // Preflight the same authored socket the inventory and export will use.
+        // Do not penalize old world-only targets that have no icon at all.
+        if (sheathPart.named && LegacyModelPartRenderer.hasFaces(target, "item_blade")
+                && NamedBladeRenderPlan.mounted(sheath, Component.SAYA, target, "item_blade") == null) {
+            sheathPart = part(null, target, Component.SAYA);
+        }
+        Selection selection = sheathPart.named ? Selection.NAMED
+                : sheath == null ? Selection.MODULAR : Selection.UNAVAILABLE;
+        if (!bladePart.named && !sheathPart.named) return new Plan(selection, null);
+        var result = verified(bladePart, sheathPart, selection, target);
+        if (result != null) return result;
 
-        if (sheathPart.named) {
-            var ordinary = part(null, target, Component.SAYA);
-            var stockFit = NamedBladeSheathAlignment.fit(edge, profile(ordinary));
-            if (stockFit != null && stockFit.unchanged()) {
-                return views(ordinary.layers, true);
-            }
-            adapted = build(edge, ordinary, stockFit);
-            if (adapted != null) return adapted;
+        // Previously ambiguous edges were modular. Do not introduce visible
+        // clipping when a new exact preset cannot fit either available shell.
+        // Recheck the old edge against the requested shell before falling back.
+        if (bladePart.named && blade.requiresVerifiedFit()) {
+            var previous = verified(part(null, target, Component.BLADE), sheathPart, selection, target);
+            if (previous != null) return new Plan(previous.selection, previous.replacement, true);
+            // Not a verified pairing: only draw the original modular parts.
+            return new Plan(sheath == null ? Selection.MODULAR : Selection.UNAVAILABLE, null, true);
         }
         // Keep the existing animation and geometry when the model cannot be
         // measured reliably. This also keeps unsupported providers playable.
         if (Boolean.getBoolean("blade_tetra.sheathDiagnostics")) {
             com.mojang.logging.LogUtils.getLogger().info(
                     "Named sheath kept original rendering: no verified fit for the mounted blade and sheath");
+        }
+        return new Plan(selection, null);
+    }
+
+    private static Plan verified(MountedPart bladePart, MountedPart sheathPart, Selection selection,
+            WavefrontObject target) {
+        var edge = profile(bladePart);
+        var shell = profile(sheathPart);
+        var fit = NamedBladeSheathAlignment.fit(edge, shell);
+        if (fit != null && fit.unchanged()) return new Plan(selection, null);
+        var adapted = build(edge, sheathPart, fit);
+        if (adapted != null) return new Plan(selection, adapted);
+
+        if (sheathPart.named) {
+            var ordinary = part(null, target, Component.SAYA);
+            var stockFit = NamedBladeSheathAlignment.fit(edge, profile(ordinary));
+            adapted = stockFit != null && stockFit.unchanged()
+                    ? views(ordinary.layers) : build(edge, ordinary, stockFit);
+            if (adapted != null) return new Plan(Selection.VERIFIED_FALLBACK, adapted);
         }
         return null;
     }
@@ -79,7 +119,7 @@ final class NamedSheathRender {
                 part.layers.reference(), part.transform, part.key.part == Component.SAYA));
     }
 
-    private static Result build(NamedBladeSheathAlignment.Profile blade, MountedPart sheath,
+    private static LegacyRenderSources.Views build(NamedBladeSheathAlignment.Profile blade, MountedPart sheath,
             NamedBladeSheathAlignment.Fit fit) {
         if (fit == null || sheath.layers.base().size() + sheath.layers.luminous().size()
                 > NamedBladeSheathAlignment.MAX_FACES) return null;
@@ -89,16 +129,16 @@ final class NamedSheathRender {
         // original vertices, before replacing either native sheath pass.
         var shell = NamedBladeSheathAlignment.profile(baked.reference(), new Matrix4f(), true);
         return NamedBladeSheathAlignment.covers(blade, shell, blade.length() * .005F)
-                ? views(baked, !sheath.named) : null;
+                ? views(baked) : null;
     }
 
-    private static Result views(Layers layers, boolean stockTexture) {
+    private static LegacyRenderSources.Views views(Layers layers) {
         var base = LegacyRenderSources.view("sheath", layers.base());
         var glow = LegacyRenderSources.view("sheath_luminous", layers.luminous());
         if (base == null && glow == null || base == null && !layers.base().isEmpty()
                 || glow == null && !layers.luminous().isEmpty()) return null;
-        return new Result(new LegacyRenderSources.Views(base, glow,
-                LegacyRenderSources.triangleCount(base) + LegacyRenderSources.triangleCount(glow)), stockTexture);
+        return new LegacyRenderSources.Views(base, glow,
+                LegacyRenderSources.triangleCount(base) + LegacyRenderSources.triangleCount(glow));
     }
 
     private static Object identity(LegacyRenderSources.Source source) {

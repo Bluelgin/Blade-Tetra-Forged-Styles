@@ -29,6 +29,9 @@ public final class LegacyModelPartRenderer {
     private static final LegacyMeshCache<FishKey, WavefrontObject> VIEWS =
             new LegacyMeshCache<>(160, 100_000, LegacyRenderSources::triangleCount);
 
+    private static final LegacyMeshCache<FishKey, LegacyRenderSources.Views> GUARDS =
+            new LegacyMeshCache<>(48, 24_000, LegacyRenderSources.Views::triangles);
+
     enum Part { BLADE, TSUBA, TSUKA, SAYA, HILT }
     public static boolean supports(String target) {
         return "blade".equals(target) || "blade_damaged".equals(target)
@@ -42,7 +45,7 @@ public final class LegacyModelPartRenderer {
             LegacyImprintKind salvaged, ResourceLocation ordinary, ResourceLocation emissive) {
         String target = event.getOriginalTarget();
         var named = NamedLegacyParts.fromStack(event.getStack());
-        var namedBlade = NamedLegacyParts.bladeFromStack(event.getStack());
+        var namedBlade = fishBlade(NamedLegacyParts.bladeFromStack(event.getStack()));
         LegacyImprintKind guard = named.tsuba();
         if (guard == null) guard = salvaged;
 
@@ -69,7 +72,7 @@ public final class LegacyModelPartRenderer {
             }
 
             Float coveredTo = showSaya ? fishCover(event.getOriginalModel(), saya) : null;
-            WavefrontObject guardView = fishGuard(guard, group);
+            var guardView = fishGuardViews(guard, group);
             var inheritedBlade = coveredTo == null && blade == null
                     ? mounted(event, namedBlade, LegacySourceMesh.Component.BLADE, group) : null;
             boolean hideBlade = blade != null || inheritedBlade != null;
@@ -85,7 +88,15 @@ public final class LegacyModelPartRenderer {
                 NamedBladeRenderPlan.drawMounted(event, group, LegacySourceMesh.Component.BLADE,
                         namedBlade, inheritedBlade);
             }
-            if (hideGuard) drawFishPass(event, guardView, group, guard.texture(), null);
+            if (hideGuard) {
+                drawFishPass(event, guardView.base(), group, guard.texture(), null);
+                if (guardView.luminous() != null) {
+                    BladeRenderState.resetCol();
+                    BladeRenderState.renderOverridedLuminous(event.getStack(), guardView.luminous(),
+                            group + "_luminous", guard.texture(), event.getPoseStack(),
+                            event.getBuffer(), event.getPackedLightIn());
+                }
+            }
             if (showSaya) {
                 if (saya == null) drawNamedOrStockSaya(event, named.saya(), ordinary, emissive);
                 else drawFish(event, saya, "saya", "sheath", null);
@@ -158,41 +169,61 @@ public final class LegacyModelPartRenderer {
         else NamedBladeRenderPlan.drawMounted(event, "sheath", part, kind, mounted);
     }
 
-    static WavefrontObject fishGuard(LegacyImprintKind guard, String group) {
+    // Fish uses a separate unwarped shell. Never enable a newly recognized edge
+    // there without a verified fish socket. Keep guard, texture evidence and NBT.
+    static LegacyImprintKind fishBlade(LegacyImprintKind requested) {
+        return requested != null && LegacyRenderSources.resolve(requested).requiresVerifiedFit() ? null : requested;
+    }
+
+    static LegacyRenderSources.Views fishGuardViews(LegacyImprintKind guard, String group) {
         if (guard == null || "blade_fragment".equals(group)) return null;
-        var source = LegacyRenderSources.resolve(guard);
-        if (source.mesh() == null) return null;
-        return fishView(new FishKey(source.identity(), group, false, false, null), group, () -> {
+        return fishGuardViews(LegacyRenderSources.resolve(guard), group);
+    }
+
+    static LegacyRenderSources.Views fishGuardViews(LegacyRenderSources.Source source, String group) {
+        if (source.mesh() == null || "blade_fragment".equals(group)) return null;
+        return GUARDS.get(new FishKey(source.identity(), group, false, false, null), ignored -> {
             var mesh = source.mesh();
-            var hilt = LegacyRenderSources.geometry(source, LegacySourceMesh.Component.HILT, "blade").reference();
-            var span = mesh.frame.span(hilt);
-            if (!span.valid()) return List.of();
-            var selected = mesh.clip(hilt, span.min(), span.at(.28F));
-            var rotation = new org.joml.Quaternionf(mesh.frame.rotation()).conjugate();
-            List<Face> local = new ArrayList<>(selected.size());
-            for (Face face : selected) {
-                Face fitted = new Face();
-                fitted.vertices = java.util.Arrays.stream(face.vertices).map(v -> {
-                    var p = rotation.transform(new org.joml.Vector3f(v.x, v.y, v.z));
-                    return new Vertex(p.x, p.y, p.z);
-                }).toArray(Vertex[]::new);
-                fitted.textureCoordinates = face.textureCoordinates;
-                local.add(fitted);
-            }
-            var extent = extent(local);
-            if (!extent.valid()) return List.of();
-            // Fish lips are fixed at x=-34. Preserve the silhouette around that seat.
+            var hilt = LegacyRenderSources.geometry(source, LegacySourceMesh.Component.HILT, "blade");
+            var span = mesh.frame.span(hilt.reference());
+            if (!span.valid()) return null;
+            // Derive one cut and one transform from the main layer. A tiny luminous accent
+            // must not be stretched to guard size or moved to the center on its own.
+            var base = guardLocal(mesh, hilt.base(), span);
+            var glow = guardLocal(mesh, hilt.luminous(), span);
+            var extent = extent(hilt.base().isEmpty() ? glow : base);
+            if (!extent.valid()) return null;
             float x = (extent.maxX + extent.minX) * .5F;
             float thickness = 4 / (extent.maxX - extent.minX);
             float radial = Math.min(1.2F, Math.max(.65F, extent.thickness() / 25))
                     * 28 / extent.thickness();
-            for (Face face : local) for (Vertex v : face.vertices) {
+            for (var layer : List.of(base, glow)) for (var face : layer) for (var v : face.vertices) {
                 v.x = -36 + (v.x - x) * thickness;
                 v.y = 4 + (v.y - extent.centerY()) * radial;
                 v.z = (v.z - extent.centerZ()) * radial;
             }
-            return local;
+            var normal = LegacyRenderSources.view(group, base);
+            var luminous = LegacyRenderSources.view(group + "_luminous", glow);
+            if ((!base.isEmpty() && normal == null) || (!glow.isEmpty() && luminous == null)) return null;
+            return new LegacyRenderSources.Views(normal, luminous,
+                    LegacyRenderSources.triangleCount(normal) + LegacyRenderSources.triangleCount(luminous));
         });
+    }
+
+    private static List<Face> guardLocal(LegacySourceMesh mesh, List<Face> faces, LegacyMeshFrame.Span span) {
+        var selected = mesh.clip(faces, span.min(), span.at(.28F));
+        var rotation = new org.joml.Quaternionf(mesh.frame.rotation()).conjugate();
+        List<Face> local = new ArrayList<>(selected.size());
+        for (Face face : selected) {
+            Face fitted = new Face();
+            fitted.vertices = java.util.Arrays.stream(face.vertices).map(v -> {
+                var p = rotation.transform(new org.joml.Vector3f(v.x, v.y, v.z));
+                return new Vertex(p.x, p.y, p.z);
+            }).toArray(Vertex[]::new);
+            fitted.textureCoordinates = face.textureCoordinates;
+            local.add(fitted);
+        }
+        return local;
     }
 
     private static void drawFish(RenderOverrideEvent event, Length length, String part, String group,
@@ -270,10 +301,17 @@ public final class LegacyModelPartRenderer {
         float thickness() { return Math.max(maxY - minY, maxZ - minZ); }
     }
 
-    /** The authored atlas islands distinguish the blade, collar, guard and grip on every style. */
+    /** The sheath caps share the collar's metal island. Establish ownership before slicing by UV. */
     static List<Face> modularFaces(WavefrontObject model, String group, Part part) {
         var mesh = faces(model, group);
         if (mesh.isEmpty() && "item_bladens".equals(group)) mesh = faces(model, "item_blade");
+        if ("item_blade".equals(group)) {
+            int boundary = StockIconGeometry.sheathBoundary(model, mesh);
+            if (boundary > 0) {
+                if (part == Part.SAYA) return mesh.subList(0, boundary);
+                mesh = mesh.subList(boundary, mesh.size());
+            }
+        }
         boolean icon = group.startsWith("item_");
         boolean cordLayout = (part == Part.TSUKA || part == Part.HILT) && OrdinaryBladeModelView.usesCordLayout(model);
         return switch (part) {
@@ -337,6 +375,7 @@ public final class LegacyModelPartRenderer {
 
     public static synchronized void clear() {
         VIEWS.clear();
+        GUARDS.clear();
     }
 
     private LegacyModelPartRenderer() {

@@ -92,6 +92,11 @@ public final class MaterialTextureManager {
         }
 
         String nativeTarget = event.getOriginalTarget();
+        if ("effect".equals(nativeTarget)) {
+            // Preserve SlashBlade's animated texture, render type, tint and draw count.
+            NamedChargeEffect.apply(event, AeglosBladeRenderer.activeBody(event.getStack()));
+            return;
+        }
         boolean nativeLuminous = nativeTarget.endsWith("_luminous");
         String target = nativeLuminous ? nativeTarget.substring(0, nativeTarget.length() - "_luminous".length())
                 : nativeTarget;
@@ -922,6 +927,7 @@ public final class MaterialTextureManager {
         TorchCastTip.clear();
         AeglosBladeRenderer.clear();
         LegacyModelPartRenderer.clear();
+        NamedChargeEffect.clear();
         InventoryBladeModel.clear();
         AwakeningBladeGeometry.clear();
         DispersedBladeGeometry.clear();

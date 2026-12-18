@@ -1,9 +1,11 @@
 package dev.bladetetra.forging;
 
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * Semantic named-imprint identity. Client geometry is deliberately separated via
@@ -83,11 +85,14 @@ public record NamedLegacyParts(LegacyImprintKind saya, LegacyImprintKind tsuba,
 
     /** Source-only legacy records report missing providers; snapshots remain self-contained. */
     public static List<MissingPart> missing(ItemStack stack) {
+        return missing(stack == null ? null : stack.getTag(), id -> safeCatalogGet(id) != null);
+    }
+
+    static List<MissingPart> missing(CompoundTag tag, Predicate<String> available) {
         List<MissingPart> result = new ArrayList<>();
-        for (String part : List.of("saya", "tsuba")) {
-            String id = NamedLegacyImprintStorage.sourceId(stack, part);
-            if (id != null && NamedLegacyImprintStorage.snapshot(stack, part) == null
-                    && safeCatalogGet(id) == null) {
+        for (String part : List.of("blade", "saya", "tsuba")) {
+            String id = NamedLegacyImprintStorage.sourceId(tag, part);
+            if (id != null && NamedLegacyImprintStorage.snapshot(tag, part) == null && !available.test(id)) {
                 result.add(new MissingPart(part, id));
             }
         }
