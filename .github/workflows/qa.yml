@@ -1,0 +1,24 @@
+name: Check SlashBlade target selection
+on:
+  push:
+    branches: [dona/qa-1.7.2-reach]
+permissions:
+  contents: read
+jobs:
+  reach:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          for id in 8090912 9864144; do
+            curl -fsSL --retry 3 "https://www.cursemaven.com/curse/maven/slashblade-resharped-1022428/$id/slashblade-resharped-1022428-$id.jar" -o dep.jar
+            javap -p -c -classpath dep.jar mods.flammpfeil.slashblade.util.TargetSelector > "$id.txt"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reach
+          path: "*.txt"
+          retention-days: 1
